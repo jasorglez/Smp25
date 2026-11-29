@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.716 (28 Nov 26 21:12) Setup almacén: activar/ocultar evidencias y reporte PDF de sucursal',
+  version: '5.00.716 (28 Nov 26 21:12) Setup: evidencias y PDF sucursal',
 };
