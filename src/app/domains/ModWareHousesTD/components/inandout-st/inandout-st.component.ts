@@ -890,10 +890,12 @@ export class InandoutStComponent implements OnInit {
   }
 
   public gridOptions: any = {
-    headerHeight: 35,
-    rowHeight: 35,
+    headerHeight: 25,
+    rowHeight: 20,
     animateRows: false,
     masterDetail: true,
+    tooltipShowDelay: 0,
+    enableBrowserTooltips: true,
     // AG Grid no soporta Row Grouping junto con Master-Detail: con rowGroup
     // activo, expandir filas para ver items/PDF deja de funcionar. Por eso el
     // "agrupado por proyecto" se logra con orden (ver sort en loadEntries) +
@@ -1022,7 +1024,7 @@ export class InandoutStComponent implements OnInit {
       {
         field: 'contractName',
         headerName: this.translate.instant('modules.warehouses.ui.movements.contract'),
-        width: 260,
+        width: 117,
         hide: this.movementScope !== 'all',
         editable: false,
         // Los proyectos y los nombres de contrato cargan en paralelo.
@@ -1033,7 +1035,7 @@ export class InandoutStComponent implements OnInit {
         field: 'idProject',
         colId: 'projectAssignment',
         headerName: this.translate.instant('modules.warehouses.ui.movements.project'),
-        width: 160,
+        width: 86,
         editable: (params: any) => this.canEditAuthorizedRow(params.data),
         cellEditor: 'agRichSelectCellEditor',
         cellEditorParams: () => ({
@@ -1048,6 +1050,7 @@ export class InandoutStComponent implements OnInit {
         // el agrupado/banda de color de la grid, en vez de mostrar el id crudo
         // cuando el proyecto no está en la lista cargada.
         valueFormatter: (params: any) => this.getProjectName(params.value),
+        tooltipValueGetter: (params: any) => this.getProjectName(params.value),
         cellStyle: (params: any) => ({ backgroundColor: this.getProjectBandColor(params.data?.idProject), fontWeight: '600' }),
       },
       {

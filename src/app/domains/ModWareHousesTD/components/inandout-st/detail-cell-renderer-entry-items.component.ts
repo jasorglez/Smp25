@@ -868,8 +868,8 @@ export class DetailCellRendererEntryItemsComponent {
   }
 
   public gridOptions: any = {
-    headerHeight: 35,
-    rowHeight: 35,
+    headerHeight: 25,
+    rowHeight: 20,
     animateRows: true,
     rowSelection: 'single',
     onCellKeyDown: navigateEditableCellOnEnter,
