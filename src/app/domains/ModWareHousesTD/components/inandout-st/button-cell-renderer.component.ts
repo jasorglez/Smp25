@@ -15,11 +15,18 @@ export interface IButtonCellRendererParams extends ICellRendererParams {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <button class="btn btn-sm btn-outline-primary w-100" (click)="onClick($event)" [title]="params.title || 'Hacer clic para ver el detalle'">
-      <i [class]="iconClass" class="me-1"></i>
-      <span>{{ value }}</span>
+    <button class="btn btn-xs btn-outline-primary w-100 py-0 px-1" (click)="onClick($event)" [title]="params.title || 'Hacer clic para ver el detalle'" style="font-size: 0.7rem; line-height: 1.2;">
+      <i [class]="iconClass" style="font-size: 0.7rem;"></i>
+      <span style="font-size: 0.7rem;">{{ value }}</span>
     </button>
-  `
+  `,
+  styles: [`
+    .btn-xs {
+      padding: 1px 4px;
+      font-size: 0.7rem;
+      line-height: 1.2;
+    }
+  `]
 })
 export class ButtonCellRendererComponent implements ICellRendererAngularComp {
   public params!: IButtonCellRendererParams; // Usamos nuestra interfaz personalizada

@@ -5,6 +5,11 @@ import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 import { RootService } from './root.service';
 import { TrackingService } from './tracking.service';
 import { lastValueFrom } from 'rxjs';
+import { WarehouseBranchReportLogoService } from './warehouse-branch-report-logo.service';
+
+// pdfMake solo descarga fuentes vía URL absoluta (ver pdf-reports.service);
+// se resuelve en runtime (no durante SSR) contra el propio origen.
+const pdfFontsBaseUrl = typeof window !== 'undefined' ? window.location.origin : '';
 
 @Injectable({
   providedIn: 'root'
@@ -12,14 +17,20 @@ import { lastValueFrom } from 'rxjs';
 export class PdfReportsService {
   private rootService      = inject(RootService);
   private trackingService  = inject(TrackingService);
+  private branchLogoService = inject(WarehouseBranchReportLogoService);
 
   constructor() {
     pdfMake.fonts = {
       Montserrat: {
-        normal: 'https://fonts.cdnfonts.com/s/14883/Montserrat-Regular.ttf',
-        bold: 'https://fonts.cdnfonts.com/s/14883/Montserrat-Bold.ttf',
-        italics: 'https://fonts.cdnfonts.com/s/14883/Montserrat-Italic.ttf',
-        bolditalics: 'https://fonts.cdnfonts.com/s/14883/Montserrat-BoldItalic.ttf',
+        // Auto-hospedadas (antes se pedían a fonts.cdnfonts.com en cada PDF,
+        // agregando ~1-3s de red por reporte, sin cache, dependiendo de un CDN
+        // externo). pdfMake's URLBrowserResolver solo descarga URLs absolutas
+        // (http/https); una ruta relativa la ignora en silencio y el PDF se
+        // queda esperando datos de fuente que nunca llegan.
+        normal: `${pdfFontsBaseUrl}/assets/fonts/Montserrat-Regular.ttf`,
+        bold: `${pdfFontsBaseUrl}/assets/fonts/Montserrat-Bold.ttf`,
+        italics: `${pdfFontsBaseUrl}/assets/fonts/Montserrat-Italic.ttf`,
+        bolditalics: `${pdfFontsBaseUrl}/assets/fonts/Montserrat-BoldItalic.ttf`,
       }
     };
   }
@@ -45,7 +56,8 @@ export class PdfReportsService {
     });
   }
 
-  async generateEntryReport(entryData: any, itemsData: any[], idRoot: number, projectName?: string): Promise<string> {
+  async generateEntryReport(entryData: any, itemsData: any[], idRoot: number, projectName?: string,
+    branchReport?: { idBranch: number; idWarehouse: number }): Promise<string> {
     try {
       const isClosed = entryData?.locked === true || entryData?.closed === true || entryData?.isClosed === true;
       const showUnauthorizedNotice = !Number(entryData?.idAutoriza) && !isClosed;
@@ -61,11 +73,14 @@ export class PdfReportsService {
           console.warn('Failed to convert company logo to base64:', error);
         }
       }
+      const branchLogo = branchReport
+        ? await this.branchLogoService.getLogo(idRoot, branchReport.idBranch, branchReport.idWarehouse)
+        : '';
 
       const docDefinition = {
         pageSize: 'LETTER',
         pageOrientation: 'landscape',
-        pageMargins: [30, 100, 30, 60],
+        pageMargins: [30, branchReport ? 140 : 100, 30, 60],
         defaultStyle: {
           fontSize: 8,
           font: 'Montserrat'
@@ -119,8 +134,8 @@ export class PdfReportsService {
               {
                 width: '20%',
                 stack: [
-                  companyLogo ? {
-                    image: companyLogo,
+                  (branchReport ? branchLogo : companyLogo) ? {
+                    image: branchReport ? branchLogo : companyLogo,
                     width: 80,
                     height: 60,
                     alignment: 'left',
@@ -154,6 +169,7 @@ export class PdfReportsService {
               {
                 width: '30%',
                 stack: [
+                  ...(branchReport && companyLogo ? [{ image: companyLogo, fit: [80, 48], alignment: 'right', margin: [0, 0, 0, 4] }] : []),
                   {
                     text: entryData.type === 'IN' ? 'VALE DE ENTRADA' : 'VALE DE SALIDA',
                     style: 'header',
@@ -224,7 +240,7 @@ export class PdfReportsService {
           },
           {
             table: {
-              widths: ['5%', '14%', '29%', '12%', '14%', '12%', '14%'],
+              widths: ['4%', '10%', '38%', '10%', '12%', '10%', '16%'],
               headerRows: 1,
               body: [
                 [
@@ -239,7 +255,7 @@ export class PdfReportsService {
                 ...(itemsData && itemsData.length > 0 ? itemsData.map((item: any, index: number) => [
                   index + 1,
                   item.code || item.idMaterial || 'N/A',
-                  item.description || item.materialName || 'N/A',
+                  { text: item.description || item.materialName || 'N/A', fontSize: 10 },
                   item.brandName || item.brand || item.marca || 'N/A',
                   item.quantity || 0,
                   item.measure || item.unit || item.unidad || 'N/A',
@@ -264,6 +280,10 @@ export class PdfReportsService {
           },
           {
             margin: [0, 60, 0, 0],
+            // Mantiene firmas + sello "SIN AUTORIZAR" como una sola unidad: si no
+            // caben en lo que queda de la página, pasan juntas a la siguiente en
+            // vez de partirse (lo que descolocaba el sello respecto a "Recibe").
+            unbreakable: true,
             columns: [
               {
                 width: '50%',
