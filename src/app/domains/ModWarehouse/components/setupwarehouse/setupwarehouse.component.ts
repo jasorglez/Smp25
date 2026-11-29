@@ -84,7 +84,7 @@ export class SetupwarehouseComponent {
       },
       error: (err) => {
         if (err.status === 404) {
-          this.warehouseSetup = {};
+          this.warehouseSetup = { enableEntryEvidence: true, enableBranchPdfReport: true };
           this.newData = true;
         } else {
           console.error(err);

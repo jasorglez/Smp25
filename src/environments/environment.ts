@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.715 (28 Nov 26) Entradas/Salidas TD: letra grid estándar, anchos y tooltip proyecto',
+  version: '5.00.716 (28 Nov 26) Setup almacén: activar/ocultar evidencias y reporte PDF de sucursal',
 };

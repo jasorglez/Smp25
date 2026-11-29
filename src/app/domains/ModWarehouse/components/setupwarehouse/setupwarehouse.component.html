@@ -146,6 +146,26 @@
                 </div>
 
                 <div class="form-group mt-4">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="enableEntryEvidence" name="enableEntryEvidence"
+                               [(ngModel)]="warehouseSetup.enableEntryEvidence">
+                        <label class="form-check-label" for="enableEntryEvidence">
+                            {{ 'modules.shopping.ui.setup.enableEntryEvidence' | translate }}
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group mt-4">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="enableBranchPdfReport" name="enableBranchPdfReport"
+                               [(ngModel)]="warehouseSetup.enableBranchPdfReport">
+                        <label class="form-check-label" for="enableBranchPdfReport">
+                            {{ 'modules.shopping.ui.setup.enableBranchPdfReport' | translate }}
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group mt-4">
                     <label for="notifications">{{ 'modules.shopping.ui.setup.enableNotifications' | translate }}</label>
                     <input type="checkbox" id="notifications" name="notifications">
                 </div>

@@ -34,6 +34,7 @@ import { ProjectsComponent } from 'app/domains/ModProjects/components/projects/p
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { InandoutEvidenceService } from 'app/services/inandout-evidence.service';
 import { RootService } from 'app/services/root.service';
+import { SetupService } from 'app/services/setup.service';
 import pdfMake from 'pdfmake/build/pdfmake';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 import { Base64EncodeService } from 'app/services/base64encode.service';
@@ -77,6 +78,13 @@ export class InandoutStComponent implements OnInit {
   private pdfPreview = inject(PdfPreviewService);
   private inandoutEvidenceService = inject(InandoutEvidenceService);
   private rootService = inject(RootService);
+  private setupService = inject(SetupService);
+
+  // Configuración por empresa (tabla setup): si la empresa no quiere usar
+  // evidencias fotográficas o el reporte PDF con logo de sucursal, se ocultan
+  // esas columnas. Default true para no afectar empresas sin fila en setup.
+  enableEntryEvidence: boolean = true;
+  enableBranchPdfReport: boolean = true;
 
   private isGeneratingReport: boolean = false;
   private warehouseLoadRequest = 0;
@@ -155,6 +163,7 @@ export class InandoutStComponent implements OnInit {
         this.loadCatalogs();
         this.loadUsers();
         this.loadProjectList();
+        this.loadModuleSetup();
         if (rootChanged) {
           this.loadWarehouses(email);
           this.loadTransferDestinationWarehouses(email);
@@ -722,6 +731,24 @@ export class InandoutStComponent implements OnInit {
     });
   }
 
+  private loadModuleSetup(): void {
+    if (!this.idRoot) return;
+    this.setupService.getWarehouseSetup(this.idRoot).subscribe({
+      next: (data: any) => {
+        const setup = Array.isArray(data) ? data[0] : data;
+        this.enableEntryEvidence = setup?.enableEntryEvidence !== false;
+        this.enableBranchPdfReport = setup?.enableBranchPdfReport !== false;
+        this.refreshColumns();
+      },
+      error: () => {
+        // Sin fila de setup para la empresa: mostrar ambas columnas por defecto.
+        this.enableEntryEvidence = true;
+        this.enableBranchPdfReport = true;
+        this.refreshColumns();
+      }
+    });
+  }
+
   private refreshColumns() {
     this._colMaster = [];
     if (this.gridApi) {
@@ -996,6 +1023,7 @@ export class InandoutStComponent implements OnInit {
         field: 'pdfBranchReport',
         headerName: this.translate.instant('modules.warehouses.ui.movements.branchPdf'),
         width: 115, pinned: 'right', lockPinned: true, suppressMovable: true,
+        hide: !this.enableBranchPdfReport,
         cellRenderer: PdfButtonCellRendererComponent,
         cellRendererParams: {
           onClick: (node: any) => this.toggleReportDetail(node, true),
@@ -1009,6 +1037,7 @@ export class InandoutStComponent implements OnInit {
         field: 'evidenceCount',
         headerName: this.translate.instant('modules.warehouses.ui.movements.support'),
         width: 90,
+        hide: !this.enableEntryEvidence,
         cellRenderer: ButtonCellRendererComponent,
         cellRendererParams: {
           onClick: (node: any) => this.toggleEvidence(node),
