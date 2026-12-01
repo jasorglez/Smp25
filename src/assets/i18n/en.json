@@ -1140,6 +1140,7 @@
             "processing": "Processing…",
             "reportFailed": "Could not generate the report.",
             "selectMovementToDelete": "Select a movement to delete.",
+            "selectMovementForEvidence": "Select the movement you want the photo report for.",
             "selectionRequired": "Selection required",
             "removeAuthorizationToDelete": "Remove the authorization before deleting the movement.",
             "cannotDelete": "Cannot delete",

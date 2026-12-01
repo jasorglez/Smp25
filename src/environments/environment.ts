@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.717 (28 Nov 26 21:23) Footer/login muestran versión completa',
+  version: '5.00.718 (01 Dic 26) Reporte evidencias solo entrada seleccionada',
 };

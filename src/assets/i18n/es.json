@@ -1303,6 +1303,7 @@
             "processing": "Procesando…",
             "reportFailed": "No se pudo generar el reporte.",
             "selectMovementToDelete": "Selecciona un movimiento para eliminar.",
+            "selectMovementForEvidence": "Selecciona el movimiento del que quieres el reporte de fotos.",
             "selectionRequired": "Selección requerida",
             "removeAuthorizationToDelete": "Quita la autorización antes de eliminar el movimiento.",
             "cannotDelete": "No se puede eliminar",

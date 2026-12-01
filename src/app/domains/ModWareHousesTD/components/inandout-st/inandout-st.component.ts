@@ -1918,8 +1918,16 @@ export class InandoutStComponent implements OnInit {
   }
 
   async generateEvidenceReport(): Promise<void> {
-    const entriesWithEvidence = this.rowData.filter((row: any) => Number(row.evidenceCount) > 0);
-    if (!entriesWithEvidence.length) {
+    const entry = this.selectedEntry;
+    if (!entry) {
+      alerts.basicAlert(
+        this.translate.instant('modules.warehouses.ui.movements.messages.selectionRequired'),
+        this.translate.instant('modules.warehouses.ui.movements.messages.selectMovementForEvidence'),
+        'warning'
+      );
+      return;
+    }
+    if (!Number(entry.evidenceCount)) {
       alerts.basicAlert(
         this.translate.instant('modules.warehouses.ui.movements.evidenceReport'),
         this.translate.instant('modules.warehouses.ui.movements.noEvidence'),
@@ -1931,40 +1939,32 @@ export class InandoutStComponent implements OnInit {
     alerts.showLoadingWithProgress(
       this.translate.instant('modules.warehouses.ui.movements.generatingReport'),
       this.translate.instant('modules.warehouses.ui.movements.processingPhotos'),
-      0
+      10
     );
 
     try {
       const photosPerPage = 4;
       const photos: { base64: string; caption: string }[] = [];
-      const step = 80 / entriesWithEvidence.length;
-      let progress = 10;
+      const dateText = entry.date ? new Date(entry.date).toLocaleDateString() : '';
+      const typeLabel = this.translate.instant(entry.type === 'IN' ? 'modules.warehouses.ui.movements.receipt' : 'modules.warehouses.ui.movements.issue');
+      const baseCaption = `${entry.folio || ''} · ${typeLabel} · ${dateText}${entry.deliverName ? ' · ' + entry.deliverName : ''}`;
 
-      for (const entry of entriesWithEvidence) {
+      const evidenceRows: any[] = await lastValueFrom(this.inandoutEvidenceService.getByInandout(entry.id));
+      for (const evidence of (Array.isArray(evidenceRows) ? evidenceRows : [])) {
         try {
-          const evidenceRows: any[] = await lastValueFrom(this.inandoutEvidenceService.getByInandout(entry.id));
-          const dateText = entry.date ? new Date(entry.date).toLocaleDateString() : '';
-          const typeLabel = this.translate.instant(entry.type === 'IN' ? 'modules.warehouses.ui.movements.receipt' : 'modules.warehouses.ui.movements.issue');
-          const baseCaption = `${entry.folio || ''} · ${typeLabel} · ${dateText}${entry.deliverName ? ' · ' + entry.deliverName : ''}`;
-          for (const evidence of (Array.isArray(evidenceRows) ? evidenceRows : [])) {
-            try {
-              const base64 = await this.base64EncodeService.convertImageToBase64(evidence.image);
-              const caption = evidence.comment ? `${baseCaption}\n${evidence.comment}` : baseCaption;
-              photos.push({ base64, caption });
-            } catch (error) {
-              console.error('Error convirtiendo imagen de evidencia:', evidence.id, error);
-            }
-          }
+          const base64 = await this.base64EncodeService.convertImageToBase64(evidence.image);
+          const caption = evidence.comment ? `${baseCaption}\n${evidence.comment}` : baseCaption;
+          photos.push({ base64, caption });
         } catch (error) {
-          console.error('Error cargando evidencia del movimiento:', entry.id, error);
+          console.error('Error convirtiendo imagen de evidencia:', evidence.id, error);
         }
-        progress += step;
-        alerts.updateLoadingProgress(
-          this.translate.instant('modules.warehouses.ui.movements.generatingReport'),
-          this.translate.instant('modules.warehouses.ui.movements.processingPhotos'),
-          progress
-        );
       }
+
+      alerts.updateLoadingProgress(
+        this.translate.instant('modules.warehouses.ui.movements.generatingReport'),
+        this.translate.instant('modules.warehouses.ui.movements.processingPhotos'),
+        80
+      );
 
       if (!photos.length) {
         alerts.closeLoading();
@@ -1976,7 +1976,9 @@ export class InandoutStComponent implements OnInit {
         return;
       }
 
-      const content: any[] = [];
+      const content: any[] = [
+        { text: baseCaption, style: 'reportTitle', fontSize: 10, margin: [0, 0, 0, 8] }
+      ];
       for (let i = 0; i < photos.length; i += photosPerPage) {
         const pageGroup = photos.slice(i, i + photosPerPage);
         const rows: any[] = [];
@@ -2057,7 +2059,7 @@ export class InandoutStComponent implements OnInit {
 
       alerts.closeLoading();
       this.trackingService.addLog(this.trackingService.getnameComp(), 'Generó reporte fotográfico de evidencias', 'ModWareHousesTD', this.trackingService.getEmail());
-      const fileName = `Reporte_Evidencias_${this.movementType}_${new Date().getTime()}.pdf`;
+      const fileName = `Reporte_Evidencias_${entry.folio || entry.id}.pdf`;
       void this.pdfPreview.show(pdfMake.createPdf(docDefinition), this.translate.instant('modules.warehouses.ui.movements.evidenceReportTitle'), fileName);
     } catch (error) {
       alerts.closeLoading();
