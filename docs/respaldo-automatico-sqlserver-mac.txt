@@ -1,0 +1,37 @@
+RESPALDO AUTOMÁTICO DE SQL SERVER EN LA MAC
+============================================
+
+ESTADO ACTUAL
+Launchd está configurado para ejecutar diariamente a las 2:00 a. m. hora de
+Indianapolis. El script respalda administration, clinica, mantenimiento,
+municipio, nominas, production, security, smp y warehouses; copia cada archivo
+a una carpeta local por base y compara su SHA-256 con el archivo del servidor.
+
+Para que corra mientras la Mac duerme, hay que programar el despertar diario
+unos minutos antes. En Terminal, ejecutar una vez:
+
+    sudo pmset repeat wake MTWRFSU 01:55:00
+
+Después, comprobarlo con:
+
+    pmset -g sched
+
+La Mac debe estar en reposo (no apagada) y, en una portátil, conviene dejarla
+conectada a corriente. Si FileVault pide iniciar sesión después de reiniciar o
+encender, LaunchAgent no podrá correr hasta iniciar sesión.
+
+Los respaldos se guardan en carpetas separadas:
+
+    ~/Backups/SQLServer/<nombre-de-base>
+
+SQL Server crea el respaldo con checksum y la Mac compara la copia con el
+archivo del servidor. Solo después elimina los archivos de esa base con más de
+siete días, tanto en la Mac como en la carpeta dedicada del servidor Linux. Si
+el respaldo o la copia fallan, conserva los anteriores.
+
+ARCHIVOS INSTALADOS EN LA MAC
+Script:        ~/bin/backup-administration.sh
+Programación:  ~/Library/LaunchAgents/com.bi2.sqlserverbackup.plist
+Registro:      ~/Library/Logs/bi2-sqlserver-backup.log
+
+Los archivos fuente preparados están en ~/Angular/Smp25/docs/.

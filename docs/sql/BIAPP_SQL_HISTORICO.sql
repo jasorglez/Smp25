@@ -8428,3 +8428,96 @@ WHERE module=N'Publicidad' AND title=N'Imágenes propias por empresa'
   AND idRoot IS NULL AND idCompany IS NULL AND isActive=1;
 -- END COMPANY_PUBLICITY_CAROUSEL_POSITION_691
 GO
+
+-- BEGIN ADMINISTRATION_BACKUP_ROLE_20261128
+-- Fecha: 2026-11-28 | Módulo: Administración / Respaldo de base de datos | Repositorio: Smp25
+-- Origen: docs/respaldo-automatico-sqlserver-mac.txt
+-- Ejecutar únicamente este bloque en la base administration con una cuenta administradora.
+USE [administration];
+GO
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+GO
+SELECT USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+-- END ADMINISTRATION_BACKUP_ROLE_20261128
+GO
+
+-- BEGIN SELECTED_DATABASES_BACKUP_ROLE_20261129
+-- Fecha: 2026-11-29 | Módulo: Administración / Respaldo de bases de datos | Repositorio: Smp25
+-- Origen: docs/respaldo-permisos-bases-2026-11-29.txt
+-- Ejecutar únicamente este bloque con una cuenta administradora de SQL Server.
+USE [clinica];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50001, N'No existe el usuario Microservicio en clinica.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [mantenimiento];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50002, N'No existe el usuario Microservicio en mantenimiento.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [municipio];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50003, N'No existe el usuario Microservicio en municipio.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [nominas];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50004, N'No existe el usuario Microservicio en nominas.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [production];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50005, N'No existe el usuario Microservicio en production.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [security];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50006, N'No existe el usuario Microservicio en security.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [smp];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50007, N'No existe el usuario Microservicio en smp.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [warehouses];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50008, N'No existe el usuario Microservicio en warehouses.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+-- END SELECTED_DATABASES_BACKUP_ROLE_20261129

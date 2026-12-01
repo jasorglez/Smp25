@@ -1,0 +1,85 @@
+Permisos para respaldar las bases seleccionadas
+Fecha: 2026-11-29
+
+Ejecuta este bloque con una cuenta administradora de SQL Server. Agrega
+db_backupoperator al usuario Microservicio únicamente en las ocho bases
+indicadas. Es idempotente y muestra una fila de verificación por base;
+backup_role_granted debe ser 1 en todas.
+
+USE [clinica];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50001, N'No existe el usuario Microservicio en clinica.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [mantenimiento];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50002, N'No existe el usuario Microservicio en mantenimiento.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [municipio];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50003, N'No existe el usuario Microservicio en municipio.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [nominas];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50004, N'No existe el usuario Microservicio en nominas.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [production];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50005, N'No existe el usuario Microservicio en production.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [security];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50006, N'No existe el usuario Microservicio en security.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [smp];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50007, N'No existe el usuario Microservicio en smp.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+USE [warehouses];
+GO
+IF DATABASE_PRINCIPAL_ID(N'Microservicio') IS NULL
+    THROW 50008, N'No existe el usuario Microservicio en warehouses.', 1;
+IF ISNULL(IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio'), 0) <> 1
+    ALTER ROLE [db_backupoperator] ADD MEMBER [Microservicio];
+SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS database_user,
+       IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
+GO
+
+El bloque también está registrado en docs/sql/BIAPP_SQL_HISTORICO.sql bajo
+SELECTED_DATABASES_BACKUP_ROLE_20261129. No ejecutes todo el archivo histórico;
+ejecuta solamente el bloque anterior. Después de aplicarlo, avísame y corro los
+respaldos desde el equipo configurado.

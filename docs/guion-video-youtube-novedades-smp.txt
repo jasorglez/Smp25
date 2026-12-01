@@ -1,0 +1,50 @@
+TÍTULO SUGERIDO
+Novedades de SMP: monedas, cotizaciones, inventario y una nueva pantalla de acceso
+
+GUION DE NARRACIÓN
+
+INTRODUCCIÓN
+
+En este video te mostramos las mejoras recientes de SMP en administración, almacenes, ventas y acceso al sistema. Incluyen nuevas opciones para consultar importes en pesos o dólares, registrar cotizaciones con moneda y tipo de cambio, y una experiencia visual renovada.
+
+MONEDAS EN EL DASHBOARD
+
+En el dashboard de Administración ahora puedes alternar entre moneda nacional y dólares en varias gráficas: tendencia de ingresos por año, egresos por día, distribución de clientes y distribución de egresos. También puedes cambiar la moneda en el resumen de proveedores y empleados.
+
+Al seleccionar una moneda, los importes de las gráficas y sus etiquetas se actualizan para mostrar esa divisa.
+
+MONEDA Y TIPO DE CAMBIO EN COTIZACIONES
+
+En Cotizaciones se agregó la columna Tipo de Moneda, conectada al catálogo de monedas de la empresa. Al elegir dólares, el sistema intenta cargar el tipo de cambio del día. Si no puede obtenerlo, puedes capturarlo manualmente.
+
+Al registrar una empresa nueva, se crean los catálogos de USD, MXN y EURO. El sistema también completa los que falten cuando revisa los catálogos de una empresa existente.
+
+EXPORTACIÓN DE INVENTARIO
+
+La exportación de inventario a PDF y Excel ahora muestra avisos de procesamiento. Si el logo de la empresa no carga, el sistema continúa la exportación sin él después de un tiempo de espera, en lugar de quedarse esperando indefinidamente.
+
+SUCURSALES Y ALMACENES
+
+La selección de sucursal ya no debe impedir la consulta de contratos y proyectos. Cuando una sucursal no tiene contratos o proyectos asignados, aparece un aviso temporal; y si no tiene almacenes, Almacenes TD muestra una notificación.
+
+PUBLICIDAD
+
+También se ajustó la presentación del carrusel de Publicidad: las miniaturas y sus controles quedan mejor alineados, y la imagen del carrusel se muestra un poco más arriba.
+
+PANTALLA DE ACCESO
+
+La pantalla de inicio de sesión recibió un nuevo diseño para el logo de bi2 ERP. Las letras aparecen animadas una por una y tienen mayor tamaño. También se ajustaron el fondo, la superposición del carrusel y los mensajes de carga.
+
+El pie de página muestra una versión más corta para que la información no ocupe varias líneas. Se quitó el botón de registro con Google que estaba deshabilitado.
+
+FOTOS DE SOPORTE EN ENTRADAS
+
+Por último, el modal para adjuntar fotos de soporte a una entrada tiene un diseño renovado en tonos azules, un selector de archivo integrado y una vista previa más amplia. La imagen mantiene sus proporciones. El texto del formulario aclara que la foto se sube al seleccionarla y se adjunta a la entrada al guardar.
+
+CIERRE
+
+Estas mejoras buscan facilitar la consulta de importes, el registro de cotizaciones y el trabajo diario con inventario, sucursales y entradas. Para conocer más novedades de SMP, sigue nuestros próximos videos.
+
+NOTA PARA PRODUCCIÓN
+
+La versión más reciente que encontré en el repositorio es 5.00.714. Este guion resume cambios del código; el registro consultado no confirma el despliegue de todos ellos.
