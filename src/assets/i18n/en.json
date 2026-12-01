@@ -707,6 +707,7 @@
           "selectWeek": "Select week",
           "serviceManagementDescription": "Service management description",
           "services": "Services",
+          "showAllOts": "Show all work orders",
           "showOpen": "Show open",
           "startDate": "Start date",
           "summary": "Summary",

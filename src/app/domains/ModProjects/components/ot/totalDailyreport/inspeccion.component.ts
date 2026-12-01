@@ -48,6 +48,8 @@ export class InspeccionComponent implements OnInit {
   public allReportsData: ReportData[] = [];
   public groupedReportsData: any[] = [];
   public allOtsData: any[] = [];
+  public visibleOtsData: any[] = [];
+  public showAllOts: boolean = false;
   public selectedOt: any = null;
   private idRoot: number = 0;
   private selectedProjectId: number = 0;
@@ -180,8 +182,8 @@ export class InspeccionComponent implements OnInit {
     {
       colId: 'otRowNumber',
       headerName: '#',
-      width: 40,
-      minWidth: 40,
+      width: 46,
+      minWidth: 46,
       suppressSizeToFit: true,
       pinned: 'left',
       sortable: false,
@@ -228,6 +230,7 @@ export class InspeccionComponent implements OnInit {
         this.selectedProjectId = projectId;
         this.selectedOt = null;
         this.allOtsData = [];
+        this.visibleOtsData = [];
         if (this.otsGridApi) this.otsGridApi.setGridOption('rowData', []);
       }
     });
@@ -271,7 +274,20 @@ export class InspeccionComponent implements OnInit {
     this.allOtsData = selectedProjectId
       ? availableOrders.filter((ot: any) => Number(ot?.idProject ?? ot?.projectId ?? ot?.idProyecto) === selectedProjectId)
       : availableOrders;
+    this.updateVisibleOts();
     this.scheduleDefaultOtSelection();
+  }
+
+  onToggleShowAllOts(showAll: boolean): void {
+    this.showAllOts = showAll;
+    this.updateVisibleOts();
+    this.scheduleDefaultOtSelection();
+  }
+
+  private updateVisibleOts(): void {
+    this.visibleOtsData = this.showAllOts
+      ? this.allOtsData
+      : this.allOtsData.filter(row => this.hasOtContent(row));
   }
 
   private renderContentIndicators(row: any): HTMLElement {
@@ -360,13 +376,13 @@ export class InspeccionComponent implements OnInit {
       this.defaultOtSelectionQueued = false;
       if (this.activeTab !== 'ots') return;
       const currentId = String(this.selectedOt?.id ?? this.selectedOt?.idOt ?? '');
-      const existing = this.allOtsData.find(row => String(row.id ?? row.idOt) === currentId);
+      const existing = this.visibleOtsData.find(row => String(row.id ?? row.idOt) === currentId);
       if (!existing) {
         let first: any = null;
         this.otsGridApi?.forEachNodeAfterFilterAndSort(node => {
-          if (!first && node.data && this.allOtsData.includes(node.data)) first = node.data;
+          if (!first && node.data && this.visibleOtsData.includes(node.data)) first = node.data;
         });
-        this.selectedOt = first || this.allOtsData[0] || null;
+        this.selectedOt = first || this.visibleOtsData[0] || null;
       }
       if (!this.otsGridApi || this.otsGridApi.isDestroyed?.()) return;
       this.otsGridApi.forEachNode(node => {
