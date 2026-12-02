@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.721 (01 Dic 26) Mayor altura en grids del monitor API',
+  version: '5.00.722 (02 Dic 26) Actualización de seguridad de dependencias',
 };
