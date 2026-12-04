@@ -1,3 +1,3 @@
 use smp; 
 
-select * from projects ORDER BY id desc ;
+select * from td.ot ORDER BY id_project
