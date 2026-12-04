@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.723 (04 Dic 26) Progreso y resumen de hojas omitidas en PDF OT',
+  version: '5.00.724 (04 Dic 26) Fix clave i18n duplicada en letrero de subida PDF OT',
 };

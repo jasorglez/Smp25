@@ -6170,7 +6170,7 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
       return;
     }
 
-    const uploadingLabel = this.t('modules.projects.workOrders.ui.uploading');
+    const uploadingLabel = this.t('ui.uploading');
     const processingLabel = this.t('alerts.pdfProcessingInProgress');
     alerts.showLoadingWithProgress(uploadingLabel, `${file.name}`, 0);
 
