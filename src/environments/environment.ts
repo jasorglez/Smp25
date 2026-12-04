@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.722 (02 Dic 26) Actualización de seguridad de dependencias',
+  version: '5.00.723 (04 Dic 26) Progreso y resumen de hojas omitidas en PDF OT',
 };
