@@ -324,7 +324,12 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
     animateRows: true,
     enableBrowserTooltips: true,
     masterDetail: true,
-    detailRowHeight: 780,
+    getRowHeight: (params) => {
+      if (params.node.detail) {
+        return params.data?.detailType === 'report' ? 560 : 780;
+      }
+      return 35;
+    },
     detailCellRenderer: DetallesExpenditureComponent,
     isExternalFilterPresent: () => {
       return this.externalFilterActive;
@@ -339,6 +344,10 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
       return '';
     },
     getRowStyle: (params) => {
+      if (params.node.detail) {
+        return { backgroundColor: '#ffffff', color: '#000000', fontWeight: 'normal' };
+      }
+
       if (params.node.isSelected()) {
         return { backgroundColor: '#ffe6e6', color: '#000000', fontWeight: 'bold' };
       }
