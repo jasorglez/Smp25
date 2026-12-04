@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.725 (04 Dic 26) Fix 401/CORS: interceptor ya no manda Bearer a Firebase ni APIs externas',
+  version: '5.00.726 (04 Dic 26) Modal de reporte PDF de egresos más grande',
 };
