@@ -7,6 +7,11 @@
 
 // Estilos para descripciones largas con word-wrap
 .ag-theme-quartz {
+    // El grid mide 90vh fijo; cuando se abre el reporte (pocas filas visibles)
+    // queda hueco debajo que el tema pinta con --ag-background-color (celeste).
+    // Lo forzamos a blanco solo en este grid para que no se note ese sobrante.
+    --ag-background-color: #ffffff;
+
     .ag-cell {
         &.ag-cell-focus {
             .description-cell {

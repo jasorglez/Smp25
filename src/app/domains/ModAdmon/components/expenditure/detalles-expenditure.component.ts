@@ -127,14 +127,14 @@ import { TrackingService } from 'app/services/tracking.service';
     </div>
 
     <!-- PDF Report View -->
-    <div class="report-detail-container" *ngIf="detailType === 'report'">
-      <div class="report-header d-flex justify-content-between align-items-center mb-3">
+    <div class="report-detail-container" *ngIf="detailType === 'report'" style="height: 100%; display: flex; flex-direction: column;">
+      <div class="report-header d-flex justify-content-between align-items-center mb-3" style="flex: 0 0 auto;">
         <h5 class="mb-0">Vista Previa del Recibo - Documento: {{ expenditureData?.numberDocument || 'Sin Número' }}</h5>
         <button type="button" class="btn btn-outline-secondary btn-sm" (click)="closeReport()">
           <i class="bi bi-x-lg"></i> Cerrar
         </button>
       </div>
-      <div class="report-content" style="height: 480px; border: 1px solid #dee2e6; border-radius: 0.375rem;">
+      <div class="report-content" style="flex: 1 1 auto; min-height: 0; border: 1px solid #dee2e6; border-radius: 0.375rem;">
         <app-pdf-report-viewer *ngIf="pdfUrl" [sourceUrl]="pdfUrl" title="Reporte de egreso" fileName="Reporte_Egreso.pdf"></app-pdf-report-viewer>
         <div *ngIf="!pdfUrl" class="d-flex justify-content-center align-items-center h-100">
           <div class="text-center">

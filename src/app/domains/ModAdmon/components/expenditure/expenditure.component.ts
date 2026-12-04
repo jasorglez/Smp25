@@ -326,7 +326,7 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
     masterDetail: true,
     getRowHeight: (params) => {
       if (params.node.detail) {
-        return params.data?.detailType === 'report' ? 560 : 780;
+        return 780;
       }
       return 35;
     },

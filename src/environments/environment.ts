@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.727 (04 Dic 26) Fix espacio en blanco bajo vista previa de reporte en Egresos',
+  version: '5.00.728 (04 Dic 26) PDF de reporte en Egresos se estira y sin franja azul',
 };
