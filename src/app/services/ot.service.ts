@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment';
 import { EMPTY, Observable, expand, forkJoin, map, reduce, throwError } from 'rxjs';
@@ -286,13 +286,12 @@ export class OtService {
 
     return this.http.post(`${environment.urlSmp}/OT/uploadCopy?idProject=${idProject}`, formData, { headers });
   }
-  addOtViaPdfMaster(idProject: number, pdfFile: File): Observable<any> {
+  addOtViaPdfMaster(idProject: number, pdfFile: File): Observable<HttpEvent<any>> {
     const formData = new FormData();
     formData.append('file', pdfFile, pdfFile.name);
 
     // Crear headers simples que coincidan con el curl
     const baseHeaders = this.trackingService.getHeaders();
-    console.log('Base headers from trackingService:', baseHeaders);
 
     // Crear un objeto headers limpio
     const headers: any = {
@@ -305,12 +304,11 @@ export class OtService {
       headers['Authorization'] = authToken;
     }
 
-    console.log('Authorization token found:', authToken);
-    console.log('Final headers being sent:', headers);
-    console.log('FormData being sent:', formData);
-    console.log('Endpoint:', `${environment.urlSmp}/OT/uploadMaster?idProject=${idProject}`);
-
-    return this.http.post(`${environment.urlSmp}/OT/uploadMaster?idProject=${idProject}`, formData, { headers });
+    return this.http.post(`${environment.urlSmp}/OT/uploadMaster?idProject=${idProject}`, formData, {
+      headers,
+      reportProgress: true,
+      observe: 'events'
+    });
   }
   addExcelExt(excelFile: File): Observable<any> {
     const formData = new FormData();

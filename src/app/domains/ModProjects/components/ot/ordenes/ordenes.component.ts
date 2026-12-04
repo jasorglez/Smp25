@@ -36,7 +36,8 @@ import { UpdateExcelService } from 'app/services/updateExcel.service';
 import { ProjectsService } from 'app/services/projects.service';
 import { AuthService } from 'app/services/auth.service';
 import * as bootstrap from 'bootstrap';
-import { firstValueFrom, lastValueFrom, EMPTY, catchError, first, Observable, tap, of, map } from 'rxjs';
+import { firstValueFrom, lastValueFrom, EMPTY, catchError, first, Observable, tap, of, map, filter } from 'rxjs';
+import { HttpEventType, HttpResponse } from '@angular/common/http';
 import Swal from 'sweetalert2';
 import { injectWorkOrderTranslator } from '../work-order-i18n';
 
@@ -189,6 +190,8 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
 
   // Variables de control
   public isUploading: boolean = false;
+  public uploadProgress: number = 0;
+  public uploadPhase: 'uploading' | 'processing' | null = null;
   public isUploadingExcel: boolean = false;
   private idProject: number = 0;
   private idcompany: number = 0;
@@ -6157,37 +6160,71 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
 
   async onFileSelected(event: Event): Promise<void> {
     this.isUploading = true;
+    this.uploadProgress = 0;
+    this.uploadPhase = 'uploading';
 
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) {
       this.isUploading = false;
+      this.uploadPhase = null;
       return;
     }
 
+    const uploadingLabel = this.t('modules.projects.workOrders.ui.uploading');
+    const processingLabel = this.t('alerts.pdfProcessingInProgress');
+    alerts.showLoadingWithProgress(uploadingLabel, `${file.name}`, 0);
+
     try {
-      var response: any;
-      response = await lastValueFrom(this.otService.addOtViaPdfMaster(this.idProject, file));
+      const response: any = await lastValueFrom(
+        this.otService.addOtViaPdfMaster(this.idProject, file).pipe(
+          tap(evt => {
+            if (evt.type === HttpEventType.UploadProgress && evt.total) {
+              this.uploadProgress = Math.round((evt.loaded / evt.total) * 100);
+              alerts.updateLoadingProgress(uploadingLabel, `${file.name}`, this.uploadProgress);
+              if (this.uploadProgress >= 100) {
+                this.uploadPhase = 'processing';
+                alerts.updateLoadingProgress(uploadingLabel, processingLabel, 100);
+              }
+            }
+          }),
+          filter((evt): evt is HttpResponse<any> => evt.type === HttpEventType.Response),
+          map(evt => evt.body)
+        )
+      );
+
+      alerts.closeLoading();
 
       this.trackingService.addLog(
         this.trackingService.getnameComp(),
-        `Upload PDF OT - ID: ${response.otId}`,
+        `Upload PDF OT - ${response?.message ?? ''}`,
         'Menu Proyectos Ordenes de Trabajo',
         this.trackingService.getEmail()
       );
 
-      alerts.basicAlert(
-        this.t('alerts.pdfProcessedSuccessfullyTitle'),
-        this.t('alerts.pdfLoadedConfirmDetails', { number: response.otNumber }),
-        'success'
-      );
-      this.obtenerDatos();
+      const skippedDetails: Array<{ page: number; sheetNumber: number; reason: string }> = response?.skippedDetails ?? [];
 
-      // Redirigir después de un breve delay
-      /*console.log('Navigating to details page with otId:', response.otId);
-      setTimeout(() => {
-        this.router.navigate(['/projects/ot/details', response.otId]);
-      }, 2000);*/
+      if (skippedDetails.length > 0) {
+        const detalle = skippedDetails
+          .map(s => `Hoja ${s.sheetNumber ?? s.page}: ${s.reason}`)
+          .join('<br>');
+
+        Swal.fire({
+          title: this.t('alerts.pdfProcessedWithIssuesTitle'),
+          html: `${response.message}<br><br><b>${this.t('alerts.pdfPagesSkippedWithIssues')}</b><br>${detalle}`,
+          icon: 'warning',
+          customClass: { container: 'swal-over-modal' }
+        });
+      } else {
+        alerts.basicAlert(
+          this.t('alerts.pdfProcessedSuccessfullyTitle'),
+          response?.message ?? '',
+          'success'
+        );
+      }
+
+      this.obtenerDatos();
     } catch (error: any) {
+      alerts.closeLoading();
 
       let errorMessage = this.t('alerts.pdfProcessingFailed');
       if (error?.error?.message) {
@@ -6199,6 +6236,8 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
       alert(errorMessage);
     } finally {
       this.isUploading = false;
+      this.uploadProgress = 0;
+      this.uploadPhase = null;
       // Limpiar el input para permitir seleccionar el mismo archivo nuevamente
       (event.target as HTMLInputElement).value = '';
     }
