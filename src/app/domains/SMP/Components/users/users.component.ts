@@ -4,6 +4,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AgGridModule } from 'ag-grid-angular';
 import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community';
 import { UsersService } from 'app/services/users.service';
+import { RootService } from 'app/services/root.service';
 import { alerts } from 'app/helpers/alerts';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { catchError, concat, EMPTY, lastValueFrom, of, toArray, tap, Observable, from, mergeMap, Subscription } from 'rxjs';
@@ -72,6 +73,10 @@ export class UsersComponent implements OnDestroy {
   isAdvanced: boolean = false;
   invited: boolean = false;
   showDeletedUsers = false;
+  userLimit = 10;
+  private userLimitCompanyId = 0;
+  private userLimitLoaded = false;
+  private usersLoaded = false;
 
   get isRootUser(): boolean {
     const rootFlag = this.signalsService.getUserRoot()();
@@ -94,6 +99,7 @@ export class UsersComponent implements OnDestroy {
   private enterPressed: boolean = false;
 
   usersService                = inject(UsersService);
+  private rootService          = inject(RootService);
   private readonly translate = inject(TranslateService);
   private imageHandlerService = inject(ImageHandlerService);
   private usersxrootService   = inject(UsersxpermissionsService);
@@ -138,6 +144,24 @@ export class UsersComponent implements OnDestroy {
   constructor() {
     effect(() => {
       this.idRoot = this.signalsService.getRootSelectedBySidebar()();
+      if (this.idRoot && this.userLimitCompanyId !== Number(this.idRoot)) {
+        this.userLimitCompanyId = Number(this.idRoot);
+        this.userLimitLoaded = false;
+        this.usersLoaded = false;
+        this.userLimit = 10;
+        this.rootService.getRootbyId(Number(this.idRoot)).subscribe({
+          next: (company: any) => {
+            if (Number(company?.id) === this.userLimitCompanyId) {
+              const configuredLimit = Number(company?.numeroUsuarios ?? company?.numero_usuarios ?? company?.NumeroUsuarios);
+              if (Number.isInteger(configuredLimit) && configuredLimit >= 0) {
+                this.userLimit = configuredLimit;
+                this.userLimitLoaded = true;
+              }
+            }
+          },
+          error: (error) => console.error('No se pudo consultar el límite de usuarios de la empresa:', error)
+        });
+      }
       this.idUser = this.signalsService.getIdUSer()();
       this.userRoot = this.signalsService.getUserRoot()();
       this.isAdvanced = this.signalsService.getIsAdvanced();
@@ -213,6 +237,7 @@ export class UsersComponent implements OnDestroy {
           this.rowData = users.filter(row => this.showDeletedUsers
             ? Number(row.active) === 0
             : Number(row.active) !== 0);
+          this.usersLoaded = true;
         } else {
           console.error('Respuesta inválida del servidor');
         }
@@ -861,6 +886,21 @@ export class UsersComponent implements OnDestroy {
   }
 
   addRow() {
+    if (!this.idRoot || this.userLimitCompanyId !== Number(this.idRoot) || !this.userLimitLoaded || !this.usersLoaded) {
+      alerts.basicAlert('Datos no disponibles', 'No se pudo consultar el límite o los usuarios activos de la empresa. Intenta nuevamente.', 'error');
+      return;
+    }
+    const activeCompanyUsers = this.rowData.filter(user =>
+      Number(user.active) !== 0 && Number(user.id_company) === Number(this.idRoot)
+    ).length;
+    if (activeCompanyUsers >= this.userLimit) {
+      alerts.basicAlert(
+        'Límite de usuarios alcanzado',
+        `La empresa permite ${this.userLimit} usuarios activos. Desactiva un usuario o solicita ampliar el límite para agregar otro.`,
+        'warning'
+      );
+      return;
+    }
     const tempId = `temp_${this.tempIdCounter++}`;
     const newItem = {
       id: tempId,
@@ -903,8 +943,23 @@ export class UsersComponent implements OnDestroy {
 
   async saveChanges() {
     if (this.showDeletedUsers) return;
+    if (!this.usersLoaded || !this.userLimitLoaded || this.userLimitCompanyId !== Number(this.idRoot)) {
+      alerts.basicAlert('Datos no disponibles', 'No se pudo consultar el límite o los usuarios activos de la empresa. Intenta nuevamente.', 'error');
+      return;
+    }
     this.gridApi?.stopEditing();
     const newRows = this.rowData.filter(row => row.__isNew);
+    const currentActiveUsers = this.rowData.filter(user =>
+      !user.__isNew && Number(user.active) !== 0 && Number(user.id_company) === Number(this.idRoot)
+    ).length;
+    if (currentActiveUsers + newRows.length > this.userLimit) {
+      alerts.basicAlert(
+        'Límite de usuarios alcanzado',
+        `La empresa permite ${this.userLimit} usuarios activos y hay ${currentActiveUsers} activos.`,
+        'warning'
+      );
+      return;
+    }
     const modifiedRows = this.rowData.filter(row => row.__modified && !row.__isNew);
 
     for (const row of [...newRows, ...modifiedRows]) {
@@ -1018,6 +1073,7 @@ export class UsersComponent implements OnDestroy {
       console.error('Error al guardar usuarios:', error);
       let errorMessage = this.translate.instant('modules.userSetup.ui.alerts.updateFailed');
       if (error?.error?.message) errorMessage = error.error.message;
+      else if (error?.message) errorMessage = error.message;
       else if (error?.status === 400) errorMessage = this.translate.instant('modules.userSetup.ui.alerts.validationError');
       else if (error?.status === 409) errorMessage = this.translate.instant('modules.userSetup.ui.alerts.emailConflict');
       else if (error?.status === 500) errorMessage = this.translate.instant('modules.userSetup.ui.alerts.serverError');

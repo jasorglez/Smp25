@@ -267,7 +267,7 @@ export class RootComponent {
 
   // Orden de columnas para navegación con Enter
   private editableColumnOrder = [
-    'orden', 'name', 'nameSmall', 'formatRep', 'email', 'web', 'personType', 'tipoEmpresa', 'phone',
+    'orden', 'name', 'nameSmall', 'numeroUsuarios', 'formatRep', 'email', 'web', 'personType', 'tipoEmpresa', 'phone',
     'address', 'city', 'state', 'country', 'rfc', 'cp', 'idCorporativo', 'advanced', 'esRestaurante', 'esProspecto'
   ];
 
@@ -461,6 +461,30 @@ public gridOptions: any = {
           params.data[params.colDef.field] = params.newValue;
           return true;
         }
+      },
+      {
+        field: 'numeroUsuarios',
+        headerName: 'Límite de usuarios',
+        editable: true,
+        minWidth: 145,
+        width: 145,
+        cellEditor: 'agNumberCellEditor',
+        cellEditorParams: { min: 0, precision: 0 },
+        valueParser: (params) => Number(params.newValue),
+        valueSetter: (params) => {
+          const value = Number(params.newValue);
+          if (!Number.isInteger(value) || value < 0) {
+            alerts.basicAlert('Límite no válido', 'Captura un número entero igual o mayor que cero.', 'error');
+            this.validationFailed = true;
+            this.failedCellInfo = { rowIndex: params.node.rowIndex, colKey: 'numeroUsuarios' };
+            return false;
+          }
+          this.validationFailed = false;
+          this.failedCellInfo = null;
+          params.data.numeroUsuarios = value;
+          return true;
+        },
+        cellStyle: { textAlign: 'center' }
       },
       {
         field: 'formatRep',
@@ -785,6 +809,7 @@ public gridOptions: any = {
       orden: maxOrden + 1,
       name: '',
       web: '',
+      numeroUsuarios: 10,
       email: '',
       nameSmall: '',
       nameContact: 'PUBLICO EN GENERAL',

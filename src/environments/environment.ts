@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.728 (04 Dic 26) PDF de reporte en Egresos se estira y sin franja azul',
+  version: '5.00.729 (04 Dic 26) Límite de usuarios por empresa',
 };

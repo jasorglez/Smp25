@@ -8521,3 +8521,52 @@ SELECT DB_NAME() AS database_name, USER_NAME(USER_ID(N'Microservicio')) AS datab
        IS_ROLEMEMBER(N'db_backupoperator', N'Microservicio') AS backup_role_granted;
 GO
 -- END SELECTED_DATABASES_BACKUP_ROLE_20261129
+
+-- ============================================================================
+-- Fecha: 04/12/2026
+-- Módulo: Administración / Empresas y usuarios
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/domains/SMP/Components/root/root.component.ts
+-- Migración y anuncio de cupo de usuarios por empresa. Ejecutar este bloque una vez.
+USE [smp];
+GO
+IF COL_LENGTH(N'dbo.root', N'numero_usuarios') IS NULL
+BEGIN
+    ALTER TABLE dbo.root
+    ADD numero_usuarios INT NOT NULL
+        CONSTRAINT DF_root_numero_usuarios DEFAULT (10) WITH VALUES;
+END;
+GO
+
+USE [administration];
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates
+    WHERE version = N'5.00.729'
+      AND idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Empresas y usuarios'
+      AND title = N'Límite de usuarios por empresa'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.729',N'Administración / Empresas y usuarios','FEATURE',
+     N'Límite de usuarios por empresa',
+     N'En Root se configura cuántos usuarios activos puede tener cada empresa. Las altas y restauraciones respetan ese límite; las empresas existentes comienzan con un cupo de 10.',
+     N'Controla el número de usuarios activos permitido para cada empresa.',
+     N'Define el cupo de usuarios de cada empresa y evita excederlo al crear o restaurar cuentas.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+GO
+SELECT id,version,module,title,validationStatus,releaseStatus,publicationStatus
+FROM administration.dbo.product_updates
+WHERE version = N'5.00.729'
+  AND module = N'Administración / Empresas y usuarios'
+  AND title = N'Límite de usuarios por empresa'
+  AND idRoot IS NULL AND idCompany IS NULL AND isActive = 1;
+GO
