@@ -213,6 +213,8 @@ export class MaterialsComponent implements CanComponentDeactivate {
   };
 
   public defaultColDef: ColDef = {
+    filter: true,
+    suppressHeaderMenuButton: false,
     tooltipValueGetter: (params: any) => this.getMovementTooltip(params.data),
   };
   private cleanDataForServer(data: any, isNew: boolean = false): any {
@@ -885,6 +887,8 @@ export class MaterialsComponent implements CanComponentDeactivate {
         headerName: 'Familia',
         editable: true,
         width: 120,
+        filter: 'agTextColumnFilter',
+        filterValueGetter: (params: any) => this.familiasCatalog.find(f => Number(f.id) === Number(params.data?.idFamilia))?.description || '',
         cellEditor: SelectWithTooltipEditorV2Component,
         cellEditorParams: () => {
           return {
@@ -930,6 +934,8 @@ export class MaterialsComponent implements CanComponentDeactivate {
         headerName: 'Subfamilia',
         editable: true,
         width: 120,
+        filter: 'agTextColumnFilter',
+        filterValueGetter: (params: any) => this.subfamiliasCatalog.find(s => Number(s.id) === Number(params.data?.idSubfamilia))?.description || '',
         cellEditor: SelectWithTooltipEditorV2Component,
         cellEditorParams: (params: any) => {
           // Filtrar subfamilias según la familia seleccionada en la fila
@@ -996,12 +1002,14 @@ export class MaterialsComponent implements CanComponentDeactivate {
         headerName: 'Insumo',
         editable: true,
         width: 150,
+        filter: 'agTextColumnFilter',
       },
       {
         field: 'brandsText',
         headerName: 'Marcas',
         editable: false,
         width: 160,
+        filter: 'agTextColumnFilter',
         valueFormatter: (params: any) => params.value || '—',
         tooltipValueGetter: (params: any) => params.value || 'Sin control de marcas',
       },
@@ -1072,6 +1080,7 @@ export class MaterialsComponent implements CanComponentDeactivate {
         headerName: 'Descripción del Material',
         editable: true,
         width: 600,
+        filter: 'agTextColumnFilter',
         wrapText: true,
         autoHeight: true,
         cellStyle: { 'white-space': 'normal', 'line-height': '1.4', 'padding-top': '4px', 'padding-bottom': '4px' },

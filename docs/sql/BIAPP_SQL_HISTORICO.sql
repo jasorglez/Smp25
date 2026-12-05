@@ -9585,3 +9585,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END PURCHASE_ORDER_MATERIAL_BRAND_PICKER_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Almacenes / Materiales
+-- Repositorio: Smp25
+-- Origen: src/app/domains/ModProjects/components/materials/materials.component.ts
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Almacenes / Materiales'
+      AND version = N'5.00.749'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.749', N'Almacenes / Materiales', 'IMPROVEMENT',
+        N'Filtra el catálogo de materiales por columna',
+        N'Se activó el menú de tres rayitas en las columnas para filtrar por material, marca, familia, subfamilia y demás datos. Los filtros de familia y subfamilia buscan por nombre.',
+        N'Permite encontrar materiales con rapidez aplicando filtros desde el encabezado de cada columna.',
+        N'Filtra el catálogo por material, marca o clasificación desde las tres rayitas de cada columna.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Filtra el catálogo de materiales por columna',
+    description = N'Se activó el menú de tres rayitas en las columnas para filtrar por material, marca, familia, subfamilia y demás datos. Los filtros de familia y subfamilia buscan por nombre.',
+    userBenefit = N'Permite encontrar materiales con rapidez aplicando filtros desde el encabezado de cada columna.',
+    promoText = N'Filtra el catálogo por material, marca o clasificación desde las tres rayitas de cada columna.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Almacenes / Materiales'
+  AND version = N'5.00.749'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Almacenes / Materiales'
+  AND version = N'5.00.749'
+  AND isActive = 1;
+GO
+-- END MATERIALS_COLUMN_SEARCH_20261205
