@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.744 (05 Dic 26) Agrega catálogo de equipos de Cobranza',
+  version: '5.00.745 (05 Dic 26) Asigna terminal a cobradores',
 };

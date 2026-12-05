@@ -9329,3 +9329,58 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas
         ON cobranzas.impresion_abono_jobs(id_impresora, status, queued_at, id);
 GO
 -- END COBRANZA_TELEGRAM_PRINT_QUEUE_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Cobranza / Cobradores
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/domains/Cobranza/pages/cobradores-cobranza.component.ts
+-- Bloque idempotente de publicación. Ejecutar solo este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Cobradores'
+      AND title = N'Asigna terminal de impresión desde Cobradores'
+      AND version = N'5.00.745'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.745', N'Cobranza / Cobradores', 'IMPROVEMENT',
+        N'Asigna terminal de impresión desde Cobradores',
+        N'La lista de Cobradores muestra el modelo y estado de su terminal. Desde cada cobrador se elige un modelo y se genera un código temporal para vincular la terminal; el endpoint valida el permiso Equipos de Impresión y que el cobrador pertenezca a la empresa.',
+        N'Permite preparar la terminal de cada cobrador desde la pantalla donde se administra su operación.',
+        N'Configura la terminal de impresión de cada cobrador desde Cobranza.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Cobradores'
+  AND title = N'Asigna terminal de impresión desde Cobradores'
+  AND version = N'5.00.745'
+  AND isActive = 1;
+GO
+-- END COBRANZA_COBRADORES_PRINTER_ASSIGNMENT_UPDATE_20261205
