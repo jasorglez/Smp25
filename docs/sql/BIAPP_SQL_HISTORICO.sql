@@ -9064,3 +9064,41 @@ WHERE version=N'5.00.740' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Consecutivo en el grid y cupo en encabezado' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500740
+
+-- BEGIN PUBLISH_RELEASE_500741
+-- Fecha: 2026-12-04 | Módulo: Administración / Empresas | Repositorios: Smp25 y MicroserviciosSmp
+-- Origen: SMP/Services/RootService.cs
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.741' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Empresas'
+      AND title=N'Guarda cambios al cupo de usuarios' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.741',N'Administración / Empresas','FIX',
+     N'Guarda cambios al cupo de usuarios',
+     N'Root ahora persiste el límite de usuarios cuando se edita una empresa; el endpoint de actualización omitía ese campo.',
+     N'Permite cambiar el cupo y aplicar el nuevo valor a las altas de usuarios.',
+     N'Actualiza el cupo de usuarios de cada empresa desde Root.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.741' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Empresas'
+  AND title=N'Guarda cambios al cupo de usuarios'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.741' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Empresas'
+  AND title=N'Guarda cambios al cupo de usuarios' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500741
