@@ -8874,3 +8874,41 @@ WHERE version=N'5.00.735' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Carga de usuarios por empresa seleccionada' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500735
+
+-- BEGIN PUBLISH_RELEASE_500736
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.ts
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.736' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Contraseña temporal alfanumérica' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.736',N'Administración / Usuarios','IMPROVEMENT',
+     N'Contraseña temporal alfanumérica',
+     N'La contraseña temporal generada al crear un usuario ahora tiene seis caracteres alfanuméricos y garantiza al menos una letra y un número.',
+     N'Facilita distinguir y compartir la clave temporal sin perder brevedad.',
+     N'Crea usuarios con una clave temporal de seis caracteres que combina letras y números.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.736' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Contraseña temporal alfanumérica'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.736' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Contraseña temporal alfanumérica' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500736

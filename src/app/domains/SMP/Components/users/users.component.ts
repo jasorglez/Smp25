@@ -1289,11 +1289,27 @@ export class UsersComponent implements OnDestroy {
   }
 
   private generateTemporaryPassword(): string {
-    const values = new Uint32Array(1);
-    if (globalThis.crypto?.getRandomValues) {
-      globalThis.crypto.getRandomValues(values);
-      return String(values[0] % 1_000_000).padStart(6, '0');
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const numbers = '23456789';
+    const characters = `${letters}${numbers}`;
+    const randomIndex = (max: number): number => {
+      if (globalThis.crypto?.getRandomValues) {
+        const value = new Uint32Array(1);
+        globalThis.crypto.getRandomValues(value);
+        return value[0] % max;
+      }
+      return Math.floor(Math.random() * max);
+    };
+
+    const password = [
+      letters[randomIndex(letters.length)],
+      numbers[randomIndex(numbers.length)],
+      ...Array.from({ length: 4 }, () => characters[randomIndex(characters.length)])
+    ];
+    for (let index = password.length - 1; index > 0; index--) {
+      const swapIndex = randomIndex(index + 1);
+      [password[index], password[swapIndex]] = [password[swapIndex], password[index]];
     }
-    return String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
+    return password.join('');
   }
 }
