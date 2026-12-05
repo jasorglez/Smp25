@@ -89,6 +89,18 @@ export class UsersComponent implements OnDestroy {
     return this.trackingService.getEmail().trim().toLowerCase() === 'root@bi2.mx';
   }
 
+  get remainingUsers(): number {
+    const activeCompanyUsers = this.rowData.filter(user =>
+      Number(user.active) !== 0 && Number(user.id_company) === Number(this.idRoot)
+    ).length;
+    return Math.max(0, this.userLimit - activeCompanyUsers);
+  }
+
+  get canShowUserCapacity(): boolean {
+    return !this.showDeletedUsers && this.userLimitLoaded && this.usersLoaded
+      && this.userLimitCompanyId === Number(this.idRoot);
+  }
+
   // --- Modal ---
   showPermissionsModal: boolean = false;
   modalUserName: string = '';

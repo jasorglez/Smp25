@@ -8912,3 +8912,41 @@ WHERE version=N'5.00.736' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Contraseña temporal alfanumérica' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500736
+
+-- BEGIN PUBLISH_RELEASE_500737
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.ts y users.component.html
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.737' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Muestra usuarios disponibles por empresa' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.737',N'Administración / Usuarios','IMPROVEMENT',
+     N'Muestra usuarios disponibles por empresa',
+     N'Antes del grid, Usuarios informa cuántas cuentas activas más puede crear la empresa seleccionada. También cuenta las altas pendientes y señala cuando el cupo se agotó.',
+     N'Permite revisar el espacio disponible antes de capturar otra cuenta.',
+     N'Consulta cuántos usuarios más puedes crear en la empresa seleccionada.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.737' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Muestra usuarios disponibles por empresa'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.737' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Muestra usuarios disponibles por empresa' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500737

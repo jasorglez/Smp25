@@ -22,6 +22,19 @@
         </header>
 
         <div class="users-list-body">
+                <div *ngIf="canShowUserCapacity" class="alert alert-info py-2 mb-2" role="status">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <ng-container *ngIf="isSystemRootAccount">
+                        La cuenta raíz del sistema puede crear usuarios sin límite.
+                    </ng-container>
+                    <ng-container *ngIf="!isSystemRootAccount && remainingUsers > 0">
+                        Te quedan por crear <strong>{{ remainingUsers }}</strong>
+                        {{ remainingUsers === 1 ? 'usuario más' : 'usuarios más' }}.
+                    </ng-container>
+                    <ng-container *ngIf="!isSystemRootAccount && remainingUsers === 0">
+                        Ya alcanzaste el límite de usuarios activos de esta empresa.
+                    </ng-container>
+                </div>
                 <nav class="users-action-group" [attr.aria-label]="'modules.userSetup.ui.userActions' | translate">
                     <button *ngIf="!showDeletedUsers" type="button" class="btn users-action users-action-add" (click)="addRow()" [title]="'modules.userSetup.ui.addUser' | translate" [attr.aria-label]="'modules.userSetup.ui.addUser' | translate">
                         <i class="bi bi-plus-lg"></i><span class="visually-hidden">{{ 'modules.userSetup.ui.addUser' | translate }}</span>
