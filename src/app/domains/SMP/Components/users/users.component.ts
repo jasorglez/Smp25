@@ -85,6 +85,10 @@ export class UsersComponent implements OnDestroy {
       || Number(rootFlag) === 1;
   }
 
+  get isSystemRootAccount(): boolean {
+    return this.trackingService.getEmail().trim().toLowerCase() === 'root@bi2.mx';
+  }
+
   // --- Modal ---
   showPermissionsModal: boolean = false;
   modalUserName: string = '';
@@ -904,7 +908,7 @@ export class UsersComponent implements OnDestroy {
     const activeCompanyUsers = this.rowData.filter(user =>
       Number(user.active) !== 0 && Number(user.id_company) === Number(this.idRoot)
     ).length;
-    if (activeCompanyUsers >= this.userLimit) {
+    if (!this.isSystemRootAccount && activeCompanyUsers >= this.userLimit) {
       alerts.basicAlert(
         'Límite de usuarios alcanzado',
         `La empresa permite ${this.userLimit} usuarios activos. Desactiva un usuario o solicita ampliar el límite para agregar otro.`,
@@ -965,7 +969,7 @@ export class UsersComponent implements OnDestroy {
     const currentActiveUsers = this.rowData.filter(user =>
       !user.__isNew && Number(user.active) !== 0 && Number(user.id_company) === Number(this.idRoot)
     ).length;
-    if (currentActiveUsers + newRows.length > this.userLimit) {
+    if (!this.isSystemRootAccount && currentActiveUsers + newRows.length > this.userLimit) {
       alerts.basicAlert(
         'Límite de usuarios alcanzado',
         `La empresa permite ${this.userLimit} usuarios activos y hay ${currentActiveUsers} activos.`,

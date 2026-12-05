@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.731 (04 Dic 26) Ajuste Foto Root y contraseña temporal',
+  version: '5.00.732 (04 Dic 26) Administración raíz y diagnóstico de alta',
 };

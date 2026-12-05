@@ -8648,3 +8648,114 @@ WHERE version = N'5.00.731'
   AND title = N'Contraseña temporal automática de seis dígitos'
   AND idRoot IS NULL AND idCompany IS NULL AND isActive = 1;
 GO
+
+-- ============================================================================
+-- Fecha: 04/12/2026
+-- Módulo: Publicidad / Novedades de versión
+-- Repositorio de origen: Smp25
+-- Archivo original: docs/registro-actualizaciones.md
+-- Confirma despliegue 5.00.731 reportado por el usuario y publica anuncios pendientes.
+-- BEGIN PUBLISH_RELEASE_500731
+USE [administration];
+GO
+SET XACT_ABORT ON;
+SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+BEGIN TRANSACTION;
+
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version = N'5.00.730' AND idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Empresas'
+      AND title = N'Ajuste automático de imagen Foto Root' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.730',N'Administración / Empresas','IMPROVEMENT',
+     N'Ajuste automático de imagen Foto Root',
+     N'Al subir Foto Root, las imágenes grandes se reducen y los márgenes transparentes o casi blancos se recortan para encuadrar el logotipo, conservando sus proporciones.',
+     N'Muestra los logotipos de las empresas con un encuadre más uniforme.',
+     N'Sube el logotipo de tu empresa y deja que Root lo ajuste para que se vea mejor encuadrado.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','PRODUCTION','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version = N'5.00.731' AND idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Usuarios'
+      AND title = N'Contraseña temporal automática de seis dígitos' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.731',N'Administración / Usuarios','IMPROVEMENT',
+     N'Contraseña temporal automática de seis dígitos',
+     N'Al agregar un usuario se genera una contraseña temporal aleatoria de seis dígitos y se muestra en la fila del grid durante la sesión actual. El servidor almacena la contraseña con el hash habitual.',
+     N'Facilita compartir la contraseña inicial sin capturarla manualmente.',
+     N'Crea usuarios con una contraseña temporal aleatoria de seis dígitos visible en el grid.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','PRODUCTION','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+
+UPDATE dbo.product_updates
+SET releaseStatus = N'PRODUCTION', updatedAtUtc = SYSUTCDATETIME()
+WHERE version = N'5.00.729'
+  AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Empresas y usuarios'
+  AND title = N'Límite de usuarios por empresa'
+  AND publicationStatus = N'PUBLISHED' AND isActive = 1;
+
+COMMIT TRANSACTION;
+GO
+SELECT id,version,module,title,validationStatus,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version IN (N'5.00.729',N'5.00.730',N'5.00.731')
+  AND idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+ORDER BY version,title;
+GO
+-- END PUBLISH_RELEASE_500731
+
+-- BEGIN PUBLISH_RELEASE_500732
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25 + MicroservicioSecurity
+-- Origen: src/app/domains/SMP/Components/users/users.component.ts; MicroservicioSecurity/Controllers/UserController.cs
+-- Ejecutar únicamente este bloque para publicar el anuncio después de validar la entrega.
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version = N'5.00.732'
+      AND idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Usuarios'
+      AND title = N'Excepción de cupo para el usuario raíz del sistema'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.732',N'Administración / Usuarios','IMPROVEMENT',
+     N'Excepción de cupo para el usuario raíz del sistema',
+     N'La cuenta raíz del sistema puede crear usuarios en cualquier empresa aun cuando se alcance su cupo. Si falla el alta de una empresa, la pantalla muestra la causa detallada que envía SMP y su referencia de diagnóstico.',
+     N'Permite administrar usuarios entre empresas y conocer en pantalla por qué falló el registro de una empresa.',
+     N'Administra usuarios entre empresas y consulta en pantalla la causa de un error al crear una empresa.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+COMMIT TRANSACTION;
+GO
+SELECT id,version,module,title,validationStatus,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.732' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Excepción de cupo para el usuario raíz del sistema' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500732

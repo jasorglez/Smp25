@@ -875,7 +875,18 @@ public gridOptions: any = {
       // Procesar nuevas empresas una por una para rastrear respuestas
       for (const row of newRows) {
         const cleanedData = this.cleanDataForServer(row);
-        const response: any = await lastValueFrom(this.rootService.addRoot(cleanedData));
+        let response: any;
+        try {
+          response = await lastValueFrom(this.rootService.addRoot(cleanedData));
+        } catch (error: any) {
+          const cause = this.getApiErrorMessage(error);
+          alerts.basicAlert(
+            `No se pudo crear la empresa "${row.name}"`,
+            cause,
+            'error'
+          );
+          return;
+        }
 
         if (response?.id) {
           // Asignar permisos al usuario actual
@@ -946,8 +957,24 @@ public gridOptions: any = {
       this.obtenerDatos();
     } catch (error) {
       console.error(error);
-      alerts.basicAlert('Error', 'Ocurrió un error al actualizar los datos. Por favor, intente nuevamente.', 'error');
+      alerts.basicAlert('No se pudieron guardar los cambios', this.getApiErrorMessage(error), 'error');
     }
+  }
+
+  private getApiErrorMessage(error: any): string {
+    const body = error?.error;
+    const message = typeof body === 'string'
+      ? body
+      : body?.cause || body?.Cause || body?.detail || body?.Detail
+        || body?.message || body?.Message || body?.title || body?.Title;
+    if (message) {
+      const traceId = body?.traceId || body?.TraceId;
+      return traceId ? `${message} (Referencia: ${traceId})` : String(message);
+    }
+    if (error?.message && error.status === 0) {
+      return `No se pudo conectar con el servidor SMP: ${error.message}`;
+    }
+    return `El servidor respondió con HTTP ${error?.status ?? 'desconocido'}, pero no envió la causa del error. Revisa el registro del servidor SMP.`;
   }
 
   private logPeriferico(accion: string, empresa: string) {
