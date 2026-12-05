@@ -9451,3 +9451,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END COBRANZA_CUSTOMER_FINANCIAL_COLUMNS_UPDATE_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Cobranza / Préstamos
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas-pagos.component.ts
+-- Bloque idempotente de publicación. Ejecutar solo este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Préstamos'
+      AND version = N'5.00.747'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.747', N'Cobranza / Préstamos', 'IMPROVEMENT',
+        N'Personaliza fechas del calendario al crear préstamos',
+        N'El calendario de la vista previa permite cambiar la fecha de cada pago antes de crear el préstamo. Las fechas se validan dentro del plazo y en orden consecutivo.',
+        N'Permite adaptar los vencimientos a acuerdos o circunstancias del cliente antes de confirmar el préstamo.',
+        N'Ajusta las fechas de pago antes de crear cada préstamo y revisa el calendario completo.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Personaliza fechas del calendario al crear préstamos',
+    description = N'El calendario de la vista previa permite cambiar la fecha de cada pago antes de crear el préstamo. Las fechas se validan dentro del plazo y en orden consecutivo.',
+    userBenefit = N'Permite adaptar los vencimientos a acuerdos o circunstancias del cliente antes de confirmar el préstamo.',
+    promoText = N'Ajusta las fechas de pago antes de crear cada préstamo y revisa el calendario completo.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Préstamos'
+  AND version = N'5.00.747'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Préstamos'
+  AND version = N'5.00.747'
+  AND isActive = 1;
+GO
+-- END COBRANZA_LOAN_SCHEDULE_PREVIEW_DATES_20261205
