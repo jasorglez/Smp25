@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.732 (04 Dic 26) Administración raíz y diagnóstico de alta',
+  version: '5.00.733 (04 Dic 26) Corrige alta de empresa y proyectos demo',
 };

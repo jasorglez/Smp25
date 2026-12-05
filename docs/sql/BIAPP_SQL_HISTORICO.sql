@@ -8759,3 +8759,42 @@ WHERE version=N'5.00.732' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Excepción de cupo para el usuario raíz del sistema' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500732
+
+-- BEGIN PUBLISH_RELEASE_500733
+-- Fecha: 2026-12-04 | Módulo: Administración / Empresas | Repositorio: MicroserviciosSmp
+-- Origen: SMP/Services/RootService.cs y SMP/Models/Project.cs
+-- Anuncio idempotente. Mantener releaseStatus LOCAL hasta confirmar despliegue SMP.
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.733' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Empresas'
+      AND title=N'Corrige creación automática de proyectos demo' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.733',N'Administración / Empresas','FIX',
+     N'Corrige creación automática de proyectos demo',
+     N'Los proyectos demo creados al registrar una empresa ahora incluyen clasificación y tipo de construcción requeridos por la base de datos.',
+     N'Evita que falle el alta de la empresa al guardar sus proyectos demo.',
+     N'Registra empresas sin que fallen sus proyectos demo por campos requeridos.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.733' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Empresas'
+  AND title=N'Corrige creación automática de proyectos demo'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.733' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Empresas'
+  AND title=N'Corrige creación automática de proyectos demo' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500733
