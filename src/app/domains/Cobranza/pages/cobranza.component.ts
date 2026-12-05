@@ -79,6 +79,7 @@ export class CobranzaComponent {
   private readonly menuRoutes: Record<string, string> = {
     cliente: 'clientes',
     cobr: 'cobradores',
+    eqimp: 'equipos-impresion',
     cortecaja: 'corte-caja',
     aperturas: 'apertura-caja'
   };
@@ -86,6 +87,7 @@ export class CobranzaComponent {
   private readonly menuIcons: Record<string, string> = {
     cliente: 'bi-people',
     cobr: 'bi-person-badge',
+    eqimp: 'bi-printer',
     dashboard: 'bi-speedometer2',
     cortecaja: 'bi-calculator',
     aperturas: 'bi-unlock',

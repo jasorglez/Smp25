@@ -1198,6 +1198,13 @@ export const routes: Routes = [
             data: { permissions: { master: 'cobranzas', detailed: 'cobr' } }
           },
           {
+            path: 'equipos-impresion',
+            loadComponent: () => import('./domains/Cobranza/components/equipos-impresion/equipos-impresion.component').then(m => m.EquiposImpresionComponent),
+            canActivate: [MasterPermissionsGuard],
+            canDeactivate: [UnsavedChangesGuard],
+            data: { permissions: { master: 'cobranzas', detailed: 'eqimp' } }
+          },
+          {
             path: 'Configuracion',
             loadComponent: () => import('./domains/Cobranza/components/configuracion-consecutivos/consecutivos.component').then(m => m.ConsecutivosComponent),
             canActivate: [MasterPermissionsGuard],

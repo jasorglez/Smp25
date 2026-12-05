@@ -1,0 +1,32 @@
+.equipment-card {
+  border-color: #e4e8ee;
+  border-radius: 0.85rem;
+  overflow: hidden;
+}
+
+.equipment-icon {
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+  background: #edf4ff;
+  color: #2459a6;
+  font-size: 1.2rem;
+}
+
+.equipment-table thead th {
+  color: #657184;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.equipment-table tbody tr { cursor: pointer; }
+.equipment-table td { font-size: 0.875rem; }
+.form-label { font-weight: 600; }
+.characteristics-input { min-height: 8rem; font-family: inherit; }
+.empty-detail { min-height: 15rem; display: grid; align-content: center; }

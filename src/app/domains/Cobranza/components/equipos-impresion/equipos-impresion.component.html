@@ -1,0 +1,103 @@
+<section class="equipment-page p-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+      <h3 class="mb-1">Equipos de impresión</h3>
+      <p class="text-muted small mb-0">Catálogo de modelos disponibles para los cobradores y las empresas.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-sm btn-success" type="button" (click)="add()" [disabled]="!idRoot || isAdding || isSaving">
+        <i class="bi bi-plus-lg"></i> Agregar
+      </button>
+      <button class="btn btn-sm btn-primary position-relative" type="button" (click)="save()" [disabled]="!hasUnsavedChanges || isSaving || isLoading || !form.idRoot">
+        <i class="bi bi-floppy"></i> Guardar
+        <span *ngIf="hasUnsavedChanges" class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle"></span>
+      </button>
+      <button class="btn btn-sm btn-warning" type="button" (click)="undo()" [disabled]="!hasUnsavedChanges || isSaving">
+        <i class="bi bi-arrow-clockwise"></i> Deshacer
+      </button>
+      <button class="btn btn-sm btn-danger" type="button" (click)="remove()" [disabled]="!selected || selected.idRoot === null || isSaving">
+        <i class="bi bi-trash"></i> Borrar
+      </button>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-7">
+      <div class="card equipment-card h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <div class="d-flex align-items-center gap-2">
+            <span class="equipment-icon"><i class="bi bi-printer"></i></span>
+            <div><h5 class="mb-0">Modelos registrados</h5><span class="text-muted small">Los modelos generales se comparten con todas las empresas.</span></div>
+          </div>
+          <span class="badge text-bg-light">{{ items.length }} modelos</span>
+        </div>
+        <div *ngIf="isLoading" class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando catálogo…</div>
+        <div *ngIf="!isLoading && !idRoot" class="text-center text-muted py-5">Selecciona una empresa para consultar su catálogo.</div>
+        <div *ngIf="!isLoading && idRoot && !items.length" class="text-center text-muted py-5">Aún no hay modelos en el catálogo.</div>
+        <div *ngIf="!isLoading && items.length" class="table-responsive">
+          <table class="table table-hover align-middle mb-0 equipment-table">
+            <thead><tr><th>Equipo</th><th>Categoría</th><th>Origen</th><th class="text-center">Imprime</th><th class="text-center">Estado</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let item of items" (click)="select(item)" [class.table-active]="selected?.id === item.id">
+                <td><strong>{{ item.fabricante }}</strong><div>{{ item.modelo }}</div></td>
+                <td><span class="badge text-bg-light">{{ item.categoria.replace('_', ' ') }}</span></td>
+                <td><span class="badge" [ngClass]="item.idRoot === null ? 'text-bg-info' : 'text-bg-secondary'">{{ item.idRoot === null ? 'General' : 'Empresa' }}</span></td>
+                <td class="text-center"><i class="bi" [ngClass]="item.permiteImpresion ? 'bi-check-circle-fill text-success' : 'bi-dash-circle text-muted'"></i></td>
+                <td class="text-center"><span class="badge" [ngClass]="item.active ? 'text-bg-success' : 'text-bg-secondary'">{{ item.active ? 'Activo' : 'Inactivo' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <div class="card equipment-card h-100">
+        <div class="card-header bg-white py-3">
+          <h5 class="mb-0">{{ isAdding ? 'Nuevo modelo' : selected ? 'Detalle del modelo' : 'Ficha del equipo' }}</h5>
+          <span class="text-muted small">{{ selected?.idRoot === null ? 'Modelo general · solo lectura' : 'Los equipos físicos se asignan a cada cobrador por separado.' }}</span>
+        </div>
+        <div class="card-body">
+          <div *ngIf="!selected && !isAdding" class="empty-detail text-center text-muted py-5">
+            <i class="bi bi-hand-index-thumb fs-2 d-block mb-2"></i>Selecciona un modelo o agrega uno nuevo.
+          </div>
+          <ng-container *ngIf="selected || isAdding">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="equipoCategoria" class="form-label">Categoría</label>
+                <select id="equipoCategoria" class="form-select" [(ngModel)]="form.categoria" (ngModelChange)="onChange()" [disabled]="!isAdding && selected?.idRoot === null">
+                  <option *ngFor="let category of categories" [value]="category.value">{{ category.label }}</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-5">
+                <label for="equipoFabricante" class="form-label">Fabricante</label>
+                <input id="equipoFabricante" class="form-control" maxlength="120" [(ngModel)]="form.fabricante" (ngModelChange)="onChange()" [disabled]="!isAdding && selected?.idRoot === null">
+              </div>
+              <div class="col-12 col-md-7">
+                <label for="equipoModelo" class="form-label">Modelo</label>
+                <input id="equipoModelo" class="form-control" maxlength="180" [(ngModel)]="form.modelo" (ngModelChange)="onChange()" [disabled]="!isAdding && selected?.idRoot === null">
+              </div>
+              <div class="col-12">
+                <label for="equipoCaracteristicas" class="form-label">Características</label>
+                <textarea id="equipoCaracteristicas" class="form-control characteristics-input" rows="5" placeholder="Sistema operativo: Android 13&#10;Memoria RAM: 3 GB&#10;Impresora: Térmica integrada de 58 mm" [(ngModel)]="characteristicsText" (ngModelChange)="onChange()" [disabled]="!isAdding && selected?.idRoot === null"></textarea>
+                <div class="form-text">Una característica por renglón, con formato nombre: valor.</div>
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input id="equipoImprime" class="form-check-input" type="checkbox" role="switch" [(ngModel)]="form.permiteImpresion" (ngModelChange)="onChange()" [disabled]="!isAdding && selected?.idRoot === null">
+                  <label class="form-check-label" for="equipoImprime">Puede imprimir tickets de cobro</label>
+                </div>
+              </div>
+              <div class="col-12" *ngIf="!isAdding && selected">
+                <div class="form-check form-switch">
+                  <input id="equipoActivo" class="form-check-input" type="checkbox" role="switch" [(ngModel)]="form.active" (ngModelChange)="onChange()" [disabled]="selected.idRoot === null">
+                  <label class="form-check-label" for="equipoActivo">Modelo activo</label>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
