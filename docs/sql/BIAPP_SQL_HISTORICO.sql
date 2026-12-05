@@ -9178,3 +9178,154 @@ WHERE version=N'5.00.743' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Consecutivo compacto con símbolo numeral' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500743
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Cobranza / Catálogo de equipos
+-- Repositorio: Smp25
+-- Origen: levantamiento de catálogo de modelos para Cobranza y futura impresión desde Telegram
+-- Ejecutar únicamente este bloque en la base administration.
+USE [administration];
+GO
+
+IF OBJECT_ID(N'cobranzas.equipos_catalogo', N'U') IS NULL
+BEGIN
+    CREATE TABLE cobranzas.equipos_catalogo
+    (
+        id INT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_equipos_catalogo PRIMARY KEY,
+        id_root INT NULL,
+        categoria NVARCHAR(60) NOT NULL,
+        fabricante NVARCHAR(120) NOT NULL,
+        modelo NVARCHAR(180) NOT NULL,
+        caracteristicas NVARCHAR(MAX) NULL,
+        permite_impresion BIT NOT NULL
+            CONSTRAINT DF_equipos_catalogo_permite_impresion DEFAULT (0),
+        configuracion_impresion NVARCHAR(MAX) NULL,
+        active BIT NOT NULL
+            CONSTRAINT DF_equipos_catalogo_active DEFAULT (1),
+        inicio DATETIME2(0) NOT NULL
+            CONSTRAINT DF_equipos_catalogo_inicio DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT CK_equipos_catalogo_caracteristicas_json
+            CHECK (caracteristicas IS NULL OR ISJSON(caracteristicas) = 1),
+        CONSTRAINT CK_equipos_catalogo_configuracion_impresion_json
+            CHECK (configuracion_impresion IS NULL OR ISJSON(configuracion_impresion) = 1)
+    );
+
+    CREATE INDEX IX_equipos_catalogo_empresa_categoria_activo
+        ON cobranzas.equipos_catalogo(id_root, categoria, active);
+END;
+GO
+
+/* NULL en id_root identifica modelos generales; un id_root identifica el catálogo propio de esa empresa. */
+IF NOT EXISTS
+(
+    SELECT 1 FROM cobranzas.equipos_catalogo
+    WHERE id_root IS NULL
+      AND categoria = N'TERMINAL_MOVIL'
+      AND fabricante = N'SUNMI'
+      AND modelo = N'V3 Smart Mobile POS Terminal'
+)
+BEGIN
+    INSERT INTO cobranzas.equipos_catalogo
+    (id_root, categoria, fabricante, modelo, caracteristicas, permite_impresion)
+    VALUES
+    (NULL, N'TERMINAL_MOVIL', N'SUNMI', N'V3 Smart Mobile POS Terminal',
+     N'{"sistemaOperativo":"Android 13","memoriaRAM":"3 GB","almacenamiento":"32 GB","conectividad":"4G LTE","impresora":"Térmica integrada de 58 mm","serviciosGoogle":"GMS"}',
+     1);
+END;
+GO
+
+SELECT id, id_root, categoria, fabricante, modelo, caracteristicas,
+       permite_impresion, active
+FROM cobranzas.equipos_catalogo
+WHERE id_root IS NULL AND fabricante = N'SUNMI'
+  AND modelo = N'V3 Smart Mobile POS Terminal';
+GO
+-- END COBRANZA_EQUIPOS_CATALOGO_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Cobranza / Vinculación e impresión de tickets desde Telegram
+-- Repositorios: Smp25 y ChatbotTelegram
+-- Origen: chatBotTelegram/Services/Telegram/CobranzaPrinterService.cs
+-- Ejecutar únicamente este bloque en la base administration.
+USE [administration];
+GO
+
+IF OBJECT_ID(N'cobranzas.impresoras_cobrador', N'U') IS NULL
+BEGIN
+    CREATE TABLE cobranzas.impresoras_cobrador
+    (
+        id BIGINT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_impresoras_cobrador PRIMARY KEY,
+        id_root INT NOT NULL,
+        id_usuario_cobrador INT NOT NULL,
+        id_equipo INT NOT NULL,
+        device_installation_id NVARCHAR(100) NULL,
+        device_token_hash CHAR(64) NULL,
+        pairing_code_hash CHAR(64) NULL,
+        pairing_expires_at DATETIME2(0) NULL,
+        linked_at DATETIME2(0) NULL,
+        last_seen_at DATETIME2(0) NULL,
+        active BIT NOT NULL CONSTRAINT DF_impresoras_cobrador_active DEFAULT (1),
+        created_at DATETIME2(0) NOT NULL CONSTRAINT DF_impresoras_cobrador_created_at DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_impresoras_cobrador_equipo FOREIGN KEY (id_equipo)
+            REFERENCES cobranzas.equipos_catalogo(id)
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas.impresoras_cobrador') AND name = N'UX_impresoras_cobrador_usuario_activo')
+    CREATE UNIQUE INDEX UX_impresoras_cobrador_usuario_activo
+        ON cobranzas.impresoras_cobrador(id_root, id_usuario_cobrador)
+        WHERE active = 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas.impresoras_cobrador') AND name = N'UX_impresoras_cobrador_instalacion')
+    CREATE UNIQUE INDEX UX_impresoras_cobrador_instalacion
+        ON cobranzas.impresoras_cobrador(device_installation_id)
+        WHERE device_installation_id IS NOT NULL AND active = 1;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas.impresoras_cobrador') AND name = N'UX_impresoras_cobrador_codigo')
+    CREATE UNIQUE INDEX UX_impresoras_cobrador_codigo
+        ON cobranzas.impresoras_cobrador(pairing_code_hash)
+        WHERE pairing_code_hash IS NOT NULL;
+GO
+
+IF OBJECT_ID(N'cobranzas.impresion_abono_jobs', N'U') IS NULL
+BEGIN
+    CREATE TABLE cobranzas.impresion_abono_jobs
+    (
+        id BIGINT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_impresion_abono_jobs PRIMARY KEY,
+        id_root INT NOT NULL,
+        id_usuario_cobrador INT NOT NULL,
+        id_impresora BIGINT NULL,
+        id_abono INT NOT NULL,
+        ticket_pdf VARBINARY(MAX) NULL,
+        status VARCHAR(24) NOT NULL,
+        attempt_count INT NOT NULL CONSTRAINT DF_impresion_abono_jobs_attempt_count DEFAULT (0),
+        created_at DATETIME2(0) NOT NULL,
+        expires_at DATETIME2(0) NOT NULL
+            CONSTRAINT DF_impresion_abono_jobs_expires_at DEFAULT DATEADD(DAY, 7, SYSUTCDATETIME()),
+        queued_at DATETIME2(0) NULL,
+        claimed_until DATETIME2(0) NULL,
+        completed_at DATETIME2(0) NULL,
+        error_message NVARCHAR(500) NULL,
+        CONSTRAINT FK_impresion_abono_jobs_impresora FOREIGN KEY (id_impresora)
+            REFERENCES cobranzas.impresoras_cobrador(id),
+        CONSTRAINT FK_impresion_abono_jobs_abono FOREIGN KEY (id_abono)
+            REFERENCES cobranzas.abonos_cobranza(id),
+        CONSTRAINT CK_impresion_abono_jobs_status
+            CHECK (status IN ('WAITING_USER', 'QUEUED', 'CLAIMED', 'PRINTED', 'FAILED', 'EXPIRED')),
+        CONSTRAINT CK_impresion_abono_jobs_attempt_count CHECK (attempt_count >= 0)
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs') AND name = N'UX_impresion_abono_jobs_abono_cobrador')
+    CREATE UNIQUE INDEX UX_impresion_abono_jobs_abono_cobrador
+        ON cobranzas.impresion_abono_jobs(id_root, id_usuario_cobrador, id_abono);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs') AND name = N'IX_impresion_abono_jobs_impresora_status')
+    CREATE INDEX IX_impresion_abono_jobs_impresora_status
+        ON cobranzas.impresion_abono_jobs(id_impresora, status, queued_at, id);
+GO
+-- END COBRANZA_TELEGRAM_PRINT_QUEUE_20261205
