@@ -8798,3 +8798,41 @@ WHERE version=N'5.00.733' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Corrige creación automática de proyectos demo' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500733
+
+-- BEGIN PUBLISH_RELEASE_500734
+-- Fecha: 2026-12-04 | Módulo: Administración / Empresas | Repositorios: Smp25 y MicroserviciosSmp
+-- Origen: src/app/domains/SMP/Components/root/root.component.ts; SMP/Models/Root.cs
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.734' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Empresas'
+      AND title=N'Valores iniciales para nuevas empresas' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.734',N'Administración / Empresas','IMPROVEMENT',
+     N'Valores iniciales para nuevas empresas',
+     N'Las empresas nuevas aparecen con Tipo de persona MORAL y Tipo de empresa Construcción seleccionados por defecto.',
+     N'Evita capturar esos dos valores manualmente en cada alta.',
+     N'Ahorra captura al registrar empresas con MORAL y Construcción preseleccionados.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.734' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Empresas'
+  AND title=N'Valores iniciales para nuevas empresas'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.734' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Empresas'
+  AND title=N'Valores iniciales para nuevas empresas' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500734
