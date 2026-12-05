@@ -4,16 +4,12 @@
             <div class="users-heading">
                 <span class="users-heading-icon"><i class="bi bi-people-fill"></i></span>
                 <div>
-                    <h1>
-                        <span *ngIf="canShowUserCapacity" class="users-capacity-inline">
+                    <h1 *ngIf="canShowUserCapacity" class="users-capacity-heading">
                             <ng-container *ngIf="isSystemRootAccount">Sin límite de usuarios</ng-container>
                             <ng-container *ngIf="!isSystemRootAccount && remainingUsers > 0">
                                 Te quedan por crear {{ remainingUsers }} {{ remainingUsers === 1 ? 'usuario' : 'usuarios' }} más
                             </ng-container>
                             <ng-container *ngIf="!isSystemRootAccount && remainingUsers === 0">Cupo de usuarios agotado</ng-container>
-                            ·
-                        </span>
-                        {{ 'modules.userSetup.ui.users' | translate }}
                     </h1>
                     <p *ngIf="showDeletedUsers">{{ 'modules.userSetup.ui.deletedReadOnly' | translate }}</p>
                 </div>

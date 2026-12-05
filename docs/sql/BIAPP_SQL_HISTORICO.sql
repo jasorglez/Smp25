@@ -8988,3 +8988,79 @@ WHERE version=N'5.00.738' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Cupo de usuarios integrado en el encabezado' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500738
+
+-- BEGIN PUBLISH_RELEASE_500739
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.html y users.component.scss
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.739' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Deja solo el aviso de cupo en el encabezado' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.739',N'Administración / Usuarios','IMPROVEMENT',
+     N'Deja solo el aviso de cupo en el encabezado',
+     N'Se quitó el título “Usuarios” del encabezado; permanece únicamente el aviso del cupo disponible.',
+     N'Deja el encabezado más directo y conserva el espacio del grid.',
+     N'Consulta el cupo disponible desde el encabezado, sin elementos adicionales.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.739' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Deja solo el aviso de cupo en el encabezado'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.739' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Deja solo el aviso de cupo en el encabezado' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500739
+
+-- BEGIN PUBLISH_RELEASE_500740
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.ts y users.component.html
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.740' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Consecutivo en el grid y cupo en encabezado' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.740',N'Administración / Usuarios','IMPROVEMENT',
+     N'Consecutivo en el grid y cupo en encabezado',
+     N'El grid muestra un consecutivo automático al inicio de cada fila y el encabezado mantiene únicamente el aviso de usuarios disponibles.',
+     N'Facilita contar y ubicar usuarios en la lista sin reducir el área del grid con avisos adicionales.',
+     N'Cuenta los usuarios desde el grid y revisa el cupo disponible en el encabezado.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.740' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Consecutivo en el grid y cupo en encabezado'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.740' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Consecutivo en el grid y cupo en encabezado' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500740

@@ -508,6 +508,18 @@ export class UsersComponent implements OnDestroy {
       { field: 'id', headerName: 'ID', hide: true, filter: 'agNumberColumnFilter', width: 80 },
       { field: 'active', hide: true },
       {
+        colId: 'consecutivo',
+        headerName: 'Consecutivo',
+        valueGetter: (params) => params.node?.rowIndex == null ? '' : params.node.rowIndex + 1,
+        editable: false,
+        sortable: false,
+        filter: false,
+        pinned: 'left',
+        width: 110,
+        minWidth: 100,
+        maxWidth: 125
+      },
+      {
         field: 'displayName',
         headerName: this.translate.instant('modules.userSetup.ui.grid.nameRequired'),
         editable: () => !this.showDeletedUsers,

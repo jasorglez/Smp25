@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.738 (04 Dic 26) Integra cupo en header de usuarios',
+  version: '5.00.740 (04 Dic 26) Anuncio de cupo y consecutivo en usuarios',
 };
