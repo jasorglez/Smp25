@@ -9652,3 +9652,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END MATERIALS_COLUMN_SEARCH_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Administración / Egresos
+-- Repositorio: Smp25
+-- Origen: src/app/domains/ModAdmon/components/expenditure/expenditure.component.ts
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Egresos'
+      AND version = N'5.00.751'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.751', N'Administración / Egresos', 'FIX',
+        N'Corrige el guardado de conceptos de Egresos',
+        N'Al guardar conceptos sin empleado, proveedor o cuenta contable asignados, se envía 0 en sus identificadores en vez de null para que el API acepte el registro.',
+        N'Evita el rechazo del POST al guardar partidas incompletas en esos campos opcionales.',
+        N'Guarda conceptos de Egresos aunque todavía no tengan asignado empleado, proveedor o cuenta contable.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Corrige el guardado de conceptos de Egresos',
+    description = N'Al guardar conceptos sin empleado, proveedor o cuenta contable asignados, se envía 0 en sus identificadores en vez de null para que el API acepte el registro.',
+    userBenefit = N'Evita el rechazo del POST al guardar partidas incompletas en esos campos opcionales.',
+    promoText = N'Guarda conceptos de Egresos aunque todavía no tengan asignado empleado, proveedor o cuenta contable.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Egresos'
+  AND version = N'5.00.751'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Egresos'
+  AND version = N'5.00.751'
+  AND isActive = 1;
+GO
+-- END ADMIN_EXPENDITURE_CONCEPT_NULL_IDS_20261205

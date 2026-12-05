@@ -1742,6 +1742,12 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
     const cleaned = { ...concept };
     delete cleaned.__isNew;
     delete cleaned.__modified;
+    // El API define ambos identificadores como int no anulables; la tabla usa 0
+    // como valor predeterminado cuando aún no se selecciona entidad o cuenta.
+    const idExpense = Number(cleaned.idExpense);
+    const idContribuyente = Number(cleaned.idContribuyente);
+    cleaned.idExpense = Number.isFinite(idExpense) ? idExpense : 0;
+    cleaned.idContribuyente = Number.isFinite(idContribuyente) ? idContribuyente : 0;
     if (cleaned.id && cleaned.id.toString().startsWith('temp_')) {
       delete cleaned.id;
     }
