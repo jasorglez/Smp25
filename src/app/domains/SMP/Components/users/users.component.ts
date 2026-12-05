@@ -509,15 +509,16 @@ export class UsersComponent implements OnDestroy {
       { field: 'active', hide: true },
       {
         colId: 'consecutivo',
-        headerName: 'Consecutivo',
+        headerName: '#',
         valueGetter: (params) => params.node?.rowIndex == null ? '' : params.node.rowIndex + 1,
         editable: false,
         sortable: false,
         filter: false,
         pinned: 'left',
-        width: 110,
-        minWidth: 100,
-        maxWidth: 125
+        width: 56,
+        minWidth: 48,
+        maxWidth: 64,
+        cellStyle: { textAlign: 'center' }
       },
       {
         field: 'displayName',

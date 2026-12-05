@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.741 (04 Dic 26) Guarda actualización del cupo de usuarios',
+  version: '5.00.743 (04 Dic 26) Ajusta columna consecutivo',
 };

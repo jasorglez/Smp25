@@ -9102,3 +9102,79 @@ WHERE version=N'5.00.741' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Guarda cambios al cupo de usuarios' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500741
+
+-- BEGIN PUBLISH_RELEASE_500742
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users-menu.component.html
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.742' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Quita encabezado redundante de Usuarios' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.742',N'Administración / Usuarios','IMPROVEMENT',
+     N'Quita encabezado redundante de Usuarios',
+     N'Se ocultó el encabezado redundante con título y descripción en la pestaña principal Usuarios; el aviso de cupo y el grid suben para aprovechar el espacio.',
+     N'Muestra antes el aviso y más área útil del listado.',
+     N'Consulta el cupo y los usuarios con menos espacio ocupado por encabezados.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.742' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Quita encabezado redundante de Usuarios'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.742' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Quita encabezado redundante de Usuarios' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500742
+
+-- BEGIN PUBLISH_RELEASE_500743
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.ts
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.743' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Consecutivo compacto con símbolo numeral' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.743',N'Administración / Usuarios','IMPROVEMENT',
+     N'Consecutivo compacto con símbolo numeral',
+     N'El consecutivo del grid ahora usa el símbolo # y una columna más compacta.',
+     N'Deja más espacio para las columnas con datos de usuario.',
+     N'Cuenta usuarios con una columna # compacta y aprovecha mejor el grid.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.743' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Consecutivo compacto con símbolo numeral'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.743' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Consecutivo compacto con símbolo numeral' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500743
