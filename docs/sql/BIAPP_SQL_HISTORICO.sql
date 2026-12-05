@@ -8950,3 +8950,41 @@ WHERE version=N'5.00.737' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Muestra usuarios disponibles por empresa' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500737
+
+-- BEGIN PUBLISH_RELEASE_500738
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.html y users.component.scss
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.738' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Cupo de usuarios integrado en el encabezado' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.738',N'Administración / Usuarios','IMPROVEMENT',
+     N'Cupo de usuarios integrado en el encabezado',
+     N'El aviso de usuarios disponibles se integró en el encabezado junto al título de la pantalla, sin ocupar espacio del grid.',
+     N'Conserva el área visible de la tabla mientras muestra el cupo restante.',
+     N'Consulta el cupo de usuarios desde el encabezado, con todo el espacio del grid disponible.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.738' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Cupo de usuarios integrado en el encabezado'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.738' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Cupo de usuarios integrado en el encabezado' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500738
