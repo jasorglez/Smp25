@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, effect, inject, computed, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { catchError, EMPTY, filter, Subscription, switchMap, timer } from 'rxjs';
+import { catchError, EMPTY, filter, firstValueFrom, Subscription, switchMap, timer } from 'rxjs';
 import { SideBarComponent } from 'app/shared/side-bar/side-bar.component';
 import { FooterComponent } from 'app/shared/footer/footer.component';
 import { SignalsService } from '../../services/signals.service';
@@ -13,6 +13,9 @@ import { WorkspaceTab, WorkspaceTabsService } from 'app/services/workspace-tabs.
 import { QuickActionsService } from 'app/services/quick-actions.service';
 import { SignalrService } from 'app/services/signalr.service';
 import { CustomersService } from 'app/services/customers.service';
+import { PdfPreviewService } from 'app/services/pdf-preview.service';
+import { Base64EncodeService } from 'app/services/base64encode.service';
+import { alerts } from 'app/helpers/alerts';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -32,6 +35,8 @@ export class MainPageComponent implements OnInit, OnDestroy {
   private quickActions     = inject(QuickActionsService);
   private signalrService   = inject(SignalrService);
   private customersService = inject(CustomersService);
+  private pdfPreview       = inject(PdfPreviewService);
+  private base64EncodeService = inject(Base64EncodeService);
 
   private routerSub?: Subscription;
   private cobranzaSub?: Subscription;
@@ -44,6 +49,7 @@ export class MainPageComponent implements OnInit, OnDestroy {
   } | null = null;
   draggingTabUrl = '';
   private restoringWorkspaceUrl = '';
+  printingOverdueReport = false;
 
   private readonly MODULE_MAP: Record<string, string> = {
     'dashboard'          : 'Dashboard',
@@ -281,6 +287,111 @@ export class MainPageComponent implements OnInit, OnDestroy {
       upcomingInstallments,
       upcomingBalance,
     } : null;
+  }
+
+  async printOverdueClientsReport(): Promise<void> {
+    const rootId = Number(this.signalsService.getRootSelectedBySidebar()() || 0);
+    if (!rootId || this.printingOverdueReport) return;
+    this.printingOverdueReport = true;
+    try {
+      const [loans, customers, rootResponse]: [any[], any[], any] = await Promise.all([
+        firstValueFrom(this.customersService.getCobranzaDashboard(rootId)),
+        firstValueFrom(this.customersService.getCustomersByCompany(rootId, 'CUSTOMERS')) as Promise<any[]>,
+        firstValueFrom(this.rootService.getRootbyId(rootId)),
+      ]);
+      const customersById = new Map((Array.isArray(customers) ? customers : []).map(customer => [Number(customer.id), customer]));
+
+      const today = new Date();
+      const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const money = (value: any) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(value || 0));
+      const date = (value: any) => {
+        const raw = String(value || '').slice(0, 10);
+        return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T12:00:00`).toLocaleDateString('es-MX') : '—';
+      };
+
+      const groupsByCustomer = new Map<number, { customer: string; rows: any[] }>();
+      for (const loan of Array.isArray(loans) ? loans : []) {
+        if (loan?.active === false) continue;
+        const customerId = Number(loan?.idCustomer);
+        const customer = customersById.get(customerId);
+        const customerName = customer?.nameContact || customer?.company || loan?.cliente || `Cliente #${customerId}`;
+        for (const item of loan?.cuotas || []) {
+          if (item?.active === false) continue;
+          const due = String(item?.fechaProgramada ?? '').slice(0, 10);
+          if (!due || due >= todayKey) continue;
+          const payments = item?.abonos || [];
+          const appliedValue = item?.montoAplicado;
+          const paid = appliedValue !== null && appliedValue !== undefined
+            ? Number(appliedValue)
+            : payments.filter((payment: any) => payment?.active !== false)
+              .reduce((sum: number, payment: any) => sum + Number(payment?.monto || 0), 0);
+          const remaining = Math.max(0, Number(item?.montoProgramado || 0) - paid);
+          if (remaining <= 0) continue;
+          const daysLate = Math.round((new Date(`${todayKey}T00:00:00`).getTime() - new Date(`${due}T00:00:00`).getTime()) / 86400000);
+          const group = groupsByCustomer.get(customerId) || { customer: customerName, rows: [] };
+          group.rows.push({
+            salesNote: String(loan?.numeroNotaVenta || '').trim() || '—',
+            cuota: item?.numeroCuota ?? '—',
+            fecha: item?.fechaProgramada,
+            daysLate,
+            scheduled: Number(item?.montoProgramado || 0),
+            paid,
+            due: remaining,
+          });
+          groupsByCustomer.set(customerId, group);
+        }
+      }
+
+      if (!groupsByCustomer.size) {
+        alerts.basicAlert('Clientes atrasados', 'No hay clientes con cuotas vencidas en este momento.', 'info');
+        return;
+      }
+
+      const root: any = rootResponse?.data ?? rootResponse;
+      let logo: string | null = null;
+      for (const url of [root?.picture, root?.picture2]) {
+        if (!url) continue;
+        const image = await this.base64EncodeService.convertImageToBase64(url).catch(() => null);
+        if (image && /^data:image\/(png|jpeg);base64,/i.test(image)) { logo = image; break; }
+      }
+
+      const groups = [...groupsByCustomer.values()].sort((a, b) => a.customer.localeCompare(b.customer, 'es'));
+      const totalCustomers = groups.length;
+      const totalInstallments = groups.reduce((sum, group) => sum + group.rows.length, 0);
+      const totalBalance = groups.reduce((sum, group) => sum + group.rows.reduce((s, row) => s + row.due, 0), 0);
+
+      const content: any[] = [
+        { columns: [logo ? { image: logo, fit: [70, 55] } : { text: '' }, { text: root?.name || 'Cobranza', alignment: 'center', bold: true, fontSize: 12, margin: [0, 14, 0, 0] }], margin: [0, 0, 0, 10] },
+        { text: 'CLIENTES CON SALDOS VENCIDOS', style: 'title' },
+        { text: `Corte al ${today.toLocaleDateString('es-MX')} · ${totalCustomers} cliente(s) · ${totalInstallments} cuota(s) vencida(s) · ${money(totalBalance)}`, margin: [0, 0, 0, 10] },
+      ];
+      for (const group of groups) {
+        group.rows.sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')));
+        const subtotal = group.rows.reduce((sum, row) => sum + row.due, 0);
+        content.push({ text: `${group.customer} · ${group.rows.length} cuota(s) vencida(s) · ${money(subtotal)}`, style: 'section', keepWithNext: true });
+        content.push({
+          table: { headerRows: 1, widths: [70, 40, 60, 55, 70, 70, '*'], body: [
+            ['Nota de venta', 'Cuota', 'Fecha', 'Días atraso', 'Programado', 'Abonado', 'Saldo vencido'].map(text => ({ text, bold: true })),
+            ...group.rows.map(row => [row.salesNote, String(row.cuota), date(row.fecha), String(row.daysLate), money(row.scheduled), money(row.paid), { text: money(row.due), alignment: 'right', bold: true }]),
+          ] }, layout: 'lightHorizontalLines', fontSize: 8, margin: [0, 0, 0, 8]
+        });
+      }
+
+      const pdfMake = (await import('pdfmake/build/pdfmake')).default;
+      const pdfFonts = await import('pdfmake/build/vfs_fonts');
+      (pdfMake as any).vfs = (pdfFonts as any).pdfMake?.vfs || (pdfFonts as any).default?.pdfMake?.vfs;
+      await this.pdfPreview.show((pdfMake as any).createPdf({
+        pageSize: 'LETTER', pageMargins: [32, 30, 32, 34], content,
+        styles: { title: { fontSize: 14, bold: true, margin: [0, 0, 0, 6] }, section: { fontSize: 10, bold: true, color: '#991b1b', margin: [0, 8, 0, 4] } },
+        defaultStyle: { fontSize: 9 },
+        footer: (page: number, pages: number) => ({ text: `Clientes con saldos vencidos · ${page} de ${pages}`, alignment: 'center', fontSize: 8, margin: [0, 10, 0, 0] }),
+      }), 'Clientes con saldos vencidos', `clientes-vencidos-${todayKey}.pdf`);
+    } catch (error) {
+      console.error('No se pudo generar el reporte de clientes vencidos:', error);
+      alerts.basicAlert('Error', 'No se pudo generar el reporte de clientes vencidos.', 'error');
+    } finally {
+      this.printingOverdueReport = false;
+    }
   }
 
   private handleStorageChange(event: StorageEvent) {

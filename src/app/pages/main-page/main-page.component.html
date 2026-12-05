@@ -11,7 +11,7 @@
         <span *ngIf="notice.overdueInstallments > 0"><strong>Vencidos:</strong> {{ notice.overdueCustomers }} clientes, {{ notice.overdueInstallments }} cuotas, <strong>{{ notice.overdueBalance | currency:'MXN' }}</strong>.</span>
         <span *ngIf="notice.upcomingInstallments > 0" class="ms-2"><strong>Próximos pagos (hoy y mañana):</strong> {{ notice.upcomingCustomers }} clientes, {{ notice.upcomingInstallments }} cuotas, <strong>{{ notice.upcomingBalance | currency:'MXN' }}</strong>.</span>
       </div>
-      <a class="btn btn-sm btn-outline-danger" routerLink="/cobranza/clientes"><i class="bi bi-arrow-right-circle me-1"></i>Revisar cobranza</a>
+      <a class="btn btn-sm btn-outline-danger" routerLink="/cobranza/clientes" (click)="printOverdueClientsReport()"><i class="bi bi-arrow-right-circle me-1"></i>Revisar cobranza</a>
     </div>
 
     <!-- Banner: modo demo -->
