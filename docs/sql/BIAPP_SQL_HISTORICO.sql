@@ -9384,3 +9384,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END COBRANZA_COBRADORES_PRINTER_ASSIGNMENT_UPDATE_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Cobranza / Clientes
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas.component.ts
+-- Bloque idempotente de publicación. Ejecutar solo este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Clientes'
+      AND version = N'5.00.746'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.746', N'Cobranza / Clientes', 'IMPROVEMENT',
+        N'Personaliza cifras y captura el teléfono en Clientes de Cobranza',
+        N'Total préstamos, Total pagos y Ganancias netas inician ocultas en el listado de clientes y se pueden mostrar con casillas independientes. El teléfono del modal acepta distintas longitudes y formatos.',
+        N'Mantiene la lista más despejada y permite capturar teléfonos con lada o extensión sin exigir diez dígitos.',
+        N'Personaliza las cifras visibles y captura el teléfono del cliente con su lada o extensión.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Personaliza cifras y captura el teléfono en Clientes de Cobranza',
+    description = N'Total préstamos, Total pagos y Ganancias netas inician ocultas en el listado de clientes y se pueden mostrar con casillas independientes. El teléfono del modal acepta distintas longitudes y formatos.',
+    userBenefit = N'Mantiene la lista más despejada y permite capturar teléfonos con lada o extensión sin exigir diez dígitos.',
+    promoText = N'Personaliza las cifras visibles y captura el teléfono del cliente con su lada o extensión.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.746'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.746'
+  AND isActive = 1;
+GO
+-- END COBRANZA_CUSTOMER_FINANCIAL_COLUMNS_UPDATE_20261205

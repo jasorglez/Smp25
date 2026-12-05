@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.745 (05 Dic 26) Asigna terminal a cobradores',
+  version: '5.00.746 (05 Dic 26) Columnas financieras opcionales en clientes',
 };

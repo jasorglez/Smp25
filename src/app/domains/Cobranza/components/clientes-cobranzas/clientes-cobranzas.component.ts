@@ -201,6 +201,9 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
   private loanTotalsLoadingRoot: number | null = null;
   balanceFilter: 'all' | 'pending' | 'overdue' = 'all';
   loanTotalsError = '';
+  showTotalPrestamos = false;
+  showTotalPagos = false;
+  showGananciasNetas = false;
   contracts: { [key: string]: string } = {};
   newlyAddedRows: string[] = [];
 
@@ -423,7 +426,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         lockPinned: true,
         suppressMovable: true,
         editable: false,
-        hide: this.type !== 'CUSTOMERS',
+        hide: this.type !== 'CUSTOMERS' || ['totalPrestamos', 'totalPagosCobranza', 'gananciasNetas'].includes(column.colId),
         valueGetter: (params: any) => this.loanTotalsLoaded
           ? this.loanTotalsByCustomer.get(Number(params.data?.id))?.[column.key] ?? 0
           : null,
@@ -1556,7 +1559,34 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
   onGridReady(params: GridReadyEvent) {
     this.gridApi = params.api;
+    this.applyMetricColumnVisibility();
     this.actualizarContextoCotizaciones();
+  }
+
+  toggleMetricColumn(columnId: string, event: Event): void {
+    const visible = (event.target as HTMLInputElement).checked;
+
+    switch (columnId) {
+      case 'totalPrestamos':
+        this.showTotalPrestamos = visible;
+        break;
+      case 'totalPagosCobranza':
+        this.showTotalPagos = visible;
+        break;
+      case 'gananciasNetas':
+        this.showGananciasNetas = visible;
+        break;
+      default:
+        return;
+    }
+
+    this.gridApi?.setColumnsVisible([columnId], visible);
+  }
+
+  private applyMetricColumnVisibility(): void {
+    this.gridApi?.setColumnsVisible(['totalPrestamos'], this.showTotalPrestamos);
+    this.gridApi?.setColumnsVisible(['totalPagosCobranza'], this.showTotalPagos);
+    this.gridApi?.setColumnsVisible(['gananciasNetas'], this.showGananciasNetas);
   }
 
   /** Actualiza el contexto del wrapper de detalle */

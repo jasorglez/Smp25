@@ -38,6 +38,21 @@
             <option value="overdue">Con pagos vencidos</option>
           </select>
         </div>
+        <fieldset *ngIf="type === 'CUSTOMERS'" class="d-flex flex-wrap align-items-center gap-2 border-0 p-0 m-0" aria-label="Columnas financieras visibles">
+          <legend class="visually-hidden">Mostrar columnas financieras</legend>
+          <label class="form-check form-check-inline mb-0 small">
+            <input class="form-check-input" type="checkbox" [checked]="showTotalPrestamos" (change)="toggleMetricColumn('totalPrestamos', $event)">
+            <span class="form-check-label">Total préstamos</span>
+          </label>
+          <label class="form-check form-check-inline mb-0 small">
+            <input class="form-check-input" type="checkbox" [checked]="showTotalPagos" (change)="toggleMetricColumn('totalPagosCobranza', $event)">
+            <span class="form-check-label">Total pagos</span>
+          </label>
+          <label class="form-check form-check-inline mb-0 small">
+            <input class="form-check-input" type="checkbox" [checked]="showGananciasNetas" (change)="toggleMetricColumn('gananciasNetas', $event)">
+            <span class="form-check-label">Ganancias netas</span>
+          </label>
+        </fieldset>
         <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="!selectedRowData" (click)="generatePaymentsPdf(selectedRowData)" title="Estado de cuenta PDF del cliente seleccionado">
           <i class="bi bi-file-earmark-pdf-fill me-1"></i> Estado de cuenta PDF
         </button>
@@ -117,8 +132,7 @@
           </div>
           <div class="col-md-6">
             <label for="new-customer-phone" class="form-label">Teléfono</label>
-            <input id="new-customer-phone" name="phone" #phoneModel="ngModel" class="form-control" type="tel" [(ngModel)]="newCustomer.phone" pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="10 dígitos" [class.is-invalid]="newCustomerForm.submitted && phoneModel.invalid">
-            <div class="invalid-feedback">Captura un teléfono de 10 dígitos.</div>
+            <input id="new-customer-phone" name="phone" class="form-control" type="tel" [(ngModel)]="newCustomer.phone" maxlength="150" placeholder="Teléfono con lada o extensión">
           </div>
           <div class="col-md-6">
             <label for="new-customer-email" class="form-label">Correo electrónico</label>
