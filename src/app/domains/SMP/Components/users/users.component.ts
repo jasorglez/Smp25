@@ -94,6 +94,7 @@ export class UsersComponent implements OnDestroy {
   private gridApi: GridApi;
   private tempIdCounter: number = 0;
   private permissionType: string = 'root';
+  private generatedPasswords = new Map<number, string>();
 
   private editableColumnOrder = ['displayName', 'email', 'password', 'isRoot'];
   private enterPressed: boolean = false;
@@ -232,7 +233,12 @@ export class UsersComponent implements OnDestroy {
       next: (response: any) => {
         if (response && response.code === 200 && response.data) {
           const users = response.data.map((item: any) => {
-            return { id: item.id, ...item };
+            const generatedPassword = this.generatedPasswords.get(Number(item.id));
+            return {
+              id: item.id,
+              ...item,
+              ...(generatedPassword ? { __generatedPassword: generatedPassword } : {})
+            };
           });
           this.rowData = users.filter(row => this.showDeletedUsers
             ? Number(row.active) === 0
@@ -598,13 +604,18 @@ export class UsersComponent implements OnDestroy {
         headerName: this.translate.instant('modules.userSetup.ui.grid.passwordRequired'),
         field: 'password',
         flex: 1,
-        valueGetter: () => '',
+        valueGetter: (params) => params.data?.__generatedPassword || '',
         valueSetter: (params) => {
           params.data.password = String(params.newValue ?? '');
           params.data.__passwordChanged = params.data.password.trim().length > 0;
+          if (params.data.__isNew) params.data.__generatedPassword = params.data.password;
           return true;
         },
-        cellRenderer: () => `<span>••••••••</span>`,
+        cellRenderer: (params) => {
+          const value = document.createElement('span');
+          value.textContent = params.value || '••••••';
+          return value;
+        },
         editable: () => !this.showDeletedUsers,
       },
       {
@@ -902,13 +913,15 @@ export class UsersComponent implements OnDestroy {
       return;
     }
     const tempId = `temp_${this.tempIdCounter++}`;
+    const generatedPassword = this.generateTemporaryPassword();
     const newItem = {
       id: tempId,
       active: 1,
       displayName: '',
       country: '',
       email: '',
-      password: '',
+      password: generatedPassword,
+      __generatedPassword: generatedPassword,
       idRol: 0,
       age: 0,
       id_company: this.idRoot,
@@ -1027,6 +1040,11 @@ export class UsersComponent implements OnDestroy {
       );
 
       const newUserResponses = userResponses.slice(0, newRows.length);
+      newUserResponses.forEach((response, index) => {
+        const userId = Number(response.data?.id);
+        const generatedPassword = String(newRows[index]?.password || '');
+        if (userId > 0 && generatedPassword) this.generatedPasswords.set(userId, generatedPassword);
+      });
 
       const permissionRequests = newUserResponses.map((response) => {
         const userId = response.data?.id;
@@ -1217,6 +1235,7 @@ export class UsersComponent implements OnDestroy {
     const cleanedData = { ...data };
     delete cleanedData.__isNew;
     delete cleanedData.__modified;
+    delete cleanedData.__generatedPassword;
     const passwordChanged = data.__isNew || data.__passwordChanged === true;
     delete cleanedData.__passwordChanged;
     if (cleanedData.id && cleanedData.id.toString().startsWith('temp_')) {
@@ -1257,5 +1276,14 @@ export class UsersComponent implements OnDestroy {
     cleanedData.monitorTelegram = cleanedData.monitorTelegram === true || cleanedData.monitorTelegram === 1 || cleanedData.monitorTelegram === 'true';
     cleanedData.active = Number(cleanedData.active) || 1;
     return cleanedData;
+  }
+
+  private generateTemporaryPassword(): string {
+    const values = new Uint32Array(1);
+    if (globalThis.crypto?.getRandomValues) {
+      globalThis.crypto.getRandomValues(values);
+      return String(values[0] % 1_000_000).padStart(6, '0');
+    }
+    return String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
   }
 }

@@ -728,7 +728,8 @@ public gridOptions: any = {
         cellRenderer: this.imageHandlerService.imageCellRenderer.bind(this.imageHandlerService),
         cellRendererParams: {
           clicked: this.imageHandlerService.onImageCellClicked.bind(this.imageHandlerService),
-          field: 'picture'
+          field: 'picture',
+          imageProfile: 'rootLogo'
         },
         editable: false,
         width: 120

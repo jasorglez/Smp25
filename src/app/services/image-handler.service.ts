@@ -61,7 +61,9 @@ export class ImageHandlerService {
 
     const field = params.colDef.cellRendererParams?.field as string;
     try {
-      const url = await this.uploadFileToFirebase(file, 'images/products');
+      const imageProfile = params.colDef.cellRendererParams?.imageProfile;
+      const imageToUpload = imageProfile === 'rootLogo' ? await this.prepareRootImage(file) : file;
+      const url = await this.uploadFileToFirebase(imageToUpload, 'images/products');
       params.node.setDataValue(field, url);
       if (params.data) {
         params.data.__modified = true;
@@ -78,6 +80,89 @@ export class ImageHandlerService {
     } finally {
       event.target.value = '';
     }
+  }
+
+  /** Reduce el tamaño del logotipo y recorta márgenes blancos de Foto Root. */
+  private async prepareRootImage(file: File): Promise<File> {
+    const image = await createImageBitmap(file);
+    const maxDimension = 1600;
+    const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+    const sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = Math.max(1, Math.round(image.width * scale));
+    sourceCanvas.height = Math.max(1, Math.round(image.height * scale));
+
+    const sourceContext = sourceCanvas.getContext('2d', { willReadFrequently: true });
+    if (!sourceContext) {
+      image.close();
+      throw new Error('No se pudo preparar la imagen en este navegador.');
+    }
+
+    sourceContext.drawImage(image, 0, 0, sourceCanvas.width, sourceCanvas.height);
+    image.close();
+
+    const { data, width, height } = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+    let left = width;
+    let top = height;
+    let right = -1;
+    let bottom = -1;
+
+    // Considera contenido lo que no sea transparente ni blanco casi puro.
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = (y * width + x) * 4;
+        const alpha = data[index + 3];
+        const red = data[index];
+        const green = data[index + 1];
+        const blue = data[index + 2];
+        const nearWhite = red >= 238 && green >= 238 && blue >= 238;
+        if (alpha <= 16 || nearWhite) continue;
+
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+      }
+    }
+
+    // Si toda la imagen es blanca o transparente, conserva el encuadre original.
+    if (right < left || bottom < top) {
+      left = 0;
+      top = 0;
+      right = width - 1;
+      bottom = height - 1;
+    }
+
+    const padding = Math.max(8, Math.round(Math.max(width, height) * 0.025));
+    left = Math.max(0, left - padding);
+    top = Math.max(0, top - padding);
+    right = Math.min(width - 1, right + padding);
+    bottom = Math.min(height - 1, bottom + padding);
+
+    const outputCanvas = document.createElement('canvas');
+    outputCanvas.width = right - left + 1;
+    outputCanvas.height = bottom - top + 1;
+    const outputContext = outputCanvas.getContext('2d');
+    if (!outputContext) throw new Error('No se pudo crear la imagen recortada.');
+    outputContext.drawImage(
+      sourceCanvas,
+      left, top, outputCanvas.width, outputCanvas.height,
+      0, 0, outputCanvas.width, outputCanvas.height
+    );
+
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      outputCanvas.toBlob(
+        result => result ? resolve(result) : reject(new Error('No se pudo procesar la imagen.')),
+        file.type,
+        0.9
+      );
+    });
+
+    const outputType = blob.type || file.type;
+    const extension = outputType === 'image/png' ? '.png' : outputType === 'image/webp' ? '.webp' : '.jpg';
+    const outputName = outputType === file.type
+      ? file.name
+      : `${file.name.replace(/\.[^.]+$/, '')}${extension}`;
+    return new File([blob], outputName, { type: outputType, lastModified: Date.now() });
   }
 
 

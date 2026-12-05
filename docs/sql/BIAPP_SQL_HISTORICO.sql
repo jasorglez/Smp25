@@ -8570,3 +8570,81 @@ WHERE version = N'5.00.729'
   AND title = N'Límite de usuarios por empresa'
   AND idRoot IS NULL AND idCompany IS NULL AND isActive = 1;
 GO
+
+-- ============================================================================
+-- Fecha: 04/12/2026
+-- Módulo: Administración / Empresas
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/services/image-handler.service.ts
+-- Anuncio idempotente para el ajuste automático de Foto Root.
+USE [administration];
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates
+    WHERE version = N'5.00.730'
+      AND idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Empresas'
+      AND title = N'Ajuste automático de imagen Foto Root'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.730',N'Administración / Empresas','IMPROVEMENT',
+     N'Ajuste automático de imagen Foto Root',
+     N'Al subir Foto Root, las imágenes grandes se reducen y los márgenes transparentes o casi blancos se recortan para encuadrar el logotipo, conservando sus proporciones.',
+     N'Muestra los logotipos de las empresas con un encuadre más uniforme.',
+     N'Sube el logotipo de tu empresa y deja que Root lo ajuste para que se vea mejor encuadrado.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+GO
+SELECT id,version,module,title,validationStatus,releaseStatus,publicationStatus
+FROM administration.dbo.product_updates
+WHERE version = N'5.00.730'
+  AND module = N'Administración / Empresas'
+  AND title = N'Ajuste automático de imagen Foto Root'
+  AND idRoot IS NULL AND idCompany IS NULL AND isActive = 1;
+GO
+
+-- ============================================================================
+-- Fecha: 04/12/2026
+-- Módulo: Administración / Usuarios
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/domains/SMP/Components/users/users.component.ts
+-- Anuncio idempotente para la contraseña temporal de seis dígitos.
+USE [administration];
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates
+    WHERE version = N'5.00.731'
+      AND idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Usuarios'
+      AND title = N'Contraseña temporal automática de seis dígitos'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.731',N'Administración / Usuarios','IMPROVEMENT',
+     N'Contraseña temporal automática de seis dígitos',
+     N'Al agregar un usuario se genera una contraseña temporal aleatoria de seis dígitos y se muestra en la fila del grid durante la sesión actual. El servidor almacena la contraseña con el hash habitual.',
+     N'Facilita compartir la contraseña inicial sin capturarla manualmente.',
+     N'Crea usuarios con una contraseña temporal aleatoria de seis dígitos visible en el grid.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+GO
+SELECT id,version,module,title,validationStatus,releaseStatus,publicationStatus
+FROM administration.dbo.product_updates
+WHERE version = N'5.00.731'
+  AND module = N'Administración / Usuarios'
+  AND title = N'Contraseña temporal automática de seis dígitos'
+  AND idRoot IS NULL AND idCompany IS NULL AND isActive = 1;
+GO
