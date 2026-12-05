@@ -248,8 +248,14 @@ export class UsersComponent implements OnDestroy {
             ? Number(row.active) === 0
             : Number(row.active) !== 0);
           this.usersLoaded = true;
+        } else if (response?.code === 404 && response?.status === true) {
+          // Security responde 404 con data=null cuando la empresa aún no tiene usuarios.
+          // Para el control de cupo eso equivale a una lista válida con cero usuarios.
+          this.rowData = [];
+          this.usersLoaded = true;
         } else {
-          console.error('Respuesta inválida del servidor');
+          this.usersLoaded = false;
+          console.error('No se pudo cargar la lista de usuarios de la empresa:', response?.message || response);
         }
         this.trackingService.addLog(
           this.trackingService.getnameComp(),
@@ -265,7 +271,7 @@ export class UsersComponent implements OnDestroy {
 
     if (this.showDeletedUsers && this.isRootUser && this.idRoot) {
       this.usersService.getDeletedUsers(this.idRoot).subscribe(observer);
-    } else if (this.authService.isRoot()) {
+    } else if (this.isSystemRootAccount) {
       this.usersService.getAllUsers().subscribe(observer);
     } else {
       this.usersService.getDataUsers(this.idRoot).subscribe(observer);

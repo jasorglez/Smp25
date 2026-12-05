@@ -8836,3 +8836,41 @@ WHERE version=N'5.00.734' AND idRoot IS NULL AND idCompany IS NULL
   AND title=N'Valores iniciales para nuevas empresas' AND isActive=1;
 GO
 -- END PUBLISH_RELEASE_500734
+
+-- BEGIN PUBLISH_RELEASE_500735
+-- Fecha: 2026-12-04 | Módulo: Administración / Usuarios | Repositorio: Smp25
+-- Origen: src/app/domains/SMP/Components/users/users.component.ts
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE version=N'5.00.735' AND idRoot IS NULL AND idCompany IS NULL
+      AND module=N'Administración / Usuarios'
+      AND title=N'Carga de usuarios por empresa seleccionada' AND isActive=1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot,idCompany,version,module,changeType,title,description,userBenefit,promoText,
+     occurredAtUtc,displayTimeZone,validationStatus,releaseStatus,publicationStatus,
+     publishedAtUtc,createdBy,createdAtUtc,updatedAtUtc,isActive)
+    VALUES
+    (NULL,NULL,N'5.00.735',N'Administración / Usuarios','FIX',
+     N'Carga de usuarios por empresa seleccionada',
+     N'Las cuentas raíz de empresa consultan los usuarios de la empresa seleccionada. Si todavía no hay usuarios, la lista vacía se reconoce como cero usuarios para permitir iniciar las altas dentro del cupo.',
+     N'Permite administrar usuarios de una empresa asignada aunque todavía no tenga cuentas propias.',
+     N'Abre Usuarios desde la empresa seleccionada, incluso antes de crear su primer usuario.',
+     SYSUTCDATETIME(),N'America/Indiana/Indianapolis','PENDING','LOCAL','PUBLISHED',
+     SYSUTCDATETIME(),N'Codex',SYSUTCDATETIME(),SYSUTCDATETIME(),1);
+END;
+UPDATE dbo.product_updates
+SET validationStatus=N'PASSED', updatedAtUtc=SYSUTCDATETIME()
+WHERE version=N'5.00.735' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Carga de usuarios por empresa seleccionada'
+  AND publicationStatus=N'PUBLISHED' AND isActive=1;
+GO
+SELECT id,version,module,title,releaseStatus,publicationStatus
+FROM dbo.product_updates
+WHERE version=N'5.00.735' AND idRoot IS NULL AND idCompany IS NULL
+  AND module=N'Administración / Usuarios'
+  AND title=N'Carga de usuarios por empresa seleccionada' AND isActive=1;
+GO
+-- END PUBLISH_RELEASE_500735
