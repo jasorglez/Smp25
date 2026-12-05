@@ -9518,3 +9518,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END COBRANZA_LOAN_SCHEDULE_PREVIEW_DATES_20261205
+
+-- ============================================================================
+-- Fecha: 05/12/2026
+-- Módulo: Compras / Órdenes de compra
+-- Repositorio: Smp25
+-- Origen: src/app/domains/ModWarehouse/components/purchaseorder/detail-cell-renderer-purchase-order-items.component.ts
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Compras / Órdenes de compra'
+      AND version = N'5.00.748'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.748', N'Compras / Órdenes de compra', 'IMPROVEMENT',
+        N'Elige la marca del material en la orden de compra',
+        N'En el detalle de una orden, la columna Marca permite elegir entre las marcas asignadas al material. Si solo existe una marca, se asigna al seleccionar el material.',
+        N'Evita registrar la partida con una marca equivocada cuando el material tiene varias opciones.',
+        N'Elige la marca correcta para cada material directamente en la orden de compra.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Elige la marca del material en la orden de compra',
+    description = N'En el detalle de una orden, la columna Marca permite elegir entre las marcas asignadas al material. Si solo existe una marca, se asigna al seleccionar el material.',
+    userBenefit = N'Evita registrar la partida con una marca equivocada cuando el material tiene varias opciones.',
+    promoText = N'Elige la marca correcta para cada material directamente en la orden de compra.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Compras / Órdenes de compra'
+  AND version = N'5.00.748'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Compras / Órdenes de compra'
+  AND version = N'5.00.748'
+  AND isActive = 1;
+GO
+-- END PURCHASE_ORDER_MATERIAL_BRAND_PICKER_20261205

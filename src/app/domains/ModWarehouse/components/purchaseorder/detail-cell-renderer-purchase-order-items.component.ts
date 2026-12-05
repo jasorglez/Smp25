@@ -90,6 +90,7 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
   tempIdCounter: number = 0;
   productos: any[] = [];
   proveedores: any[] = [];
+  materialBrands: any[] = [];
 
   get masterSaved(): boolean {
     return hasPersistedMasterId(this.params?.data?.id, this.params?.data?.__isNew);
@@ -107,6 +108,7 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
     this.productos = this.context?.productos || [];
     this.proveedores = this.context?.proveedores || [];
     this.loadData();
+    void this.loadMaterialBrands();
   }
 
   closeDetail(): void {
@@ -132,6 +134,7 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
             : 0;
           return {
             ...item,
+            idBrand: item.idBrand == null ? null : Number(item.idBrand),
             subtotal: Number(subtotal.toFixed(2)),
             ivaRate,
             total: Number((subtotal + savedIva).toFixed(2)),
@@ -139,6 +142,7 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
             __modified: false
           };
         });
+        this.rowData.forEach(row => this.syncBrandLabel(row));
         if (this.gridApi) {
           this.gridApi.setGridOption('rowData', this.rowData);
         }
@@ -226,8 +230,7 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
             return false; // No cambiar el valor hasta confirmación
           }
           params.data.idSupplie = params.newValue;
-          params.data.idBrand = null;
-          params.data.brandName = null;
+          this.assignDefaultBrand(params.data);
           const product = this.productos.find((item: any) => Number(item.id) === Number(params.newValue));
           if (product) {
             params.data.costoMN = Number(product.costoMN ?? product.CostoMN ?? 0);
@@ -243,9 +246,26 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
       {
         field: 'brandName',
         headerName: 'Marca',
-        editable: false,
-        width: 145,
-        valueFormatter: (params) => params.value || 'Sin marca'
+        colId: 'idBrand',
+        editable: (params) => !this.isAuthorized && this.brandsFor(params.data?.idSupplie).length > 1,
+        width: 170,
+        cellEditor: 'agRichSelectCellEditor',
+        cellEditorParams: (params: any) => ({
+          values: this.brandsFor(params.data?.idSupplie).map(brand => Number(brand.id)),
+          valueListMaxHeight: 220,
+          allowTyping: true,
+          filterList: true,
+          formatValue: (value: any) => this.materialBrands.find(brand => Number(brand.id) === Number(value))?.brand || ''
+        }),
+        valueGetter: (params: any) => params.data?.idBrand ?? null,
+        valueFormatter: (params: any) => params.data?.brandName || this.brandsFor(params.data?.idSupplie).find(brand => Number(brand.id) === Number(params.value))?.brand || (this.brandsFor(params.data?.idSupplie).length > 1 ? 'Elige una marca' : this.brandsFor(params.data?.idSupplie).length === 1 ? this.brandsFor(params.data?.idSupplie)[0].brand : 'Sin marca'),
+        valueSetter: (params: any) => {
+          const brand = this.brandsFor(params.data?.idSupplie).find(item => Number(item.id) === Number(params.newValue));
+          if (!brand) return false;
+          params.data.idBrand = Number(brand.id);
+          params.data.brandName = brand.brand;
+          return true;
+        }
       },
       {
         field: 'idProvider',
@@ -696,6 +716,41 @@ export class DetailCellRendererPurchaseOrderItemsComponent implements OnInit {
 
     event.data.__modified = true;
     this.hasUnsavedChanges = true;
+  }
+
+  private async loadMaterialBrands(): Promise<void> {
+    const service = this.context?.materialsService;
+    const idRoot = Number(this.context?.idRoot);
+    if (!service?.getMaterialBrands || !idRoot) return;
+    try {
+      const brands = await lastValueFrom(service.getMaterialBrands(idRoot));
+      this.materialBrands = Array.isArray(brands) ? brands : [];
+      this.rowData.forEach(row => this.syncBrandLabel(row));
+      this.gridApi?.refreshCells({ columns: ['idBrand'], force: true });
+    } catch (error) {
+      console.error('No se pudieron cargar las marcas de los materiales de la orden de compra:', error);
+    }
+  }
+
+  private brandsFor(materialId: any): any[] {
+    return this.materialBrands.filter(brand => Number(brand.idMaterial) === Number(materialId));
+  }
+
+  private syncBrandLabel(row: any): void {
+    const brands = this.brandsFor(row.idSupplie);
+    const brand = brands.find(item => Number(item.id) === Number(row.idBrand))
+      || brands.find(item => String(item.brand).trim().toLocaleLowerCase() === String(row.brandName || '').trim().toLocaleLowerCase());
+    if (brand) {
+      row.idBrand = Number(brand.id);
+      row.brandName = brand.brand;
+    }
+  }
+
+  private assignDefaultBrand(row: any): void {
+    const brands = this.brandsFor(row.idSupplie);
+    row.idBrand = brands.length === 1 ? Number(brands[0].id) : null;
+    row.brandName = brands.length === 1 ? brands[0].brand : null;
+    this.gridApi?.refreshCells({ columns: ['idBrand'], force: true });
   }
 
   refreshByParent() {
