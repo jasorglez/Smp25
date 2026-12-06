@@ -9786,3 +9786,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END ADMIN_INCOME_STABLE_GRIDS_20261206
+
+-- ============================================================================
+-- Fecha: 06/12/2026
+-- Módulo: Administración / Ingresos
+-- Repositorio: Smp25
+-- Origen: src/app/domains/ModAdmon/components/income/income.component.ts
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Ingresos'
+      AND version = N'5.00.756'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.756', N'Administración / Ingresos', 'FIX',
+        N'Mantiene visibles los demás ingresos al abrir el detalle',
+        N'Al abrir conceptos o un reporte ya no se asigna altura cero a los demás registros; solo se colapsa el detalle abierto previamente.',
+        N'Permite consultar o editar un ingreso sin perder de vista los demás registros de la cuenta.',
+        N'Consulta el detalle de un ingreso mientras los demás registros siguen visibles.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Mantiene visibles los demás ingresos al abrir el detalle',
+    description = N'Al abrir conceptos o un reporte ya no se asigna altura cero a los demás registros; solo se colapsa el detalle abierto previamente.',
+    userBenefit = N'Permite consultar o editar un ingreso sin perder de vista los demás registros de la cuenta.',
+    promoText = N'Consulta el detalle de un ingreso mientras los demás registros siguen visibles.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Ingresos'
+  AND version = N'5.00.756'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Ingresos'
+  AND version = N'5.00.756'
+  AND isActive = 1;
+GO
+-- END ADMIN_INCOME_DETAILS_KEEP_ROWS_20261206

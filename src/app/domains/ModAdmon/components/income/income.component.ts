@@ -216,7 +216,7 @@ export class IncomeComponent implements OnDestroy {
     stopEditingWhenCellsLoseFocus: false,
     headerHeight: 24,
     rowHeight: 24,
-    animateRows: false,
+    animateRows: true,
     masterDetail: true,
     detailRowHeight: 600,
     isRowMaster: (dataItem: any) => true,
@@ -1200,17 +1200,14 @@ private async updateAccountBankConsecutive(account: any, newConsecutive: number)
       });
       api.onRowHeightChanged();
     } else {
+      // Cada fila conserva su altura normal; abrir el detalle no debe ocultar
+      // los demás ingresos.
+      api.forEachNode((otherNode: any) => otherNode.setRowHeight(undefined));
+
       // Colapsar cualquier otra fila expandida
       api.forEachNode((otherNode: any) => {
         if (otherNode.expanded && otherNode.id !== node.id) {
           otherNode.setExpanded(false);
-        }
-      });
-
-      // Ocultar todas las demas filas
-      api.forEachNode((otherNode: any) => {
-        if (otherNode.id !== node.id) {
-          otherNode.setRowHeight(0);
         }
       });
 
@@ -1262,17 +1259,13 @@ private async updateAccountBankConsecutive(account: any, newConsecutive: number)
     this.isGeneratingReport = true;
 
     try {
+      // Mantener visibles los demás ingresos mientras se abre el reporte.
+      api.forEachNode((otherNode: any) => otherNode.setRowHeight(undefined));
+
       // Colapsar cualquier otra fila expandida
       api.forEachNode((otherNode: any) => {
         if (otherNode.expanded && otherNode.id !== node.id) {
           otherNode.setExpanded(false);
-        }
-      });
-
-      // Ocultar todas las demas filas
-      api.forEachNode((otherNode: any) => {
-        if (otherNode.id !== node.id) {
-          otherNode.setRowHeight(0);
         }
       });
 

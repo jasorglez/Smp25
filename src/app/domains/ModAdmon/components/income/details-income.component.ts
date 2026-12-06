@@ -376,7 +376,7 @@ export class DetailsIncomeComponent implements OnInit, OnDestroy {
   public gridOptions: any = {
     headerHeight: 30,
     rowHeight: 30,
-    animateRows: false,
+    animateRows: true,
     suppressCellFocus: false,
     stopEditingWhenCellsLoseFocus: true,
     rowSelection: 'single'
