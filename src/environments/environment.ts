@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.757 (06 Dic 26) Agrega selector de idioma ES/EN en login',
+  version: '5.00.755 (06 Dic 26) Traduce pantalla de login',
 };

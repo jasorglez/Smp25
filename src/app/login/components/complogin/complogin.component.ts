@@ -20,8 +20,6 @@ import { DomainsModule } from 'app/domains/domainsmodule';
 import { switchMap, tap } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { CobranzaOfflineService } from 'app/services/cobranza-offline.service';
-import { TraductorService } from 'app/services/traductor.service';
-import { TranslateService } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-complogin',
@@ -65,17 +63,6 @@ export class ComploginComponent implements OnInit, OnDestroy {
   private route           = inject(ActivatedRoute);
   private signalsService = inject(SignalsService);
   private cobranzaOffline = inject(CobranzaOfflineService);
-  private traductorService = inject(TraductorService);
-  private translateService = inject(TranslateService);
-
-  get currentLanguage(): string {
-    return this.translateService.currentLang || 'es';
-  }
-
-  setLanguage(lang: 'es' | 'en'): void {
-    if (lang === this.currentLanguage) return;
-    this.traductorService.changeLanguage(lang);
-  }
 
   /** @deprecated reemplazado por currentImageIndex + carrusel */
   randomImage : string = '' ;
