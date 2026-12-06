@@ -101,6 +101,13 @@
     </form>
 
 
+    <!-- Selector de idioma -->
+    <div class="login-lang-switch" role="group" aria-label="Idioma">
+      <button type="button" class="lang-btn" [class.active]="currentLanguage === 'es'" (click)="setLanguage('es')">ES</button>
+      <span class="sep">|</span>
+      <button type="button" class="lang-btn" [class.active]="currentLanguage === 'en'" (click)="setLanguage('en')">EN</button>
+    </div>
+
     <!-- Footer -->
     <div class="login-footer">
       <a href="https://bi2.mx" target="_blank" rel="noopener">bi2.mx</a>

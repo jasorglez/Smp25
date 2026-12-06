@@ -450,6 +450,32 @@ $transition: 0.25s $ease;
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
+// ─── Selector de idioma ─────────────────────────────────────────────────────
+.login-lang-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: 0.76rem;
+
+  .sep { opacity: 0.30; color: $muted; }
+
+  .lang-btn {
+    background: none;
+    border: none;
+    padding: 0.1rem 0.3rem;
+    color: $muted;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: color $transition;
+
+    &:hover { color: #fff; }
+    &.active { color: rgba(72, 216, 228, 0.9); }
+  }
+}
+
 // ─── Footer ───────────────────────────────────────────────────────────────────
 .login-footer {
   display: flex;
