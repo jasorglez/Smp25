@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.751 (05 Dic 26) Corrige guardado de conceptos en Egresos',
+  version: '5.00.753 (06 Dic 26) Estabiliza grids de Ingresos',
 };

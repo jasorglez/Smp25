@@ -216,7 +216,7 @@ export class IncomeComponent implements OnDestroy {
     stopEditingWhenCellsLoseFocus: false,
     headerHeight: 24,
     rowHeight: 24,
-    animateRows: true,
+    animateRows: false,
     masterDetail: true,
     detailRowHeight: 600,
     isRowMaster: (dataItem: any) => true,

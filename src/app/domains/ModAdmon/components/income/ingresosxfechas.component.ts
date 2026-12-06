@@ -163,7 +163,7 @@ export class IngresosxfechasComponent {
   private gridApi!: GridApi;
 
   public gridOptions: any = {
-    animateRows: true,
+    animateRows: false,
     headerHeight: 30,
     rowHeight: 30,
     groupDisplayType: 'singleColumn',

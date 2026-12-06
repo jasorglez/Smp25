@@ -9719,3 +9719,70 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END ADMIN_EXPENDITURE_CONCEPT_NULL_IDS_20261205
+
+-- ============================================================================
+-- Fecha: 06/12/2026
+-- Módulo: Administración / Ingresos
+-- Repositorio: Smp25
+-- Origen: src/app/domains/ModAdmon/components/income/
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Administración / Ingresos'
+      AND version = N'5.00.753'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.753', N'Administración / Ingresos', 'FIX',
+        N'Estabiliza los grids de Ingresos',
+        N'Se desactivó la animación de reacomodo en los grids de ingresos, detalles y consulta por fechas para evitar movimientos al refrescar filas.',
+        N'Mantiene las filas estables y facilita seguir la información mientras se actualiza el listado.',
+        N'Consulta los ingresos con grids más estables y sin movimientos de filas al actualizar.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'PUBLISHED', @nowUtc,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Estabiliza los grids de Ingresos',
+    description = N'Se desactivó la animación de reacomodo en los grids de ingresos, detalles y consulta por fechas para evitar movimientos al refrescar filas.',
+    userBenefit = N'Mantiene las filas estables y facilita seguir la información mientras se actualiza el listado.',
+    promoText = N'Consulta los ingresos con grids más estables y sin movimientos de filas al actualizar.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'PUBLISHED',
+    publishedAtUtc = COALESCE(publishedAtUtc, @nowUtc)
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Ingresos'
+  AND version = N'5.00.753'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Administración / Ingresos'
+  AND version = N'5.00.753'
+  AND isActive = 1;
+GO
+-- END ADMIN_INCOME_STABLE_GRIDS_20261206
