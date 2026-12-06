@@ -168,10 +168,10 @@
           [routerLink]="['/dashboard']"
           routerLinkActive="active-link"
           (click)="Dashboard()"
-          [matTooltip]="isSidebarCollapsed ? ('Dashboard' | translate) : ''"
+          [matTooltip]="isSidebarCollapsed ? ('dashboard' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>dashboard</mat-icon> <span>{{ "Dashboard" | translate }}</span>
+          <mat-icon>dashboard</mat-icon> <span>{{ "dashboard" | translate }}</span>
         </a>
       </li>
 
@@ -197,10 +197,10 @@
           class="nav-link d-flex align-items-center"
           [routerLink]="['/cobranza']"
           routerLinkActive="active-link"
-          [matTooltip]="isSidebarCollapsed ? 'Cobranza' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('cobranza' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>request_quote</mat-icon> <span>Cobranza</span>
+          <mat-icon>request_quote</mat-icon> <span>{{ "cobranza" | translate }}</span>
         </a>
       </li>
 
@@ -210,10 +210,10 @@
           [routerLink]="['/red-ciudadana']"
           routerLinkActive="active-link"
           [routerLinkActiveOptions]="{exact: false}"
-          [matTooltip]="isSidebarCollapsed ? 'Red Ciudadana' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('redCiudadana' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>people</mat-icon> <span>Red Ciudadana</span>
+          <mat-icon>people</mat-icon> <span>{{ "redCiudadana" | translate }}</span>
         </a>
       </li>
 
@@ -222,10 +222,10 @@
           class="nav-link d-flex align-items-center"
           [routerLink]="['/procmodadmon/palacio-municipal']"
           routerLinkActive="active-link"
-          [matTooltip]="isSidebarCollapsed ? 'Municipio' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('municipio' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>account_balance</mat-icon> <span>Municipio</span>
+          <mat-icon>account_balance</mat-icon> <span>{{ "municipio" | translate }}</span>
         </a>
       </li>
 
@@ -297,10 +297,10 @@
           [routerLink]="['/almacenes']"
           routerLinkActive="active-link"
           (click)="almacenesproc()"
-          [matTooltip]="isSidebarCollapsed ? 'Almacenes' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('warehouses' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>inventory_2</mat-icon> <span>Produccion</span>
+          <mat-icon>inventory_2</mat-icon> <span>{{ "production" | translate }}</span>
         </a>
       </li>
       <li
@@ -312,10 +312,10 @@
           [routerLink]="['/warehousesTD']"
           routerLinkActive="active-link"
           (click)="almacenesproc()"
-          [matTooltip]="isSidebarCollapsed ? 'Almacenes' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('warehouses' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>inventory_2</mat-icon> <span>Almacenes</span>
+          <mat-icon>inventory_2</mat-icon> <span>{{ "warehouses" | translate }}</span>
         </a>
       </li>
 
@@ -377,10 +377,10 @@
           class="nav-link d-flex align-items-center"
           [routerLink]="['/preciosunitarios']"
           routerLinkActive="active-link"
-          [matTooltip]="isSidebarCollapsed ? 'Precios Unitarios' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('unitPrices' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>price_change</mat-icon> <span>Precios Unitarios</span>
+          <mat-icon>price_change</mat-icon> <span>{{ "unitPrices" | translate }}</span>
         </a>
       </li>
 
@@ -389,10 +389,10 @@
           class="nav-link d-flex align-items-center"
           [routerLink]="['/pmo']"
           routerLinkActive="active-link"
-          [matTooltip]="isSidebarCollapsed ? 'PMO' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('pmo' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>analytics</mat-icon> <span>PMO</span>
+          <mat-icon>analytics</mat-icon> <span>{{ "pmo" | translate }}</span>
         </a>
       </li>
 
@@ -401,10 +401,10 @@
           class="nav-link d-flex align-items-center"
           [routerLink]="['/presupuestos']"
           routerLinkActive="active-link"
-          [matTooltip]="isSidebarCollapsed ? 'Presupuestos' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('presupuestos' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>account_balance_wallet</mat-icon> <span>Presupuestos</span>
+          <mat-icon>account_balance_wallet</mat-icon> <span>{{ "presupuestos" | translate }}</span>
         </a>
       </li>
 
@@ -426,10 +426,10 @@
           class="nav-link d-flex align-items-center"
           [routerLink]="['/api']"
           routerLinkActive="active-link"
-          [matTooltip]="isSidebarCollapsed ? 'API Monitor' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('apiMonitor' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>monitor_heart</mat-icon> <span>API Monitor</span>
+          <mat-icon>monitor_heart</mat-icon> <span>{{ "apiMonitor" | translate }}</span>
         </a>
       </li>
 
@@ -439,10 +439,10 @@
           [routerLink]="['/login']"
           routerLinkActive="active-link"
           (click)="authService.logout()"
-          [matTooltip]="isSidebarCollapsed ? 'Salir' : ''"
+          [matTooltip]="isSidebarCollapsed ? ('logout' | translate) : ''"
           matTooltipPosition="right"
         >
-          <mat-icon>logout</mat-icon> <span>Salir</span>
+          <mat-icon>logout</mat-icon> <span>{{ "logout" | translate }}</span>
         </a>
       </li>
     </ul>
@@ -455,11 +455,11 @@
       [routerLink]="['/publicidad']"
       routerLinkActive="active-link"
       (click)="publicidadMenu()"
-      [matTooltip]="isSidebarCollapsed ? 'Publicidad' : ''"
+      [matTooltip]="isSidebarCollapsed ? ('publicidad' | translate) : ''"
       matTooltipPosition="right"
     >
       <mat-icon>campaign</mat-icon>
-      <span>Publicidad</span>
+      <span>{{ "publicidad" | translate }}</span>
     </a>
   </div>
 

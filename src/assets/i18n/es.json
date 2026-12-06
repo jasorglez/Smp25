@@ -1,4 +1,13 @@
 {
+  "cobranza": "Cobranza",
+  "redCiudadana": "Red Ciudadana",
+  "municipio": "Municipio",
+  "production": "Producción",
+  "unitPrices": "Precios Unitarios",
+  "pmo": "PMO",
+  "presupuestos": "Presupuestos",
+  "apiMonitor": "Monitor de API",
+  "publicidad": "Publicidad",
   "admins": "Administración",
   "and": "y",
   "adminmenu": "ADMINISTRACION",
