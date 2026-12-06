@@ -34,9 +34,9 @@
 
     <!-- Headings -->
     <h1 class="login-title">{{ 'titlelogin' | translate }}</h1>
-    <p class="login-subtitle">Ingresa tus credenciales para continuar</p>
+    <p class="login-subtitle">{{ 'subtitlelogin' | translate }}</p>
     <div class="alert alert-warning small" *ngIf="offlineAccessUnavailable" role="status">
-      No hay internet y esta computadora no tiene una sesión offline vigente de Cobranza. Conéctala una vez para preparar el acceso.
+      {{ 'offlineAccessUnavailable' | translate }}
     </div>
 
     <!-- Formulario -->
@@ -44,7 +44,7 @@
 
       <!-- Email -->
       <div class="field-group" [class.field-error]="invalidField('emaillogin')">
-        <label class="field-label" for="emailInput">Correo electrónico</label>
+        <label class="field-label" for="emailInput">{{ 'email' | translate }}</label>
         <div class="field-input-wrap">
           <i class="bi bi-envelope field-icon"></i>
           <input
@@ -57,13 +57,13 @@
           />
         </div>
         <span class="field-error-msg" *ngIf="invalidField('emaillogin')">
-          <i class="bi bi-exclamation-circle"></i> Correo inválido.
+          <i class="bi bi-exclamation-circle"></i> {{ 'emailInvalid' | translate }}
         </span>
       </div>
 
       <!-- Contraseña -->
       <div class="field-group" [class.field-error]="invalidField('passwordlogin')">
-        <label class="field-label" for="passwordInput">Contraseña</label>
+        <label class="field-label" for="passwordInput">{{ 'password' | translate }}</label>
         <div class="field-input-wrap">
           <i class="bi bi-lock field-icon"></i>
           <input
@@ -79,12 +79,12 @@
             class="toggle-password"
             (click)="toggleHide()"
             tabindex="-1"
-            [attr.aria-label]="hide ? 'Mostrar contraseña' : 'Ocultar contraseña'">
+            [attr.aria-label]="(hide ? 'showPassword' : 'hidePassword') | translate">
             <i class="bi" [ngClass]="hide ? 'bi-eye' : 'bi-eye-slash'"></i>
           </button>
         </div>
         <span class="field-error-msg" *ngIf="invalidField('passwordlogin')">
-          <i class="bi bi-exclamation-circle"></i> Contraseña inválida.
+          <i class="bi bi-exclamation-circle"></i> {{ 'passwordInvalid' | translate }}
         </span>
       </div>
 
@@ -93,7 +93,7 @@
         <span class="btn-login-inner">
           <span *ngIf="isLoading" class="btn-spinner"></span>
           <i *ngIf="!isLoading" class="bi bi-box-arrow-in-right"></i>
-          {{ isLoading ? 'Verificando...' : 'Iniciar Sesión' }}
+          {{ (isLoading ? 'verifying' : 'signIn') | translate }}
         </span>
         <div class="btn-shimmer"></div>
       </button>
@@ -119,7 +119,7 @@
     <div class="loading-ring">
       <div></div><div></div><div></div><div></div>
     </div>
-    <p class="loading-title">Cargando tu espacio de trabajo</p>
-    <p class="loading-sub">Por favor espere...</p>
+    <p class="loading-title">{{ 'loadingWorkspace' | translate }}</p>
+    <p class="loading-sub">{{ 'pleaseWait' | translate }}</p>
   </div>
 </div>
