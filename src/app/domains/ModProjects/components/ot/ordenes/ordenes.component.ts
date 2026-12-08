@@ -2578,7 +2578,28 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
       this.activeTab = 'reportes';
       if (this.idProject) this.signalsService.setProjectSelectedBySidebar(this.idProject);
       this.loadTabDetails(selected);
+      this.loadDateHistory();
     }
+  }
+
+  // Historial de reagendados (cambios de fecha) de los reportes de la OT seleccionada
+  dateHistory: any[] = [];
+  showDateHistory = false;
+
+  loadDateHistory(): void {
+    const idOt = Number(this.selectedOt?.id);
+    if (!idOt) {
+      this.dateHistory = [];
+      return;
+    }
+    this.dailyReportService.getDateHistoryByOt(idOt).subscribe({
+      next: (history) => this.dateHistory = Array.isArray(history) ? history : [],
+      error: () => this.dateHistory = []
+    });
+  }
+
+  toggleDateHistory(): void {
+    this.showDateHistory = !this.showDateHistory;
   }
 
   filtrarTipoReporte(type: string) {
@@ -3772,11 +3793,13 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
         type: data.tipoNota || data.type,
         description: data.descripcion || data.description,
         report: data.report || 'Reporte actualizado',
-        active: true
+        active: true,
+        changedBy: this.trackingService.getEmail()
       };
 
       this.dailyReportService.updateDailyReport(data.id, updatedReport).subscribe({
         next: (response) => {
+          if (field === 'fecha' || field === 'date') this.loadDateHistory();
         },
         error: (error) => {
           console.error('Error al actualizar campo:', error);

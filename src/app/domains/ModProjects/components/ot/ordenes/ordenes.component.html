@@ -165,16 +165,44 @@
                         <button type="button" class="btn btn-success ms-1 me-1 position-relative mb-2" (click)="saveChanges()"><i class="bi bi-floppy"></i><span class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle" *ngIf="notSavedChanges"><span class="visually-hidden">{{ 'modules.projects.workOrders.ui.unsavedChanges' | translate }}</span></span></button>
                         <button type="button" class="btn btn-warning ms-1 me-1 mb-2" (click)="revertReportes()"><i class="bi bi-arrow-clockwise"></i></button>
                         <button type="button" class="btn btn-danger ms-1 me-1 mb-2" (click)="deleteReporte()"><i class="bi bi-trash"></i></button>
+                        <button type="button" class="btn btn-outline-secondary ms-1 me-1 mb-2" (click)="toggleDateHistory()"
+                                [disabled]="!dateHistory.length" title="Historial de reagendados">
+                          <i class="bi bi-clock-history"></i>
+                        </button>
                       </nav>
                       <div class="col overflow-auto" style="height: calc(85vh - 420px);">
-                        <ag-grid-angular 
-                           style="height: 100%; width: 100%;" 
-                           class="ag-theme-quartz small-text-ag-grid" 
-                           [rowData]="reportesDiarios" 
-                           [columnDefs]="reportesColumnDefs" 
-                           [gridOptions]="reportesGridOptions" 
-                           [rowSelection]="'single'" 
-                           (rowClicked)="selectReporte($event.data)" 
+                        <div *ngIf="showDateHistory" class="date-history-panel mb-2">
+                          <div class="date-history-header">
+                            <span><i class="bi bi-clock-history me-1"></i>Historial de reagendados</span>
+                            <span class="text-muted small">{{dateHistory.length}} cambio(s)</span>
+                          </div>
+                          <table class="table table-sm date-history-table mb-0">
+                            <thead>
+                              <tr>
+                                <th>Fecha anterior</th>
+                                <th>Fecha nueva</th>
+                                <th>Usuario</th>
+                                <th>Cuándo</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr *ngFor="let item of dateHistory">
+                                <td>{{item.oldDate | date:'dd-MM-yyyy'}}</td>
+                                <td>{{item.newDate | date:'dd-MM-yyyy'}}</td>
+                                <td>{{item.changedBy || '—'}}</td>
+                                <td>{{item.changedAt | date:'dd-MM-yyyy HH:mm'}}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                        <ag-grid-angular
+                           style="height: 100%; width: 100%;"
+                           class="ag-theme-quartz small-text-ag-grid"
+                           [rowData]="reportesDiarios"
+                           [columnDefs]="reportesColumnDefs"
+                           [gridOptions]="reportesGridOptions"
+                           [rowSelection]="'single'"
+                           (rowClicked)="selectReporte($event.data)"
                            [getRowClass]="getReporteRowClass">
                         </ag-grid-angular>
                       </div>

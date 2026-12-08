@@ -69,6 +69,11 @@ export class DailyReportService {
       { headers: this.trackingService.getHeaders() });
   }
 
+  // Historial de reagendados (cambios de fecha) de los reportes de una OT
+  getDateHistoryByOt(idOt: number): Observable<any[]> {
+    return this.http.get<any[]>(`${environment.urlSmp}/DailyReport/ots/${idOt}/date-history`, { headers: this.trackingService.getHeaders() });
+  }
+
   // Métodos adicionales para funcionalidades específicas
 
   // Obtener reportes por fecha
