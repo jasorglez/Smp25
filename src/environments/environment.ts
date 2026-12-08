@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.764 (08 Dic 26) Historial de reagendados en Diario reportes',
+  version: '5.00.765 (08 Dic 26) Auto-refresh en busquedas-ot y fix historial en guardado masivo',
 };

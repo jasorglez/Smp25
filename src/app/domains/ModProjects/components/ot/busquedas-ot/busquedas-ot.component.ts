@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AgGridModule } from 'ag-grid-angular';
@@ -31,7 +31,7 @@ const CONTENT_TYPES: Record<ContentTab, string> = {
   templateUrl: './busquedas-ot.component.html',
   styleUrl: './busquedas-ot.component.scss'
 })
-export class BusquedasOtComponent implements OnInit {
+export class BusquedasOtComponent implements OnInit, OnDestroy {
   private readonly t = injectWorkOrderTranslator();
   private otService = inject(OtService);
   private router = inject(Router);
@@ -63,6 +63,8 @@ export class BusquedasOtComponent implements OnInit {
   selectedOt: any = null;
   dayCounts: OtDayCount[] = [];
   loadingDayCounts = false;
+  private autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly autoRefreshIntervalMs = 30000;
   showDayCounts = false;
   dayCountsError = '';
   contentModalOpen = false;
@@ -207,6 +209,26 @@ export class BusquedasOtComponent implements OnInit {
     this.loadSearchOptions();
   }
 
+  ngOnDestroy(): void {
+    this.stopAutoRefresh();
+  }
+
+  // Mientras la vista quede abierta con una búsqueda activa, se refresca sola cada
+  // 30s (ej. si en otra pestaña se reagenda una OT, aquí se ve sin tener que buscar de nuevo).
+  private startAutoRefresh(): void {
+    if (this.autoRefreshTimer) return;
+    this.autoRefreshTimer = setInterval(() => {
+      if (this.searched && !this.loading) this.search(this.currentPage || 1);
+    }, this.autoRefreshIntervalMs);
+  }
+
+  private stopAutoRefresh(): void {
+    if (this.autoRefreshTimer) {
+      clearInterval(this.autoRefreshTimer);
+      this.autoRefreshTimer = null;
+    }
+  }
+
   private buildSearchRequest(): OtSearchRequest {
     return {
       cdc: this.cdc.trim(),
@@ -263,6 +285,7 @@ export class BusquedasOtComponent implements OnInit {
         this.selectedOt = this.rowData.length === 1 ? this.rowData[0] : null;
         this.searched = true;
         this.loading = false;
+        this.startAutoRefresh();
         this.gridApi?.hideOverlay();
         if (!this.rowData.length) {
           this.gridApi?.showNoRowsOverlay();
@@ -375,6 +398,7 @@ export class BusquedasOtComponent implements OnInit {
     this.contentModalLoadedOtId = null;
     this.contentModalError = '';
     this.searched = false;
+    this.stopAutoRefresh();
     this.gridApi?.hideOverlay();
     this.gridApi?.showNoRowsOverlay();
   }

@@ -3913,6 +3913,7 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
 
       const updateRequests = modifiedRows.map((row, index) => {
         const cleanedData = this.cleanDataForServer(row);
+        cleanedData.changedBy = this.trackingService.getEmail();
         return this.dailyReportService.updateDailyReport(Number(row.id), cleanedData).toPromise();
       });
 
@@ -3958,6 +3959,7 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
 
       // Recargar datos desde el servidor
       await this.loadDailyReports();
+      this.loadDateHistory();
 
       // ✅ Desactivar flag después de recargar
       this.isSavingData = false;
