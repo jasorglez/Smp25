@@ -163,10 +163,13 @@
         <div *ngIf="loadingDayCounts" class="text-muted small">
           <span class="spinner-border spinner-border-sm me-1"></span>{{ 'modules.projects.workOrders.ui.loading' | translate }}
         </div>
-        <div *ngIf="!loadingDayCounts && !dayCounts.length" class="text-muted small">
+        <div *ngIf="!loadingDayCounts && dayCountsError" class="text-danger small">
+          <i class="bi bi-exclamation-triangle me-1"></i>{{ dayCountsError }}
+        </div>
+        <div *ngIf="!loadingDayCounts && !dayCountsError && !dayCounts.length" class="text-muted small">
           {{ 'modules.projects.workOrders.ui.dayCountsEmpty' | translate }}
         </div>
-        <table *ngIf="!loadingDayCounts && dayCounts.length" class="table table-sm day-counts-table mb-0">
+        <table *ngIf="!loadingDayCounts && !dayCountsError && dayCounts.length" class="table table-sm day-counts-table mb-0">
           <thead>
             <tr>
               <th>{{ 'modules.projects.workOrders.grid.date' | translate }}</th>

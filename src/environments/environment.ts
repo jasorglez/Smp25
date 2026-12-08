@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.759 (08 Dic 26) Conteo de OTs por dia en busquedas-ot',
+  version: '5.00.760 (08 Dic 26) Muestra error real si falla conteo por dia',
 };

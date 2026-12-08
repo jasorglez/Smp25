@@ -446,7 +446,9 @@
           "yesClose": "Yes close",
           "yesDelete": "Yes delete",
           "yesMoveProject": "Yes move project",
-          "yesReset": "Yes reset"
+          "yesReset": "Yes reset",
+          "dayCountsNotAvailable": "This feature is not available on the server yet (backend update required).",
+          "dayCountsLoadFailed": "Could not compute the count by day."
         },
         "deleted": "Deleted",
         "form": {

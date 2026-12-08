@@ -64,6 +64,7 @@ export class BusquedasOtComponent implements OnInit {
   dayCounts: OtDayCount[] = [];
   loadingDayCounts = false;
   showDayCounts = false;
+  dayCountsError = '';
   contentModalOpen = false;
   contentModalLoading = false;
   contentModalError = '';
@@ -282,14 +283,18 @@ export class BusquedasOtComponent implements OnInit {
 
   private loadDayCounts(request: OtSearchRequest): void {
     this.loadingDayCounts = true;
+    this.dayCountsError = '';
     this.otService.getOtCountByDay(request).subscribe({
       next: (counts) => {
         this.dayCounts = Array.isArray(counts) ? counts : [];
         this.loadingDayCounts = false;
       },
-      error: () => {
+      error: (error) => {
         this.dayCounts = [];
         this.loadingDayCounts = false;
+        this.dayCountsError = error?.status === 404
+          ? this.t('alerts.dayCountsNotAvailable')
+          : (error?.error?.message || error?.error?.Message || this.t('alerts.dayCountsLoadFailed'));
       }
     });
   }
@@ -365,6 +370,7 @@ export class BusquedasOtComponent implements OnInit {
     this.rowData = [];
     this.selectedOt = null;
     this.dayCounts = [];
+    this.dayCountsError = '';
     this.closeContentModal();
     this.contentModalLoadedOtId = null;
     this.contentModalError = '';

@@ -595,7 +595,9 @@
           "yesClose": "Sí cerrar",
           "yesDelete": "Sí eliminar",
           "yesMoveProject": "Sí move proyecto",
-          "yesReset": "Sí restablecer"
+          "yesReset": "Sí restablecer",
+          "dayCountsNotAvailable": "Esta función todavía no está disponible en el servidor (requiere actualizar el backend).",
+          "dayCountsLoadFailed": "No se pudo calcular el conteo por día."
         },
         "deleted": "Eliminado",
         "form": {
