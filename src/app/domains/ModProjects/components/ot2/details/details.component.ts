@@ -87,7 +87,7 @@ export class DetailsComponent implements OnInit {
       nameConsumer: ['', [Validators.required, Validators.maxLength(100)]],
       propertyNumber: ['', [Validators.maxLength(50)]],
       contractNumber: ['', [Validators.maxLength(50)]],
-      phoneConsumer: ['', [Validators.maxLength(20)]],
+      phoneConsumer: ['', [Validators.maxLength(50)]],
       address: ['', [Validators.maxLength(200)]],
       addressNumber: ['', [Validators.maxLength(20)]],
       oldAddressNumber: ['', [Validators.maxLength(20)]],
