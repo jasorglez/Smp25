@@ -48,9 +48,9 @@ export class InspeccionComponent implements OnInit {
   public activeTab: string = 'ots';
   public allReportsData: ReportData[] = [];
   public groupedReportsData: any[] = [];
-  public reportesAllCompanies: boolean = false;
-  public reportesDateFrom: string = '';
-  public reportesDateTo: string = '';
+  public reportesDateFrom: string = InspeccionComponent.formatDateInput(
+    new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  public reportesDateTo: string = InspeccionComponent.formatDateInput(new Date());
   public loadingReports: boolean = false;
   public allOtsData: any[] = [];
   public visibleOtsData: any[] = [];
@@ -228,9 +228,9 @@ export class InspeccionComponent implements OnInit {
       const rootId = this.signalsService.getRootSelectedBySidebar()();
       if (rootId && rootId !== this.idRoot) {
         this.idRoot = rootId;
-        // Si el usuario ya activó "todas las empresas" con su propio rango de fechas,
-        // no lo pisamos solo porque cambió la empresa del sidebar.
-        if (this.activeTab === 'reportes' && !this.reportesAllCompanies) this.loadAllReports();
+        // Si el usuario ya puso su propio rango de fechas, no lo pisamos solo porque
+        // cambió la empresa del sidebar.
+        if (this.activeTab === 'reportes' && !this.reportesDateFrom && !this.reportesDateTo) this.loadAllReports();
       }
       const projectId = Number(this.signalsService.getProjectSelectedBySidebar()() || 0);
       if (projectId !== this.selectedProjectId) {
@@ -252,37 +252,20 @@ export class InspeccionComponent implements OnInit {
     this.selectedProjectId = Number(this.signalsService.getProjectSelectedBySidebar()() || 0);
   }
 
-  // Cargar todos los reportes de la empresa (o de todas, con rango de fechas)
+  // Cargar reportes: si el usuario puso Fecha inicio/fin, busca en TODAS las empresas con
+  // ese rango (sin depender del selector del sidebar); si no, mantiene el comportamiento de
+  // siempre: todo el historial de la empresa seleccionada en el sidebar.
   loadAllReports(): void {
-    if (this.reportesAllCompanies) {
-      this.loadingReports = true;
-      this.otService.getOtReportsFiltered(null, this.reportesDateFrom, this.reportesDateTo).subscribe({
-        next: (data: ReportData[]) => {
-          this.allReportsData = Array.isArray(data) ? data : [];
-          this.processDataForTabs();
-          this.loadingReports = false;
-        },
-        error: (error) => {
-          console.error('Error al cargar reportes:', error);
-          this.allReportsData = [];
-          this.processDataForTabs();
-          this.loadingReports = false;
-          if (error?.status !== 404) {
-            alerts.basicAlert('Error', 'No se pudieron cargar los reportes', 'error');
-          }
-        }
-      });
-      return;
-    }
+    const hasDateRange = !!(this.reportesDateFrom || this.reportesDateTo);
 
-    if (!this.idRoot) {
+    if (!hasDateRange && !this.idRoot) {
       console.log('No hay empresa seleccionada');
       return;
     }
 
     this.loadingReports = true;
-    const reportRequest = (this.reportesDateFrom || this.reportesDateTo)
-      ? this.otService.getOtReportsFiltered(this.idRoot, this.reportesDateFrom, this.reportesDateTo)
+    const reportRequest = hasDateRange
+      ? this.otService.getOtReportsFiltered(null, this.reportesDateFrom, this.reportesDateTo)
       : this.otService.isLocalReportExperiment()
         ? this.otService.getOtReportsLocalV2(this.idRoot)
         : this.otService.getOtAllt(this.idRoot);
@@ -304,11 +287,6 @@ export class InspeccionComponent implements OnInit {
         alerts.basicAlert('Error', 'No se pudieron cargar los reportes', 'error');
       }
     });
-  }
-
-  onToggleReportesAllCompanies(checked: boolean): void {
-    this.reportesAllCompanies = checked;
-    this.loadAllReports();
   }
 
   searchReports(): void {
@@ -441,6 +419,13 @@ export class InspeccionComponent implements OnInit {
 
   onOtSelected(event: any): void {
     this.selectedOt = event?.data || null;
+  }
+
+  private static formatDateInput(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
 }

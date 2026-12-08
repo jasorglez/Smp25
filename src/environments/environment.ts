@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.761 (08 Dic 26) Rango de fechas y todas las empresas en reporte diario',
+  version: '5.00.762 (08 Dic 26) Simplifica filtro de fechas en Diario trabajo costos',
 };
