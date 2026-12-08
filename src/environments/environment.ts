@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.762 (08 Dic 26) Simplifica filtro de fechas en Diario trabajo costos',
+  version: '5.00.763 (08 Dic 26) Filtro por columna en grid de Diario trabajo costos',
 };

@@ -87,6 +87,13 @@ export class InspeccionComponent implements OnInit {
   // Configuración del grid con agrupación
   public groupedGridOptions: any = {
     ...this.gridOptions,
+    // Filtro por columna vía el menú del encabezado (el ícono de embudo), sin fila aparte.
+    defaultColDef: {
+      ...this.gridOptions.defaultColDef,
+      filter: true,
+      sortable: true,
+      floatingFilter: false
+    },
     groupDefaultExpanded: 1,
     groupSelectsChildren: false,
     suppressRowClickSelection: true,
