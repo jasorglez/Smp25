@@ -149,6 +149,37 @@
           <span class="meta-label">{{ 'modules.projects.workOrders.ui.missingContent' | translate }}</span>
           <strong>{{ missingContentLabel }}</strong>
         </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="toggleDayCounts()" [disabled]="!searched">
+          <i class="bi bi-calendar3 me-1"></i>
+          {{ (showDayCounts ? 'modules.projects.workOrders.ui.dayCountsHide' : 'modules.projects.workOrders.ui.dayCountsShow') | translate }}
+        </button>
+      </div>
+
+      <div *ngIf="showDayCounts" class="day-counts-panel mb-3">
+        <div class="day-counts-header">
+          <span>{{ 'modules.projects.workOrders.ui.dayCountsTitle' | translate }}</span>
+          <span class="day-counts-total">{{ 'modules.projects.workOrders.ui.total' | translate }}: {{ dayCountsTotal }}</span>
+        </div>
+        <div *ngIf="loadingDayCounts" class="text-muted small">
+          <span class="spinner-border spinner-border-sm me-1"></span>{{ 'modules.projects.workOrders.ui.loading' | translate }}
+        </div>
+        <div *ngIf="!loadingDayCounts && !dayCounts.length" class="text-muted small">
+          {{ 'modules.projects.workOrders.ui.dayCountsEmpty' | translate }}
+        </div>
+        <table *ngIf="!loadingDayCounts && dayCounts.length" class="table table-sm day-counts-table mb-0">
+          <thead>
+            <tr>
+              <th>{{ 'modules.projects.workOrders.grid.date' | translate }}</th>
+              <th class="text-end">{{ 'modules.projects.workOrders.ui.records' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of dayCounts">
+              <td>{{ formatDayCountDate(item.date) }}</td>
+              <td class="text-end">{{ item.count }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div *ngIf="selectedOt" class="assignment-summary mb-2" role="status">

@@ -10,6 +10,7 @@ import { alerts } from 'app/helpers/alerts';
 import { injectWorkOrderTranslator } from '../work-order-i18n';
 import {
   LogbookPresentationResponse,
+  OtDayCount,
   OtSearchRequest,
   OtSearchResponse,
   OtService
@@ -60,6 +61,9 @@ export class BusquedasOtComponent implements OnInit {
   loadingOptions = false;
   searched = false;
   selectedOt: any = null;
+  dayCounts: OtDayCount[] = [];
+  loadingDayCounts = false;
+  showDayCounts = false;
   contentModalOpen = false;
   contentModalLoading = false;
   contentModalError = '';
@@ -202,11 +206,8 @@ export class BusquedasOtComponent implements OnInit {
     this.loadSearchOptions();
   }
 
-  search(page = 1): void {
-    this.currentPage = page;
-    this.loading = true;
-    this.gridApi?.showLoadingOverlay();
-    const request: OtSearchRequest = {
+  private buildSearchRequest(): OtSearchRequest {
+    return {
       cdc: this.cdc.trim(),
       otNumber: this.otNumber.trim(),
       area: this.area.trim(),
@@ -223,6 +224,17 @@ export class BusquedasOtComponent implements OnInit {
       page: this.currentPage,
       pageSize: this.pageSize
     };
+  }
+
+  search(page = 1): void {
+    this.currentPage = page;
+    this.loading = true;
+    this.gridApi?.showLoadingOverlay();
+    const request = this.buildSearchRequest();
+
+    if (page === 1) {
+      this.loadDayCounts(request);
+    }
 
     this.otService.searchOt(request).subscribe({
       next: (data) => {
@@ -266,6 +278,34 @@ export class BusquedasOtComponent implements OnInit {
         alerts.basicAlert(this.t('alerts.searchErrorTitle'), message, 'error');
       }
     });
+  }
+
+  private loadDayCounts(request: OtSearchRequest): void {
+    this.loadingDayCounts = true;
+    this.otService.getOtCountByDay(request).subscribe({
+      next: (counts) => {
+        this.dayCounts = Array.isArray(counts) ? counts : [];
+        this.loadingDayCounts = false;
+      },
+      error: () => {
+        this.dayCounts = [];
+        this.loadingDayCounts = false;
+      }
+    });
+  }
+
+  get dayCountsTotal(): number {
+    return this.dayCounts.reduce((sum, item) => sum + (Number(item.count) || 0), 0);
+  }
+
+  toggleDayCounts(): void {
+    this.showDayCounts = !this.showDayCounts;
+  }
+
+  formatDayCountDate(value: string | null): string {
+    if (!value) return this.t('grid.noDate') || 'Sin fecha';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('es-MX');
   }
 
   onPrimarySearchChanged(field: 'cdc' | 'otNumber' | 'area', value: string): void {
@@ -324,6 +364,7 @@ export class BusquedasOtComponent implements OnInit {
     this.totalPages = 0;
     this.rowData = [];
     this.selectedOt = null;
+    this.dayCounts = [];
     this.closeContentModal();
     this.contentModalLoadedOtId = null;
     this.contentModalError = '';

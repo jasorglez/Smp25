@@ -573,7 +573,8 @@
           "webClosed": "Closed on Web",
           "webClosure": "Web closure",
           "workOrder": "Work Order",
-          "workPerformed": "Work performed"
+          "workPerformed": "Work performed",
+          "noDate": "No date"
         },
         "no": "No",
         "ui": {
@@ -790,7 +791,11 @@
           "workProgramEmptyHintMiddle": "Work program empty hint middle",
           "workProgramEmptyHintStart": "Work program empty hint start",
           "workVideos": "Work videos",
-          "yes": "Yes"
+          "yes": "Yes",
+          "dayCountsTitle": "OTs captured by day",
+          "dayCountsShow": "View by day",
+          "dayCountsHide": "Hide by day",
+          "dayCountsEmpty": "No OTs were captured in the searched range."
         },
         "unassigned": "Unassigned",
         "yes": "Yes"

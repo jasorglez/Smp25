@@ -36,6 +36,11 @@ export interface OtSearchOptionsResponse {
   cuadrillas: string[];
 }
 
+export interface OtDayCount {
+  date: string | null;
+  count: number;
+}
+
 export interface OtCrewEfficiencyRow {
   crew: string;
   registered: number;
@@ -81,7 +86,7 @@ export class OtService {
     return this.http.get(`${environment.urlSmp}/OT`, { headers: this.trackingService.getHeaders() });
   }
 
-  searchOt(request: OtSearchRequest): Observable<OtSearchResponse | any[]> {
+  private buildSearchParams(request: OtSearchRequest): Record<string, string | number> {
     const params: Record<string, string | number> = {};
 
     Object.entries(request).forEach(([key, value]) => {
@@ -90,9 +95,20 @@ export class OtService {
       }
     });
 
+    return params;
+  }
+
+  searchOt(request: OtSearchRequest): Observable<OtSearchResponse | any[]> {
     return this.http.get<OtSearchResponse | any[]>(`${environment.urlSmp}/OT/search`, {
       headers: this.trackingService.getHeaders(),
-      params
+      params: this.buildSearchParams(request)
+    });
+  }
+
+  getOtCountByDay(request: OtSearchRequest): Observable<OtDayCount[]> {
+    return this.http.get<OtDayCount[]>(`${environment.urlSmp}/OT/search/count-by-day`, {
+      headers: this.trackingService.getHeaders(),
+      params: this.buildSearchParams(request)
     });
   }
 

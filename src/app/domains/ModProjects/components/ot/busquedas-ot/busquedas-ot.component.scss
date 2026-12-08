@@ -78,6 +78,39 @@
   white-space: nowrap;
 }
 
+.search-meta > button {
+  align-self: center;
+}
+
+.day-counts-panel {
+  border: 1px solid #dce3ea;
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0.65rem 0.85rem;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.day-counts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.day-counts-total {
+  color: #6c757d;
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.day-counts-table th,
+.day-counts-table td {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+}
+
 .assignment-summary > div:not(.content-summary) {
   display: flex;
   flex-direction: column;

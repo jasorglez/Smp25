@@ -722,7 +722,8 @@
           "webClosed": "Web cerrado",
           "webClosure": "Web cierre",
           "workOrder": "orden de trabajo",
-          "workPerformed": "Trabajo realizado"
+          "workPerformed": "Trabajo realizado",
+          "noDate": "Sin fecha"
         },
         "no": "No",
         "ui": {
@@ -939,7 +940,11 @@
           "workProgramEmptyHintMiddle": "Trabajo programa vacío hint intermedio",
           "workProgramEmptyHintStart": "Trabajo programa vacío hint inicio",
           "workVideos": "Trabajo videos",
-          "yes": "Sí"
+          "yes": "Sí",
+          "dayCountsTitle": "OTs capturadas por día",
+          "dayCountsShow": "Ver por día",
+          "dayCountsHide": "Ocultar por día",
+          "dayCountsEmpty": "No hay OTs capturadas en el rango buscado."
         },
         "unassigned": "Sin asignar",
         "yes": "Sí"
