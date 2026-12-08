@@ -76,5 +76,5 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.756 (06 Dic 26) Conserva los ingresos al abrir detalle',
+  version: '5.00.757 (07 Dic 26) Muestra siempre el tipo de cambio en Dashboard',
 };
