@@ -184,6 +184,18 @@ export class OtService {
     return this.http.get(`${environment.urlSmp}/OT/reports/${idRoot}`, { headers: this.trackingService.getHeaders() });
   }
 
+  getOtReportsFiltered(idCompany: number | null, dateFrom?: string, dateTo?: string): Observable<any> {
+    const params: Record<string, string | number> = {};
+    if (idCompany) params['idCompany'] = idCompany;
+    if (dateFrom) params['dateFrom'] = dateFrom;
+    if (dateTo) params['dateTo'] = dateTo;
+
+    return this.http.get(`${environment.urlSmp}/OT/reports`, {
+      headers: this.trackingService.getHeaders(),
+      params
+    });
+  }
+
   private isLocalSmpExperiment(): boolean {
     return typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
   }

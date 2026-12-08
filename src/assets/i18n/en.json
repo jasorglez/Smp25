@@ -797,7 +797,8 @@
           "dayCountsTitle": "OTs captured by day",
           "dayCountsShow": "View by day",
           "dayCountsHide": "Hide by day",
-          "dayCountsEmpty": "No OTs were captured in the searched range."
+          "dayCountsEmpty": "No OTs were captured in the searched range.",
+          "allCompanies": "All companies"
         },
         "unassigned": "Unassigned",
         "yes": "Yes"

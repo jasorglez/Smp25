@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AgGridModule } from 'ag-grid-angular';
 import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-enterprise';
@@ -32,7 +33,7 @@ interface ReportData {
 @Component({
   selector: 'app-inspeccion',
   standalone: true,
-  imports: [CommonModule, TranslateModule, AgGridModule, OrdenesComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, AgGridModule, OrdenesComponent],
   templateUrl: './inspeccion.component.html',
   styleUrl: './inspeccion.component.scss'
 })
@@ -47,6 +48,10 @@ export class InspeccionComponent implements OnInit {
   public activeTab: string = 'ots';
   public allReportsData: ReportData[] = [];
   public groupedReportsData: any[] = [];
+  public reportesAllCompanies: boolean = false;
+  public reportesDateFrom: string = '';
+  public reportesDateTo: string = '';
+  public loadingReports: boolean = false;
   public allOtsData: any[] = [];
   public visibleOtsData: any[] = [];
   public showAllOts: boolean = false;
@@ -223,7 +228,9 @@ export class InspeccionComponent implements OnInit {
       const rootId = this.signalsService.getRootSelectedBySidebar()();
       if (rootId && rootId !== this.idRoot) {
         this.idRoot = rootId;
-        if (this.activeTab === 'reportes') this.loadAllReports();
+        // Si el usuario ya activó "todas las empresas" con su propio rango de fechas,
+        // no lo pisamos solo porque cambió la empresa del sidebar.
+        if (this.activeTab === 'reportes' && !this.reportesAllCompanies) this.loadAllReports();
       }
       const projectId = Number(this.signalsService.getProjectSelectedBySidebar()() || 0);
       if (projectId !== this.selectedProjectId) {
@@ -245,27 +252,67 @@ export class InspeccionComponent implements OnInit {
     this.selectedProjectId = Number(this.signalsService.getProjectSelectedBySidebar()() || 0);
   }
 
-  // Cargar todos los reportes de la empresa
+  // Cargar todos los reportes de la empresa (o de todas, con rango de fechas)
   loadAllReports(): void {
+    if (this.reportesAllCompanies) {
+      this.loadingReports = true;
+      this.otService.getOtReportsFiltered(null, this.reportesDateFrom, this.reportesDateTo).subscribe({
+        next: (data: ReportData[]) => {
+          this.allReportsData = Array.isArray(data) ? data : [];
+          this.processDataForTabs();
+          this.loadingReports = false;
+        },
+        error: (error) => {
+          console.error('Error al cargar reportes:', error);
+          this.allReportsData = [];
+          this.processDataForTabs();
+          this.loadingReports = false;
+          if (error?.status !== 404) {
+            alerts.basicAlert('Error', 'No se pudieron cargar los reportes', 'error');
+          }
+        }
+      });
+      return;
+    }
+
     if (!this.idRoot) {
       console.log('No hay empresa seleccionada');
       return;
     }
 
-    const reportRequest = this.otService.isLocalReportExperiment()
-      ? this.otService.getOtReportsLocalV2(this.idRoot)
-      : this.otService.getOtAllt(this.idRoot);
+    this.loadingReports = true;
+    const reportRequest = (this.reportesDateFrom || this.reportesDateTo)
+      ? this.otService.getOtReportsFiltered(this.idRoot, this.reportesDateFrom, this.reportesDateTo)
+      : this.otService.isLocalReportExperiment()
+        ? this.otService.getOtReportsLocalV2(this.idRoot)
+        : this.otService.getOtAllt(this.idRoot);
     reportRequest.subscribe({
       next: (data: ReportData[]) => {
-        this.allReportsData = data;
+        this.allReportsData = Array.isArray(data) ? data : [];
         this.processDataForTabs();
+        this.loadingReports = false;
         //console.log('Datos cargados:', data.length, 'reportes');
       },
       error: (error) => {
         console.error('Error al cargar reportes:', error);
+        this.loadingReports = false;
+        if (error?.status === 404) {
+          this.allReportsData = [];
+          this.processDataForTabs();
+          return;
+        }
         alerts.basicAlert('Error', 'No se pudieron cargar los reportes', 'error');
       }
     });
+  }
+
+  onToggleReportesAllCompanies(checked: boolean): void {
+    this.reportesAllCompanies = checked;
+    this.loadAllReports();
+  }
+
+  searchReports(): void {
+    this.loadAllReports();
   }
 
   onCaptureOtsChanged(orders: any[]): void {

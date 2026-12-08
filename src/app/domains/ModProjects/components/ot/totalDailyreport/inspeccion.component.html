@@ -54,8 +54,30 @@
                         </span>
                       </small>
                     </div>
-                    
-                    <div style="height: calc(100% - 50px);">
+
+                    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+                      <div class="form-check form-check-inline mb-0">
+                        <input class="form-check-input" type="checkbox" id="reportesAllCompaniesCheck"
+                               [checked]="reportesAllCompanies" (change)="onToggleReportesAllCompanies($event.target.checked)">
+                        <label class="form-check-label" for="reportesAllCompaniesCheck">
+                          {{ 'modules.projects.workOrders.ui.allCompanies' | translate }}
+                        </label>
+                      </div>
+                      <div>
+                        <label class="form-label mb-0 small" for="reportesDateFrom">{{ 'modules.projects.workOrders.ui.from' | translate }}</label>
+                        <input id="reportesDateFrom" type="date" class="form-control form-control-sm" [(ngModel)]="reportesDateFrom" name="reportesDateFrom">
+                      </div>
+                      <div>
+                        <label class="form-label mb-0 small" for="reportesDateTo">{{ 'modules.projects.workOrders.ui.to' | translate }}</label>
+                        <input id="reportesDateTo" type="date" class="form-control form-control-sm" [(ngModel)]="reportesDateTo" name="reportesDateTo">
+                      </div>
+                      <button type="button" class="btn btn-primary btn-sm" (click)="searchReports()" [disabled]="loadingReports">
+                        <span *ngIf="loadingReports" class="spinner-border spinner-border-sm me-1"></span>
+                        <i *ngIf="!loadingReports" class="bi bi-search me-1"></i>{{ 'modules.projects.workOrders.ui.search' | translate }}
+                      </button>
+                    </div>
+
+                    <div style="height: calc(100% - 96px);">
                       <ag-grid-angular 
                         style="height: 100%; width: 100%;"
                         class="ag-theme-quartz small-text-ag-grid"
