@@ -23,8 +23,6 @@ export class TraductorService {
 
   // Función para cambiar el idioma
   public changeLanguage(lang: string): void {
-    localStorage.setItem('appLanguage', lang);
-    if (typeof document !== 'undefined') document.documentElement.lang = lang;
     this.translate.use(lang);
   }
 

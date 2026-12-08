@@ -19,11 +19,8 @@ export function HttpLoaderFactory(http: HttpClient) {
 
 export function appInitializer(translate: TranslateService) {
   return () => {
-    const storedLanguage = localStorage.getItem('appLanguage');
     const browserLanguage = translate.getBrowserLang()?.toLowerCase();
-    const language = storedLanguage === 'en' || storedLanguage === 'es'
-      ? storedLanguage
-      : (browserLanguage === 'en' ? 'en' : 'es');
+    const language = browserLanguage === 'en' ? 'en' : 'es';
     translate.setDefaultLang('es');
     if (typeof document !== 'undefined') document.documentElement.lang = language;
     return translate.use(language).toPromise();
