@@ -44,6 +44,9 @@ export const environment = {
 
   urlMantenimiento: 'https://endpoints.biapp.com.mx/maintenance/api',
 
+  urlSuscripciones: 'https://endpoints.biapp.com.mx/suscripciones/api', // 5012
+  //urlSuscripciones: 'http://localhost:5270/api',
+
   root: 'root@bi2.mx',
   // Cuenta compartida para demos públicas; estos datos quedan visibles en el bundle web.
   demo: { email: 'demo@bi2.mx', password: '123456' },
@@ -76,5 +79,10 @@ export const environment = {
     // publicKey: 'TEST-4399133a-4676-42a2-ab85-d946370bf96a',
   },
 
-  version: '5.00.765 (08 Dic 26) Auto-refresh en busquedas-ot y fix historial en guardado masivo',
+  conekta: {
+    // Pon aqui tu llave publica de Conekta (sandbox o produccion segun el ambiente)
+    publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
+  },
+
+  version: '5.00.766 (10 Dic 26) Suscripcion mensual con cobro recurrente por tarjeta (Conekta)',
 };

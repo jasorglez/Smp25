@@ -1,0 +1,93 @@
+<div class="container-fluid p-3 suscripcion-container">
+  <h4 class="mb-3">Suscripción mensual</h4>
+
+  <div *ngIf="cargando" class="text-muted">Cargando...</div>
+
+  <div *ngIf="!cargando">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <span class="badge" [ngClass]="badgeClass()">{{ badgeTexto() }}</span>
+      <span *ngIf="estado?.planNombre">
+        {{ estado?.planNombre }} — {{ estado?.monto | currency }}/mes
+      </span>
+      <span *ngIf="estado?.fechaProximoCobro" class="text-muted small">
+        Próximo cobro: {{ estado?.fechaProximoCobro | date: 'dd/MM/yyyy' }}
+      </span>
+    </div>
+
+    <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
+
+    <!-- Plan disponible cuando no hay suscripción activa -->
+    <div *ngIf="!tieneSuscripcionActiva && planSeleccionado" class="mb-3">
+      <strong>Plan:</strong> {{ planSeleccionado.nombre }} —
+      {{ planSeleccionado.monto | currency: planSeleccionado.moneda }} / mes
+    </div>
+
+    <form [formGroup]="tarjetaForm" class="row g-3" style="max-width: 480px;">
+      <div class="col-12" *ngIf="!tieneSuscripcionActiva">
+        <label class="form-label">Nombre</label>
+        <input type="text" class="form-control" formControlName="nombre" />
+      </div>
+      <div class="col-12" *ngIf="!tieneSuscripcionActiva">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-control" formControlName="email" />
+      </div>
+      <div class="col-12" *ngIf="!tieneSuscripcionActiva">
+        <label class="form-label">Teléfono (opcional)</label>
+        <input type="text" class="form-control" formControlName="telefono" />
+      </div>
+
+      <div class="col-12">
+        <label class="form-label">Nombre en la tarjeta</label>
+        <input type="text" class="form-control" formControlName="cardName" />
+      </div>
+      <div class="col-12">
+        <label class="form-label">Número de tarjeta</label>
+        <input type="text" class="form-control" formControlName="cardNumber" maxlength="16" placeholder="4111111111111111" />
+      </div>
+      <div class="col-4">
+        <label class="form-label">Mes (MM)</label>
+        <input type="text" class="form-control" formControlName="expMonth" maxlength="2" placeholder="12" />
+      </div>
+      <div class="col-4">
+        <label class="form-label">Año (AA)</label>
+        <input type="text" class="form-control" formControlName="expYear" maxlength="2" placeholder="28" />
+      </div>
+      <div class="col-4">
+        <label class="form-label">CVC</label>
+        <input type="text" class="form-control" formControlName="cvc" maxlength="4" placeholder="123" />
+      </div>
+
+      <div class="col-12 d-flex gap-2 mt-2">
+        <button
+          *ngIf="!tieneSuscripcionActiva"
+          type="button"
+          class="btn btn-sm btn-success"
+          [disabled]="guardando"
+          (click)="suscribirse()"
+        >
+          <i class="bi bi-credit-card"></i> Suscribirme
+        </button>
+
+        <button
+          *ngIf="tieneSuscripcionActiva"
+          type="button"
+          class="btn btn-sm btn-warning"
+          [disabled]="guardando"
+          (click)="actualizarTarjeta()"
+        >
+          <i class="bi bi-arrow-clockwise"></i> Actualizar tarjeta
+        </button>
+
+        <button
+          *ngIf="tieneSuscripcionActiva"
+          type="button"
+          class="btn btn-sm btn-danger"
+          [disabled]="guardando"
+          (click)="cancelarSuscripcion()"
+        >
+          <i class="bi bi-trash"></i> Cancelar suscripción
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

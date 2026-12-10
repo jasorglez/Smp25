@@ -442,6 +442,15 @@ export const routes: Routes = [
         data: { permissions: { master: 'administration' } },
       },
       {
+        path: 'suscripcion',
+        loadComponent: () =>
+          import('./domains/Admonapp/components/suscripcion/suscripcion.component').then(
+            (s) => s.SuscripcionComponent
+          ),
+        canActivate: [MasterPermissionsGuard],
+        data: { permissions: { master: 'administration' } },
+      },
+      {
         path: 'logistica',
         loadComponent: () =>
           import(
