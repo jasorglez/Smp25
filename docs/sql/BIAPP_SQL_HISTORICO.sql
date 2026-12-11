@@ -10198,3 +10198,40 @@ WHERE id = 367
   AND isActive = 1;
 GO
 -- END TELEGRAM_COBRANZA_SUNMI_RECEIPT_CUT_MARGIN_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión SUNMI desde Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Origen: chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs
+-- Actualización idempotente de la novedad existente; no crea una fila duplicada.
+-- BEGIN TELEGRAM_COBRANZA_SUNMI_RECEIPT_FORMAT_V21_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+UPDATE dbo.product_updates
+SET version = N'5.00.774',
+    title = N'Identificación del formato de ticket SUNMI',
+    description = N'El comprobante impreso muestra la marca Formato V2.1 en el encabezado para facilitar confirmar qué versión del formato generó el ticket.',
+    userBenefit = N'Permite identificar el formato del ticket al revisar una foto enviada por el cobrador.',
+    promoText = N'Confirma de un vistazo qué formato de impresión usó tu ticket SUNMI.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = SYSUTCDATETIME()
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_COBRANZA_SUNMI_RECEIPT_FORMAT_V21_20261210
