@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
   },
 
-  version: '5.00.769 (10 Dic 26) Impresion directa SUNMI Telegram; Control Diario IA y Conekta',
+  version: '5.00.770 (10 Dic 26 21:16) Impresion directa SUNMI Telegram; Control Diario IA y Conekta',
 };
