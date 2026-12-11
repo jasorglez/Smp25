@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
   },
 
-  version: '5.00.775 (10 Dic 26 22:45) Codigo en clientes de Cobranza',
+  version: '5.00.777 (10 Dic 26 23:02) Tickets SUNMI sin desfaces y visitas sin pago',
 };

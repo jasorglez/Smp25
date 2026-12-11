@@ -10365,3 +10365,156 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END COBRANZA_CUSTOMER_CODE_UPDATE_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Orígenes: ChatbotTelegram/chatBotTelegram/Services/Telegram/CobranzaPrinterService.cs
+-- Publicación idempotente de la corrección de cola. Ejecutar únicamente este bloque.
+-- BEGIN COBRANZA_PRINT_QUEUE_LATEST_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Impresión Telegram'
+      AND version = N'5.00.777'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.777', N'Cobranza / Impresión Telegram', 'CORRECTION',
+        N'Impresión del comprobante de abono actual',
+        N'La cola conserva el comprobante más reciente no reclamado y permite imprimir visitas sin pago con la causa capturada.',
+        N'Evita comprobantes atrasados y deja constancia impresa de visitas sin pago.',
+        N'Imprime el abono actual o la visita sin pago con su causa, sin tickets anteriores en cola.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Impresión del comprobante de abono actual',
+    description = N'La cola conserva el comprobante más reciente no reclamado y permite imprimir visitas sin pago con la causa capturada.',
+    userBenefit = N'Evita comprobantes atrasados y deja constancia impresa de visitas sin pago.',
+    promoText = N'Imprime el abono actual o la visita sin pago con su causa, sin tickets anteriores en cola.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión Telegram'
+  AND version = N'5.00.777'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión Telegram'
+  AND version = N'5.00.777'
+  AND isActive = 1;
+GO
+-- END COBRANZA_PRINT_QUEUE_LATEST_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión de visitas sin pago
+-- Repositorios: ChatbotTelegram y Smp25
+-- Orígenes: ChatbotTelegram/chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs;
+--           ChatbotTelegram/chatBotTelegram/Services/Telegram/CobranzaPrinterService.cs
+-- Agrega causa de no pago y permite asociar tickets de visita a la cola SUNMI.
+-- Ejecutar únicamente este bloque en administration antes de desplegar el backend.
+-- BEGIN COBRANZA_NO_PAYMENT_PRINT_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF COL_LENGTH(N'cobranzas.cobranza_visitas_nopago', N'motivo_no_pago') IS NULL
+    ALTER TABLE cobranzas.cobranza_visitas_nopago ADD motivo_no_pago NVARCHAR(300) NULL;
+
+IF COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'id_visita_nopago') IS NULL
+    ALTER TABLE cobranzas.impresion_abono_jobs ADD id_visita_nopago BIGINT NULL;
+
+IF EXISTS
+(
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs')
+      AND name = N'UX_impresion_abono_jobs_abono_cobrador'
+)
+    DROP INDEX UX_impresion_abono_jobs_abono_cobrador ON cobranzas.impresion_abono_jobs;
+
+IF EXISTS
+(
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs')
+      AND name = N'id_abono' AND is_nullable = 0
+)
+    ALTER TABLE cobranzas.impresion_abono_jobs ALTER COLUMN id_abono INT NULL;
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.foreign_keys
+    WHERE parent_object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs')
+      AND name = N'FK_impresion_abono_jobs_visita_nopago'
+)
+    ALTER TABLE cobranzas.impresion_abono_jobs
+        ADD CONSTRAINT FK_impresion_abono_jobs_visita_nopago
+        FOREIGN KEY (id_visita_nopago) REFERENCES cobranzas.cobranza_visitas_nopago(id);
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs')
+      AND name = N'CK_impresion_abono_jobs_documento'
+)
+    ALTER TABLE cobranzas.impresion_abono_jobs WITH CHECK
+        ADD CONSTRAINT CK_impresion_abono_jobs_documento
+        CHECK ((id_abono IS NOT NULL AND id_visita_nopago IS NULL)
+            OR (id_abono IS NULL AND id_visita_nopago IS NOT NULL));
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs')
+      AND name = N'UX_impresion_abono_jobs_abono_cobrador'
+)
+    CREATE UNIQUE INDEX UX_impresion_abono_jobs_abono_cobrador
+        ON cobranzas.impresion_abono_jobs(id_root, id_usuario_cobrador, id_abono)
+        WHERE id_abono IS NOT NULL;
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'cobranzas.impresion_abono_jobs')
+      AND name = N'UX_impresion_abono_jobs_visita_cobrador'
+)
+    CREATE UNIQUE INDEX UX_impresion_abono_jobs_visita_cobrador
+        ON cobranzas.impresion_abono_jobs(id_root, id_usuario_cobrador, id_visita_nopago)
+        WHERE id_visita_nopago IS NOT NULL;
+
+COMMIT TRANSACTION;
+
+SELECT COL_LENGTH(N'cobranzas.cobranza_visitas_nopago', N'motivo_no_pago') AS motivoNoPago,
+       COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'id_visita_nopago') AS idVisitaNoPago;
+GO
+-- END COBRANZA_NO_PAYMENT_PRINT_20261210
