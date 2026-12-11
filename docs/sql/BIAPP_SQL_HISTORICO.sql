@@ -9853,3 +9853,69 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END ADMIN_INCOME_DETAILS_KEEP_ROWS_20261206
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Telegram / Control Diario IA
+-- Repositorios: ChatbotTelegram y Smp25
+-- Orígenes: chatBotTelegram/Services/Administration/ControlDiarioService.cs;
+--           src/app/domains/ModAdmon/components/control-diario-ia/
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+-- BEGIN TELEGRAM_CONTROL_DIARIO_AUTO_ACTIVATION_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Telegram / Control Diario IA'
+      AND version = N'5.00.767'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.767', N'Telegram / Control Diario IA', 'IMPROVEMENT',
+        N'Activación automática de Control Diario IA en Telegram',
+        N'Al abrir Control Diario IA desde el menú, se utiliza la empresa seleccionada en la sesión y se activa directamente cuando tiene una sola sucursal. El código de un solo uso se conserva como respaldo para los demás casos.',
+        N'Evita salir del bot para generar y copiar un código cuando la empresa ya está seleccionada y tiene una sola sucursal.',
+        N'Abre Control Diario IA desde Telegram y empieza a registrar ventas y gastos sin copiar códigos.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Activación automática de Control Diario IA en Telegram',
+    description = N'Al abrir Control Diario IA desde el menú, se utiliza la empresa seleccionada en la sesión y se activa directamente cuando tiene una sola sucursal. El código de un solo uso se conserva como respaldo para los demás casos.',
+    userBenefit = N'Evita salir del bot para generar y copiar un código cuando la empresa ya está seleccionada y tiene una sola sucursal.',
+    promoText = N'Abre Control Diario IA desde Telegram y empieza a registrar ventas y gastos sin copiar códigos.',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Telegram / Control Diario IA'
+  AND version = N'5.00.767'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Telegram / Control Diario IA'
+  AND version = N'5.00.767'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_CONTROL_DIARIO_AUTO_ACTIVATION_20261210

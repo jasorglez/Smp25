@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
   },
 
-  version: '5.00.766 (10 Dic 26) Suscripcion mensual con cobro recurrente por tarjeta (Conekta)',
+  version: '5.00.767 (10 Dic 26) Activacion de Control Diario IA en Telegram; suscripcion mensual Conekta',
 };
