@@ -9985,3 +9985,68 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END TELEGRAM_COBRANZA_SUNMI_PAIRING_FROM_PRINT_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión SUNMI desde Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Orígenes: sunmi-cobranza/; chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+-- BEGIN TELEGRAM_COBRANZA_SUNMI_ANDROID_BRIDGE_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+      AND version = N'5.00.769'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.769', N'Cobranza / Impresión SUNMI desde Telegram', 'IMPROVEMENT',
+        N'Impresión directa en SUNMI desde Telegram',
+        N'Se agregó BI Cobranza Print para SUNMI V3: la terminal recibe el ticket y lo imprime en su impresora integrada. Se quitó del menú de Telegram la opción que generaba códigos sin una app receptora; la vinculación inicial se hace una sola vez en la app de la terminal.',
+        N'Tras la configuración inicial, el cobrador solo pulsa Imprimir ticket en Telegram y la SUNMI imprime directamente.',
+        N'Pulsa Imprimir ticket en Telegram y recibe el comprobante en la SUNMI asignada.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Impresión directa en SUNMI desde Telegram',
+    description = N'Se agregó BI Cobranza Print para SUNMI V3: la terminal recibe el ticket y lo imprime en su impresora integrada. Se quitó del menú de Telegram la opción que generaba códigos sin una app receptora; la vinculación inicial se hace una sola vez en la app de la terminal.',
+    userBenefit = N'Tras la configuración inicial, el cobrador solo pulsa Imprimir ticket en Telegram y la SUNMI imprime directamente.',
+    promoText = N'Pulsa Imprimir ticket en Telegram y recibe el comprobante en la SUNMI asignada.',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND version = N'5.00.769'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND version = N'5.00.769'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_COBRANZA_SUNMI_ANDROID_BRIDGE_20261210
