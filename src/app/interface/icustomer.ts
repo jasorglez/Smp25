@@ -19,6 +19,7 @@ export interface ICustomer {
   radio: number;
   vigente: boolean;
   NumCliente: number;
+  codigo?: string | number | null;
   latitud: string;
   longitud: string;
   idTypecop: number;

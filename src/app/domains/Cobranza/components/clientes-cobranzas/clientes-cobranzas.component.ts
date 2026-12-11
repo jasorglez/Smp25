@@ -627,6 +627,24 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
        
       },
       {
+        field: 'codigo',
+        headerName: 'Código',
+        editable: this.type === 'CUSTOMERS',
+        hide: this.type !== 'CUSTOMERS',
+        filter: true,
+        width: 105,
+        valueFormatter: (params) => Number(params.value) > 0 ? String(params.value) : '',
+        valueSetter: (params) => {
+          const value = String(params.newValue ?? '').trim();
+          if (value && !/^\d{1,9}$/.test(value)) {
+            alerts.basicAlert('Código inválido', 'El código debe ser un número entero positivo de hasta 9 dígitos.', 'error');
+            return false;
+          }
+          params.data.codigo = value;
+          return true;
+        },
+      },
+      {
         field: 'total',
         headerName:
           this.type === 'CUSTOMERS' ? 'Total Credito' : 'Cuentas X Pagar',
@@ -1663,6 +1681,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       idUsuarioCobrador: null,
       nameContact: '',
       company: '', // Se sincronizará con nameContact
+      codigo: '',
       phone: '',
       rfc: '',
       city: '',
