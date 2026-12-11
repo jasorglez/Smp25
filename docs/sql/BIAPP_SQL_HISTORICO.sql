@@ -10235,3 +10235,133 @@ WHERE id = 367
   AND isActive = 1;
 GO
 -- END TELEGRAM_COBRANZA_SUNMI_RECEIPT_FORMAT_V21_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Clientes
+-- Repositorios: MicroServicioAdministration y Smp25
+-- Orígenes: MicroServicioAdministration/Administration/Models/Customer.cs;
+--           MicroServicioAdministration/Administration/Models/View/CustomersByBranch.cs
+--           Smp25/src/app/domains/Cobranza/components/clientes-cobranzas/
+-- Agrega el código externo del cliente y lo expone en la vista usada por Cobranza.
+-- BEGIN COBRANZA_CUSTOMER_CODE_20261210
+USE [administration];
+GO
+
+IF COL_LENGTH(N'dbo.customers', N'codigo') IS NULL
+    ALTER TABLE dbo.customers ADD codigo VARCHAR(50) NULL;
+GO
+
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER VIEW dbo.customersByBranch
+AS
+SELECT r.id AS idroot,
+       r.namesmall,
+       d.name AS nameBranch,
+       e.id,
+       e.id_typecop,
+       e.fieldBank,
+       e.fieldContact,
+       e.fieldCuenta,
+       e.id_branch,
+       e.namecontact,
+       e.company,
+       e.rfc,
+       e.city,
+       e.address,
+       e.neighborhood,
+       e.addressfiscal,
+       e.cp,
+       e.state,
+       e.totalcredit,
+       e.radio,
+       e.phone,
+       e.mobile,
+       e.email,
+       e.vigente,
+       e.Numcliente,
+       e.codigo,
+       e.latitud,
+       e.longitud,
+       e.typecustomer,
+       e.type,
+       e.type_int_or_ext,
+       e.active
+FROM dbo.customers AS e
+INNER JOIN smp.dbo.branchs AS d ON e.id_branch = d.id
+INNER JOIN smp.dbo.root AS r ON d.id_company = r.id;
+GO
+-- END COBRANZA_CUSTOMER_CODE_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Clientes
+-- Repositorios: MicroServicioAdministration y Smp25
+-- Orígenes: MicroServicioAdministration/Administration/Models/Customer.cs;
+--           Smp25/src/app/domains/Cobranza/components/clientes-cobranzas/
+-- Publicación idempotente de la novedad. Ejecutar únicamente este bloque.
+-- BEGIN COBRANZA_CUSTOMER_CODE_UPDATE_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Clientes'
+      AND version = N'5.00.775'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.775', N'Cobranza / Clientes', 'IMPROVEMENT',
+        N'Código de cliente disponible en Cobranza',
+        N'La pantalla de clientes muestra y permite editar el código de referencia asociado a cada cliente.',
+        N'Facilita localizar e identificar clientes con el número de su padrón.',
+        N'Consulta y actualiza el código de cada cliente desde Cobranza.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Código de cliente disponible en Cobranza',
+    description = N'La pantalla de clientes muestra y permite editar el código de referencia asociado a cada cliente.',
+    userBenefit = N'Facilita localizar e identificar clientes con el número de su padrón.',
+    promoText = N'Consulta y actualiza el código de cada cliente desde Cobranza.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.775'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.775'
+  AND isActive = 1;
+GO
+-- END COBRANZA_CUSTOMER_CODE_UPDATE_20261210
