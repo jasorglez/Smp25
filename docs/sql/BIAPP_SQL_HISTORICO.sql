@@ -10087,3 +10087,40 @@ WHERE id = 367
   AND isActive = 1;
 GO
 -- END TELEGRAM_COBRANZA_SUNMI_APP_VERSION_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión SUNMI desde Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Origen: chatBotTelegram/Services/Telegram/CobranzaPrinterService.cs
+-- Actualización idempotente de la novedad existente; no crea una fila duplicada.
+-- BEGIN TELEGRAM_COBRANZA_SUNMI_READPAST_FIX_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+UPDATE dbo.product_updates
+SET version = N'5.00.771',
+    title = N'Vinculación directa de la SUNMI para imprimir tickets',
+    description = N'Se corrigió el error que impedía completar la vinculación de la SUNMI; con la Versión 2 activa, el código válido ya puede enlazar la terminal y dejar listo el envío de tickets a su impresora integrada.',
+    userBenefit = N'Evita el error al vincular la SUNMI y permite continuar con la impresión desde Telegram.',
+    promoText = N'Vincula tu SUNMI una vez y después imprime cada ticket desde Telegram con un toque.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = SYSUTCDATETIME()
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_COBRANZA_SUNMI_READPAST_FIX_20261210
