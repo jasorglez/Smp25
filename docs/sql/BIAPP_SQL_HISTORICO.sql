@@ -10399,8 +10399,8 @@ BEGIN
     )
     VALUES
     (
-        NULL, NULL, N'5.00.777', N'Cobranza / Impresión Telegram', 'CORRECTION',
-        N'Impresión del comprobante de abono actual',
+        NULL, NULL, N'5.00.777', N'Cobranza / Impresión Telegram', 'FIX',
+        N'Impresión del comprobante actual y visitas sin pago',
         N'La cola conserva el comprobante más reciente no reclamado y permite imprimir visitas sin pago con la causa capturada.',
         N'Evita comprobantes atrasados y deja constancia impresa de visitas sin pago.',
         N'Imprime el abono actual o la visita sin pago con su causa, sin tickets anteriores en cola.',
@@ -10410,7 +10410,7 @@ BEGIN
 END;
 
 UPDATE dbo.product_updates
-SET title = N'Impresión del comprobante de abono actual',
+SET title = N'Impresión del comprobante actual y visitas sin pago',
     description = N'La cola conserva el comprobante más reciente no reclamado y permite imprimir visitas sin pago con la causa capturada.',
     userBenefit = N'Evita comprobantes atrasados y deja constancia impresa de visitas sin pago.',
     promoText = N'Imprime el abono actual o la visita sin pago con su causa, sin tickets anteriores en cola.',
