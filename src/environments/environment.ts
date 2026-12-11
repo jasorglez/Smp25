@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
   },
 
-  version: '5.00.767 (10 Dic 26) Activacion de Control Diario IA en Telegram; suscripcion mensual Conekta',
+  version: '5.00.768 (10 Dic 26) Impresion Telegram desde asignacion web; Control Diario IA y Conekta',
 };

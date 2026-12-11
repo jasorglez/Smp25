@@ -9919,3 +9919,69 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END TELEGRAM_CONTROL_DIARIO_AUTO_ACTIVATION_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión en Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Orígenes: chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs;
+--           chatBotTelegram/Services/Telegram/CobranzaPrinterService.cs
+-- Publicación idempotente de novedad. Ejecutar únicamente este bloque.
+-- BEGIN TELEGRAM_COBRANZA_SUNMI_PAIRING_FROM_PRINT_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Impresión en Telegram'
+      AND version = N'5.00.768'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.768', N'Cobranza / Impresión en Telegram', 'IMPROVEMENT',
+        N'Impresión automática tras vincular la SUNMI desde la web',
+        N'Al pulsar Imprimir ticket, Telegram usa la SUNMI asignada al cobrador desde Cobradores en la web. Si falta completar el vínculo, el ticket queda en espera y se imprime automáticamente cuando el administrador conecta la terminal. El cobrador no ingresa códigos ni configura la impresora en Telegram.',
+        N'Permite al cobrador solicitar la impresión con un toque; el administrador gestiona la terminal desde la web.',
+        N'Pulsa Imprimir ticket en Telegram. Si la SUNMI aún no está conectada, el ticket se imprimirá al terminar la configuración web.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Impresión automática tras vincular la SUNMI desde la web',
+    description = N'Al pulsar Imprimir ticket, Telegram usa la SUNMI asignada al cobrador desde Cobradores en la web. Si falta completar el vínculo, el ticket queda en espera y se imprime automáticamente cuando el administrador conecta la terminal. El cobrador no ingresa códigos ni configura la impresora en Telegram.',
+    userBenefit = N'Permite al cobrador solicitar la impresión con un toque; el administrador gestiona la terminal desde la web.',
+    promoText = N'Pulsa Imprimir ticket en Telegram. Si la SUNMI aún no está conectada, el ticket se imprimirá al terminar la configuración web.',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión en Telegram'
+  AND version = N'5.00.768'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión en Telegram'
+  AND version = N'5.00.768'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_COBRANZA_SUNMI_PAIRING_FROM_PRINT_20261210
