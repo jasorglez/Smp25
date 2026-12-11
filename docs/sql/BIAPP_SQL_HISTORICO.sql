@@ -10161,3 +10161,40 @@ WHERE id = 367
   AND isActive = 1;
 GO
 -- END TELEGRAM_COBRANZA_SUNMI_COMPACT_RECEIPT_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión SUNMI desde Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Origen: chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs
+-- Actualización idempotente de la novedad existente; no crea una fila duplicada.
+-- BEGIN TELEGRAM_COBRANZA_SUNMI_RECEIPT_CUT_MARGIN_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+UPDATE dbo.product_updates
+SET version = N'5.00.773',
+    title = N'Comprobante SUNMI compacto con mensaje final completo',
+    description = N'El comprobante ajusta la longitud del papel al contenido y agrega un pequeño margen inferior para que la impresora no corte la leyenda final.',
+    userBenefit = N'Reduce el papel desperdiciado y conserva completo el mensaje final del recibo.',
+    promoText = N'Imprime comprobantes compactos con el mensaje final completo.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = SYSUTCDATETIME()
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_COBRANZA_SUNMI_RECEIPT_CUT_MARGIN_20261210

@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
   },
 
-  version: '5.00.772 (10 Dic 26 21:52) Ticket SUNMI compacto',
+  version: '5.00.773 (10 Dic 26 22:05) Ajuste de corte SUNMI',
 };
