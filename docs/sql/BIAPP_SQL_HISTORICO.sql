@@ -10124,3 +10124,40 @@ WHERE id = 367
   AND isActive = 1;
 GO
 -- END TELEGRAM_COBRANZA_SUNMI_READPAST_FIX_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Impresión SUNMI desde Telegram
+-- Repositorios: ChatbotTelegram y Smp25
+-- Origen: chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs
+-- Actualización idempotente de la novedad existente; no crea una fila duplicada.
+-- BEGIN TELEGRAM_COBRANZA_SUNMI_COMPACT_RECEIPT_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+UPDATE dbo.product_updates
+SET version = N'5.00.772',
+    title = N'Impresión compacta de comprobantes SUNMI',
+    description = N'El comprobante de cobranza ahora ajusta la longitud del papel al contenido y elimina el espacio en blanco sobrante al final.',
+    userBenefit = N'Reduce el papel desperdiciado en los tickets impresos desde Telegram.',
+    promoText = N'Imprime tus comprobantes SUNMI con menos papel desperdiciado.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = SYSUTCDATETIME()
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE id = 367
+  AND module = N'Cobranza / Impresión SUNMI desde Telegram'
+  AND isActive = 1;
+GO
+-- END TELEGRAM_COBRANZA_SUNMI_COMPACT_RECEIPT_20261210
