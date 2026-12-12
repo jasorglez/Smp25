@@ -7,6 +7,7 @@ import {
   SuscripcionService,
   EstadoSuscripcion,
   Plan,
+  EventoPago,
 } from 'app/services/suscripcion.service';
 
 @Component({
@@ -38,11 +39,16 @@ export class SuscripcionComponent implements OnInit {
   tarjetaForm: FormGroup = this.fb.group({
     nombre: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    telefono: [''],
+    telefono: ['', [Validators.required, Validators.pattern(/^\d{10}$/)]],
   });
 
   formularioTarjetaListo = false;
   private formularioTarjetaMontado = false;
+
+  pestanaActiva: 'suscripcion' | 'historial' = 'suscripcion';
+  historial: EventoPago[] = [];
+  cargandoHistorial = false;
+  private historialCargado = false;
 
   async ngOnInit(): Promise<void> {
     this.idCompany = this.signalsService.getRootSelectedBySidebar()() || 0;
@@ -62,9 +68,11 @@ export class SuscripcionComponent implements OnInit {
 
   private async montarFormularioTarjetaSiAplica(): Promise<void> {
     if (this.formularioTarjetaMontado) return;
-    // Esperamos un tick para que Angular pinte el <div id="conektaIframeContainer">
-    // antes de que Conekta intente montar el iframe dentro de él.
-    await new Promise((r) => setTimeout(r, 0));
+    // Esperamos a que Angular pinte el <div id="conektaIframeContainer"> con un
+    // tamaño real antes de montar el iframe: un setTimeout(0) no siempre alcanza
+    // (carrera observada entre el ciclo de render y el montaje de Conekta, que a
+    // veces resuelve "listo" sin llegar a insertar el iframe).
+    await this.esperarContenedorTarjetaVisible();
     try {
       await this.suscripcionService.montarFormularioTarjeta('#conektaIframeContainer');
       this.formularioTarjetaMontado = true;
@@ -72,6 +80,33 @@ export class SuscripcionComponent implements OnInit {
     } catch (err: any) {
       this.error = err?.message || 'No se pudo cargar el formulario de tarjeta.';
     }
+  }
+
+  private async esperarContenedorTarjetaVisible(maxIntentos = 20): Promise<void> {
+    for (let i = 0; i < maxIntentos; i++) {
+      const el = document.querySelector('#conektaIframeContainer');
+      if (el && el.getBoundingClientRect().width > 0) return;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+  }
+
+  async cambiarPestana(pestana: 'suscripcion' | 'historial'): Promise<void> {
+    this.pestanaActiva = pestana;
+    if (pestana === 'historial' && !this.historialCargado && this.idCompany) {
+      this.cargandoHistorial = true;
+      try {
+        this.historial = await firstValueFrom(this.suscripcionService.obtenerHistorial(this.idCompany));
+        this.historialCargado = true;
+      } catch {
+        this.historial = [];
+      } finally {
+        this.cargandoHistorial = false;
+      }
+    }
+  }
+
+  seleccionarPlan(idPlan: string): void {
+    this.planSeleccionado = this.planes.find((p) => p.id === Number(idPlan)) ?? this.planSeleccionado;
   }
 
   async cargarDatos(): Promise<void> {
@@ -102,6 +137,37 @@ export class SuscripcionComponent implements OnInit {
     }
 
     this.cargando = false;
+  }
+
+  textoEvento(tipoEvento: string): string {
+    switch (tipoEvento) {
+      case 'subscription.created':
+        return 'Suscripción creada';
+      case 'subscription.paid':
+        return 'Pago exitoso';
+      case 'subscription.payment_failed':
+        return 'Pago fallido';
+      case 'subscription.canceled':
+        return 'Suscripción cancelada';
+      case 'subscription.paused':
+        return 'Suscripción pausada';
+      default:
+        return tipoEvento;
+    }
+  }
+
+  claseEvento(tipoEvento: string): string {
+    switch (tipoEvento) {
+      case 'subscription.created':
+      case 'subscription.paid':
+        return 'bg-success';
+      case 'subscription.payment_failed':
+        return 'bg-danger';
+      case 'subscription.paused':
+        return 'bg-secondary';
+      default:
+        return 'bg-secondary';
+    }
   }
 
   badgeClass(): string {

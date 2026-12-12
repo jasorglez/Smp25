@@ -1,3 +1,15 @@
 .suscripcion-container {
   max-width: 720px;
 }
+
+// El SDK de Conekta (zoid) monta el iframe de la tarjeta pero no siempre
+// dispara su auto-resize dentro de la app (Zone.js interfiere con el
+// postMessage de resize), dejando el iframe y su wrapper en height:0.
+// Forzamos una altura fija para que el formulario sea visible.
+::ng-deep #conektaIframeContainer {
+  > div,
+  iframe {
+    width: 100% !important;
+    height: 480px !important;
+  }
+}

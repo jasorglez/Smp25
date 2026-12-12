@@ -20,6 +20,13 @@ export interface Plan {
   frecuencia: string;
 }
 
+export interface EventoPago {
+  fecha: string;
+  tipoEvento: string;
+  monto: number | null;
+  estado: string | null;
+}
+
 export interface CrearSuscripcionPayload {
   idCompany: number;
   nombre: string;
@@ -146,5 +153,9 @@ export class SuscripcionService {
 
   actualizarTarjeta(idCompany: number, cardToken: string): Observable<{ status: string }> {
     return this.http.post<{ status: string }>(`${this.baseUrl()}/actualizar-tarjeta`, { idCompany, cardToken });
+  }
+
+  obtenerHistorial(idCompany: number): Observable<EventoPago[]> {
+    return this.http.get<EventoPago[]>(`${this.baseUrl()}/historial/${idCompany}`);
   }
 }

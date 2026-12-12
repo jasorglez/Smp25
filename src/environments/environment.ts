@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.779 (12 Dic 26) Fix suscripcion sin empresa seleccionada',
+  version: '5.00.780 (12 Dic 26) Selector de plan + historial de pagos',
 };
