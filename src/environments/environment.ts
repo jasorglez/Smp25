@@ -44,7 +44,7 @@ export const environment = {
 
   urlMantenimiento: 'https://endpoints.biapp.com.mx/maintenance/api',
 
-  urlSuscripciones: 'https://endpoints.biapp.com.mx/suscripciones/api', // 5012
+  urlSuscripciones: 'https://endpoints.biapp.com.mx/suscripciones/api', // 5017
   //urlSuscripciones: 'http://localhost:5270/api',
 
   root: 'root@bi2.mx',
@@ -80,9 +80,9 @@ export const environment = {
   },
 
   conekta: {
-    // Pon aqui tu llave publica de Conekta (sandbox o produccion segun el ambiente)
-    publicKey: 'key_PON_AQUI_TU_LLAVE_PUBLICA',
+    // Sandbox (pruebas) — cambiar cuando se pase a produccion
+    publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.777 (10 Dic 26 23:02) Tickets SUNMI sin desfaces y visitas sin pago',
+  version: '5.00.778 (12 Dic 26) Menu dinamico Administracion + Suscripcion',
 };

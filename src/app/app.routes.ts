@@ -1439,6 +1439,21 @@ export const routes: Routes = [
           },
 
           {
+            path: 'suscripcion',
+            loadComponent: () =>
+              import(
+                './domains/Admonapp/components/suscripcion/suscripcion.component'
+              ).then((s) => s.SuscripcionComponent),
+            canActivate: [TrackingGuard],
+            data: {
+              tracking: {
+                logMessage: 'Click en Pestaña Suscripción',
+                category: 'Administration'
+              }
+            }
+          },
+
+          {
             path: 'income',
             loadComponent: () =>
               import(
