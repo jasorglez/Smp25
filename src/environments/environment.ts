@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.783 (12 Dic 26) SQL plan prueba real 10 MXN',
+  version: '5.00.784 (12 Dic 26) Plan real 10 MXN creado en Conekta',
 };

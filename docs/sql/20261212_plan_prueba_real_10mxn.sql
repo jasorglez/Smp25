@@ -1,11 +1,10 @@
 -- Plan de prueba para cobro REAL (Conekta produccion), NO sandbox.
 -- BD: suscripciones | Tabla: suscripciones.Planes
 --
--- IMPORTANTE - antes de correr esto, el plan debe existir en el dashboard/API
--- de Conekta de PRODUCCION (no sandbox) y reemplazar 'PON_AQUI_EL_PLAN_ID_REAL'
--- por el id real que Conekta devuelve al crearlo (ej. "plan_xxxxxxxxxxxx").
+-- Plan ya creado en el dashboard de Conekta PRODUCCION (cuenta Bi2):
+-- id/referencia "plan-prueba-real-10mxn", $10.00 MXN, mensual, indefinido.
 --
--- Ademas, para que un alta con este plan de verdad cobre dinero real, el
+-- Para que un alta con este plan de verdad cobre dinero real, el
 -- microservicio de Suscripciones tiene que estar configurado con:
 --   Conekta:UseSandbox = false
 --   Conekta:PrivateKeyProduction = <llave privada real de produccion>
@@ -16,6 +15,6 @@
 use suscripciones;
 
 INSERT INTO suscripciones.Planes (ConektaPlanId, Nombre, Monto, Moneda, Frecuencia, Activo)
-VALUES ('PON_AQUI_EL_PLAN_ID_REAL', 'Plan Prueba Real 10 MXN', 10.00, 'MXN', 'monthly', 1);
+VALUES ('plan-prueba-real-10mxn', 'Plan Prueba Real 10 MXN', 10.00, 'MXN', 'monthly', 1);
 
 select * from suscripciones.Planes;
