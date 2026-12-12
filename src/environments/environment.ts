@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.781 (12 Dic 26) Historial de pagos verificado en produccion',
+  version: '5.00.782 (12 Dic 26) Accesos directos a Suscripcion',
 };

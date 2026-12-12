@@ -40,6 +40,11 @@
   margin: 0;
 }
 
+.welcome__suscripcion-btn {
+  margin-top: 14px;
+  font-weight: 600;
+}
+
 .welcome__announcements {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -475,6 +480,7 @@
 .welcome__header { max-width: none; margin: 0; text-align: left; }
 .welcome__title { margin: 0; font-size: clamp(17px, 2vw, 22px); white-space: nowrap; }
 .welcome__subtitle { margin: 0; font-size: 11px; line-height: 1.2; white-space: nowrap; }
+.welcome__suscripcion-btn { margin-top: 6px; padding: 3px 10px; font-size: 11px; }
 .welcome__announcements { grid-column: 2; grid-row: 1; width: 100%; gap: 6px; margin: 0; }
 .announcement-card { min-height: 0; gap: 6px; padding: 6px 8px; border-radius: 7px; }
 .announcement-card__icon { flex-basis: 24px; width: 24px; height: 24px; border-radius: 6px; font-size: 12px; }

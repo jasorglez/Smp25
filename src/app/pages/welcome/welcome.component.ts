@@ -151,6 +151,10 @@ export class WelcomeComponent implements OnInit, OnDestroy {
     return Math.max(1, Math.ceil(this.updatesTotalCount / this.updatesPageSize));
   }
 
+  openSuscripcion(): void {
+    void this.router.navigateByUrl('/suscripcion');
+  }
+
   openUpdates(): void {
     this.showUpdates = true;
     this.updateSearch = '';

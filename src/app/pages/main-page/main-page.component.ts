@@ -434,6 +434,10 @@ export class MainPageComponent implements OnInit, OnDestroy {
     void this.router.navigateByUrl('/publicidad?showUpdates=1');
   }
 
+  openSuscripcion(): void {
+    void this.router.navigateByUrl('/suscripcion');
+  }
+
   onTabDragStart(event: DragEvent, tab: WorkspaceTab): void {
     this.draggingTabUrl = tab.url;
     event.dataTransfer?.setData('text/plain', tab.url);

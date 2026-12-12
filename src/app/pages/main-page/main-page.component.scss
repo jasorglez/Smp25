@@ -65,7 +65,8 @@
   color: #1f3d55;
 }
 
-.workspace-tab--updates {
+.workspace-tab--updates,
+.workspace-tab--pinned {
   flex: 0 0 auto;
   margin-right: 7px;
   color: #fff;
@@ -76,9 +77,16 @@
   box-shadow: 0 2px 7px rgba(17, 74, 117, .18);
 }
 
-.workspace-tab--updates:hover {
+.workspace-tab--updates:hover,
+.workspace-tab--pinned:hover {
   color: #fff;
   background: linear-gradient(115deg, #125482, #1b739c);
+}
+
+// Empuja este botón (y todo lo que va después, "Cerrar todas") al extremo
+// derecho de la barra, sin importar cuántas pestañas haya abiertas.
+.workspace-tab--pinned {
+  margin-left: auto;
 }
 
 .workspace-tab.active {
@@ -119,7 +127,7 @@
 .workspace-tabs-close-all {
   flex: 0 0 auto;
   align-self: center;
-  margin: 0 2px 3px auto;
+  margin: 0 2px 3px 0;
   padding: 4px 8px;
   color: #687784;
   font-size: 0.72rem;
