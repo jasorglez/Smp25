@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, effect, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { DomainsModule } from 'app/domains/domainsmodule';
@@ -50,8 +50,29 @@ export class SuscripcionComponent implements OnInit {
   cargandoHistorial = false;
   private historialCargado = false;
 
-  async ngOnInit(): Promise<void> {
-    this.idCompany = this.signalsService.getRootSelectedBySidebar()() || 0;
+  constructor() {
+    // getRootSelectedBySidebar() puede seguir en null/0 en el instante en que
+    // este componente se construye (sobre todo al entrar directo a /suscripcion
+    // recien logueado) y resolverse unos milisegundos despues. Un snapshot unico
+    // en ngOnInit se queda pegado en "sin empresa" para siempre; con effect()
+    // reaccionamos en cuanto el signal trae el valor real.
+    effect(() => {
+      const companyId = this.signalsService.getRootSelectedBySidebar()() || 0;
+      if (companyId !== this.idCompany) {
+        this.idCompany = companyId;
+        void this.onCompanySeleccionada();
+      }
+    });
+  }
+
+  private async onCompanySeleccionada(): Promise<void> {
+    await this.cargarDatos();
+    if (this.idCompany) {
+      await this.montarFormularioTarjetaSiAplica();
+    }
+  }
+
+  ngOnInit(): void {
     this.nombreEmpresa = this.signalsService.getCompanyName()() || '';
     this.emailUsuario = this.signalsService.getemailChoose() || '';
 
@@ -59,11 +80,6 @@ export class SuscripcionComponent implements OnInit {
       nombre: this.nombreEmpresa,
       email: this.emailUsuario,
     });
-
-    await this.cargarDatos();
-    if (this.idCompany) {
-      await this.montarFormularioTarjetaSiAplica();
-    }
   }
 
   private async montarFormularioTarjetaSiAplica(): Promise<void> {

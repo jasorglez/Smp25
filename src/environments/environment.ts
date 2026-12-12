@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.786 (12 Dic 26) Cambiar plan de suscripcion activa',
+  version: '5.00.787 (12 Dic 26) Fix race condition empresa en Suscripcion',
 };
