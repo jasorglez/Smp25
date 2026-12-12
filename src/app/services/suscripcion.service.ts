@@ -6,6 +6,7 @@ import { environment } from '@env/environment';
 export interface EstadoSuscripcion {
   idSuscripcion: number;
   estado: string; // active | past_due | paused | canceled | trialing
+  idPlan: number;
   planNombre: string;
   monto: number;
   fechaProximoCobro: string | null;
@@ -145,6 +146,10 @@ export class SuscripcionService {
 
   obtenerEstado(idCompany: number): Observable<EstadoSuscripcion> {
     return this.http.get<EstadoSuscripcion>(`${this.baseUrl()}/estado/${idCompany}`);
+  }
+
+  cambiarPlan(idCompany: number, idPlan: number): Observable<EstadoSuscripcion> {
+    return this.http.post<EstadoSuscripcion>(`${this.baseUrl()}/cambiar-plan`, { idCompany, idPlan });
   }
 
   cancelar(idCompany: number): Observable<{ status: string }> {

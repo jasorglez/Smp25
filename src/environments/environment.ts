@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.785 (12 Dic 26) Conekta en modo produccion',
+  version: '5.00.786 (12 Dic 26) Cambiar plan de suscripcion activa',
 };

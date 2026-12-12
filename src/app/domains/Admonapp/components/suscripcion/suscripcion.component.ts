@@ -131,6 +131,9 @@ export class SuscripcionComponent implements OnInit {
     try {
       this.estado = await firstValueFrom(this.suscripcionService.obtenerEstado(this.idCompany));
       this.tieneSuscripcionActiva = !!this.estado && this.estado.estado !== 'canceled';
+      if (this.tieneSuscripcionActiva && this.estado) {
+        this.planSeleccionado = this.planes.find((p) => p.id === this.estado!.idPlan) ?? this.planSeleccionado;
+      }
     } catch {
       this.estado = null;
       this.tieneSuscripcionActiva = false;
@@ -143,6 +146,8 @@ export class SuscripcionComponent implements OnInit {
     switch (tipoEvento) {
       case 'subscription.created':
         return 'Suscripción creada';
+      case 'subscription.plan_changed':
+        return 'Plan cambiado';
       case 'subscription.paid':
         return 'Pago exitoso';
       case 'subscription.payment_failed':
@@ -165,6 +170,8 @@ export class SuscripcionComponent implements OnInit {
         return 'bg-danger';
       case 'subscription.paused':
         return 'bg-secondary';
+      case 'subscription.plan_changed':
+        return 'bg-info';
       default:
         return 'bg-secondary';
     }
@@ -227,6 +234,28 @@ export class SuscripcionComponent implements OnInit {
       this.tieneSuscripcionActiva = true;
     } catch (err: any) {
       this.error = err?.error?.error || err?.message || 'No se pudo procesar la suscripción.';
+    } finally {
+      this.guardando = false;
+    }
+  }
+
+  get puedeCambiarPlan(): boolean {
+    return !!this.planSeleccionado && !!this.estado && this.planSeleccionado.id !== this.estado.idPlan;
+  }
+
+  async cambiarPlan(): Promise<void> {
+    if (!this.planSeleccionado || !this.puedeCambiarPlan) return;
+
+    this.guardando = true;
+    this.error = null;
+
+    try {
+      this.estado = await firstValueFrom(
+        this.suscripcionService.cambiarPlan(this.idCompany, this.planSeleccionado.id)
+      );
+      this.historialCargado = false;
+    } catch (err: any) {
+      this.error = err?.error?.error || err?.message || 'No se pudo cambiar el plan.';
     } finally {
       this.guardando = false;
     }

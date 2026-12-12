@@ -63,8 +63,9 @@
       </span>
     </div>
 
-    <!-- Selector de plan disponible cuando no hay suscripción activa -->
-    <div *ngIf="idCompany && !tieneSuscripcionActiva && planSeleccionado" class="mb-3" style="max-width: 480px;">
+    <!-- Selector de plan: antes del alta elige el plan inicial; con suscripción
+         activa permite cambiar de plan (upgrade/downgrade) sin cancelar. -->
+    <div *ngIf="idCompany && planSeleccionado" class="mb-3" style="max-width: 480px;">
       <label class="form-label">Plan</label>
       <select
         class="form-select"
@@ -75,6 +76,15 @@
           {{ plan.nombre }} — {{ plan.monto | currency: plan.moneda }} / mes
         </option>
       </select>
+      <button
+        *ngIf="tieneSuscripcionActiva"
+        type="button"
+        class="btn btn-sm btn-primary mt-2"
+        [disabled]="guardando || !puedeCambiarPlan"
+        (click)="cambiarPlan()"
+      >
+        <i class="bi bi-arrow-left-right"></i> Cambiar plan
+      </button>
     </div>
 
     <form *ngIf="idCompany" [formGroup]="tarjetaForm" class="row g-3" style="max-width: 480px;">
