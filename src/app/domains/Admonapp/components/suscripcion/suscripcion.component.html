@@ -37,24 +37,9 @@
       </div>
 
       <div class="col-12">
-        <label class="form-label">Nombre en la tarjeta</label>
-        <input type="text" class="form-control" formControlName="cardName" />
-      </div>
-      <div class="col-12">
-        <label class="form-label">Número de tarjeta</label>
-        <input type="text" class="form-control" formControlName="cardNumber" maxlength="16" placeholder="4111111111111111" />
-      </div>
-      <div class="col-4">
-        <label class="form-label">Mes (MM)</label>
-        <input type="text" class="form-control" formControlName="expMonth" maxlength="2" placeholder="12" />
-      </div>
-      <div class="col-4">
-        <label class="form-label">Año (AA)</label>
-        <input type="text" class="form-control" formControlName="expYear" maxlength="2" placeholder="28" />
-      </div>
-      <div class="col-4">
-        <label class="form-label">CVC</label>
-        <input type="text" class="form-control" formControlName="cvc" maxlength="4" placeholder="123" />
+        <label class="form-label">Datos de la tarjeta</label>
+        <div *ngIf="!formularioTarjetaListo" class="text-muted small mb-2">Cargando formulario seguro de tarjeta...</div>
+        <div id="conektaIframeContainer" style="min-height: 280px;"></div>
       </div>
 
       <div class="col-12 d-flex gap-2 mt-2">

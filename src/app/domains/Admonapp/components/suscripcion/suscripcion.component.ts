@@ -39,12 +39,10 @@ export class SuscripcionComponent implements OnInit {
     nombre: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     telefono: [''],
-    cardName: ['', Validators.required],
-    cardNumber: ['', [Validators.required, Validators.pattern(/^\d{15,16}$/)]],
-    expMonth: ['', [Validators.required, Validators.pattern(/^(0[1-9]|1[0-2])$/)]],
-    expYear: ['', [Validators.required, Validators.pattern(/^\d{2}$/)]],
-    cvc: ['', [Validators.required, Validators.pattern(/^\d{3,4}$/)]],
   });
+
+  formularioTarjetaListo = false;
+  private formularioTarjetaMontado = false;
 
   async ngOnInit(): Promise<void> {
     this.idCompany = this.signalsService.getCompanyFromPermissions()() || 0;
@@ -57,6 +55,21 @@ export class SuscripcionComponent implements OnInit {
     });
 
     await this.cargarDatos();
+    await this.montarFormularioTarjetaSiAplica();
+  }
+
+  private async montarFormularioTarjetaSiAplica(): Promise<void> {
+    if (this.formularioTarjetaMontado) return;
+    // Esperamos un tick para que Angular pinte el <div id="conektaIframeContainer">
+    // antes de que Conekta intente montar el iframe dentro de él.
+    await new Promise((r) => setTimeout(r, 0));
+    try {
+      await this.suscripcionService.montarFormularioTarjeta('#conektaIframeContainer');
+      this.formularioTarjetaMontado = true;
+      this.formularioTarjetaListo = true;
+    } catch (err: any) {
+      this.error = err?.message || 'No se pudo cargar el formulario de tarjeta.';
+    }
   }
 
   async cargarDatos(): Promise<void> {
@@ -122,13 +135,7 @@ export class SuscripcionComponent implements OnInit {
 
     try {
       const v = this.tarjetaForm.value;
-      const cardToken = await this.suscripcionService.tokenizarTarjeta({
-        number: v.cardNumber,
-        name: v.cardName,
-        exp_month: v.expMonth,
-        exp_year: v.expYear,
-        cvc: v.cvc,
-      });
+      const cardToken = await this.suscripcionService.tokenizarTarjeta();
 
       this.estado = await firstValueFrom(
         this.suscripcionService.crearSuscripcion({
@@ -150,25 +157,11 @@ export class SuscripcionComponent implements OnInit {
   }
 
   async actualizarTarjeta(): Promise<void> {
-    const camposTarjeta = ['cardName', 'cardNumber', 'expMonth', 'expYear', 'cvc'];
-    const invalido = camposTarjeta.some((c) => this.tarjetaForm.get(c)?.invalid);
-    if (invalido) {
-      this.tarjetaForm.markAllAsTouched();
-      return;
-    }
-
     this.guardando = true;
     this.error = null;
 
     try {
-      const v = this.tarjetaForm.value;
-      const cardToken = await this.suscripcionService.tokenizarTarjeta({
-        number: v.cardNumber,
-        name: v.cardName,
-        exp_month: v.expMonth,
-        exp_year: v.expYear,
-        cvc: v.cvc,
-      });
+      const cardToken = await this.suscripcionService.tokenizarTarjeta();
 
       await firstValueFrom(this.suscripcionService.actualizarTarjeta(this.idCompany, cardToken));
     } catch (err: any) {

@@ -37,16 +37,23 @@ export class SuscripcionService {
     return `${environment.urlSuscripciones}/Suscripciones`;
   }
 
-  // ── Conekta.js: tokenización de tarjeta en el navegador ──────────────────
-  // El número de tarjeta nunca toca nuestro backend; Conekta devuelve un token.
+  // ── Conekta Checkout Components: tokenización de tarjeta en el navegador ──
+  // El número de tarjeta nunca toca nuestro backend; vive dentro del iframe
+  // de Conekta y solo recibimos el token resultante. El SDK legacy
+  // (cdn.conekta.io/js/latest/conekta.js + Conekta.Token.create) está
+  // deprecado y devuelve 409 (conflicto de versión) — este es el reemplazo
+  // oficial vigente.
 
   private sdkCargado = false;
+  private submitTrigger: (() => void) | null = null;
+  private tokenResolve: ((token: string) => void) | null = null;
+  private tokenReject: ((err: Error) => void) | null = null;
 
   ensureConektaSdkLoaded(): Promise<void> {
-    if (this.sdkCargado && (window as any).Conekta) return Promise.resolve();
+    if (this.sdkCargado && (window as any).ConektaCheckoutComponents) return Promise.resolve();
 
     return new Promise((resolve, reject) => {
-      if ((window as any).Conekta) {
+      if ((window as any).ConektaCheckoutComponents) {
         this.sdkCargado = true;
         resolve();
         return;
@@ -59,11 +66,10 @@ export class SuscripcionService {
       }
 
       const script = document.createElement('script');
-      script.src = 'https://cdn.conekta.io/js/latest/conekta.js';
+      script.src = 'https://pay.conekta.com/v1.0/js/conekta-checkout.min.js';
       script.setAttribute('data-conekta-sdk', 'true');
       script.onload = () => {
         this.sdkCargado = true;
-        (window as any).Conekta.setPublicKey(environment.conekta.publicKey);
         resolve();
       };
       script.onerror = () => reject(new Error('No se pudo cargar el SDK de Conekta.'));
@@ -71,21 +77,52 @@ export class SuscripcionService {
     });
   }
 
-  async tokenizarTarjeta(datosTarjeta: {
-    number: string;
-    name: string;
-    exp_year: string;
-    exp_month: string;
-    cvc: string;
-  }): Promise<string> {
+  async montarFormularioTarjeta(targetIFrame: string): Promise<void> {
     await this.ensureConektaSdkLoaded();
 
     return new Promise((resolve, reject) => {
-      (window as any).Conekta.Token.create(
-        { card: datosTarjeta },
-        (token: any) => resolve(token.id as string),
-        (err: any) => reject(new Error(err?.message_to_purchaser || 'No se pudo validar la tarjeta.'))
-      );
+      const config = {
+        targetIFrame,
+        publicKey: environment.conekta.publicKey,
+        locale: 'es',
+        useExternalSubmit: true,
+      };
+
+      const callbacks = {
+        onUpdateSubmitTrigger: (submit: () => void) => {
+          this.submitTrigger = submit;
+        },
+        onGetInfoSuccess: () => resolve(),
+        onGetInfoError: (err: any) => reject(new Error(err?.message_to_purchaser || 'No se pudo cargar el formulario de tarjeta.')),
+        onCreateTokenSucceeded: (token: any) => {
+          this.tokenResolve?.(token.id as string);
+          this.tokenResolve = null;
+          this.tokenReject = null;
+        },
+        onCreateTokenError: (err: any) => {
+          this.tokenReject?.(new Error(err?.message_to_purchaser || 'No se pudo validar la tarjeta.'));
+          this.tokenResolve = null;
+          this.tokenReject = null;
+        },
+      };
+
+      (window as any).ConektaCheckoutComponents.Card({
+        config,
+        callbacks,
+        allowTokenization: true,
+      });
+    });
+  }
+
+  tokenizarTarjeta(): Promise<string> {
+    if (!this.submitTrigger) {
+      return Promise.reject(new Error('El formulario de tarjeta todavía no está listo.'));
+    }
+
+    return new Promise((resolve, reject) => {
+      this.tokenResolve = resolve;
+      this.tokenReject = reject;
+      this.submitTrigger!();
     });
   }
 
