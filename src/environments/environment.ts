@@ -80,9 +80,11 @@ export const environment = {
   },
 
   conekta: {
-    // Sandbox (pruebas) — cambiar cuando se pase a produccion
-    publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
+    // Produccion (ACTIVO)
+    publicKey: 'key_VIXfRGU6urglHtv0DDUohl3',
+    // Sandbox (pruebas) — descomenta esta y comenta la de Produccion para pruebas
+    // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.784 (12 Dic 26) Plan real 10 MXN creado en Conekta',
+  version: '5.00.785 (12 Dic 26) Conekta en modo produccion',
 };
