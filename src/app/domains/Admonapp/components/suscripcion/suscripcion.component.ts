@@ -45,7 +45,7 @@ export class SuscripcionComponent implements OnInit {
   private formularioTarjetaMontado = false;
 
   async ngOnInit(): Promise<void> {
-    this.idCompany = this.signalsService.getCompanyFromPermissions()() || 0;
+    this.idCompany = this.signalsService.getRootSelectedBySidebar()() || 0;
     this.nombreEmpresa = this.signalsService.getCompanyName()() || '';
     this.emailUsuario = this.signalsService.getemailChoose() || '';
 
@@ -55,7 +55,9 @@ export class SuscripcionComponent implements OnInit {
     });
 
     await this.cargarDatos();
-    await this.montarFormularioTarjetaSiAplica();
+    if (this.idCompany) {
+      await this.montarFormularioTarjetaSiAplica();
+    }
   }
 
   private async montarFormularioTarjetaSiAplica(): Promise<void> {
@@ -81,6 +83,14 @@ export class SuscripcionComponent implements OnInit {
       this.planSeleccionado = this.planes[0] ?? null;
     } catch {
       this.planes = [];
+    }
+
+    if (!this.idCompany) {
+      this.estado = null;
+      this.tieneSuscripcionActiva = false;
+      this.error = 'Selecciona una empresa en el menú lateral para ver su suscripción.';
+      this.cargando = false;
+      return;
     }
 
     try {

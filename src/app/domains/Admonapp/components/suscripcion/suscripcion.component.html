@@ -17,12 +17,12 @@
     <div *ngIf="error" class="alert alert-danger">{{ error }}</div>
 
     <!-- Plan disponible cuando no hay suscripción activa -->
-    <div *ngIf="!tieneSuscripcionActiva && planSeleccionado" class="mb-3">
+    <div *ngIf="idCompany && !tieneSuscripcionActiva && planSeleccionado" class="mb-3">
       <strong>Plan:</strong> {{ planSeleccionado.nombre }} —
       {{ planSeleccionado.monto | currency: planSeleccionado.moneda }} / mes
     </div>
 
-    <form [formGroup]="tarjetaForm" class="row g-3" style="max-width: 480px;">
+    <form *ngIf="idCompany" [formGroup]="tarjetaForm" class="row g-3" style="max-width: 480px;">
       <div class="col-12" *ngIf="!tieneSuscripcionActiva">
         <label class="form-label">Nombre</label>
         <input type="text" class="form-control" formControlName="nombre" />
