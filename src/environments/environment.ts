@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.782 (12 Dic 26) Accesos directos a Suscripcion',
+  version: '5.00.783 (12 Dic 26) SQL plan prueba real 10 MXN',
 };
