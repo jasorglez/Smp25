@@ -84,5 +84,5 @@ export const environment = {
     publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.778 (12 Dic 26) Menu dinamico Administracion + Suscripcion',
+  version: '5.00.779 (12 Dic 26) Fix suscripcion sin empresa seleccionada',
 };
