@@ -132,7 +132,7 @@ import { CobranzaOfflineService } from 'app/services/cobranza-offline.service';
           <div class="col-12" *ngIf="loanPreviewRows.length">
             <div class="small mb-2">Capital: <strong>{{ money(loanCapital) }}</strong> · Interés total: <strong>{{ money(loanInterestTotal) }}</strong> ({{ loanInterestPercentage | number:'1.0-2' }}%) · Total a pagar: <strong>{{ money(loanCapital + loanInterestTotal) }}</strong></div>
             <div *ngIf="!loanEditId" class="small text-muted mb-2">Puedes ajustar cada fecha entre el inicio del préstamo y el término {{ loanScheduleTermDate | date:'dd/MM/yyyy' }}. Las fechas deben conservar su orden.</div>
-            <div class="table-responsive" style="max-height:220px"><table class="table table-sm table-bordered bg-white mb-0"><thead class="table-light"><tr><th>Pago</th><th>Fecha</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead><tbody><tr *ngFor="let row of loanPreviewRows"><td>{{ row.numero }}</td><td><input *ngIf="!loanEditId; else readOnlyPreviewDate" class="form-control form-control-sm" type="date" [ngModel]="row.fecha" (ngModelChange)="changeLoanPreviewDate(row.numero, $event)" [min]="loanForm.fechaInicio" [max]="loanScheduleTermDate" [disabled]="saving" [attr.aria-label]="'Fecha del pago ' + row.numero"><ng-template #readOnlyPreviewDate>{{ row.fecha | date:'dd/MM/yyyy' }}</ng-template></td><td>{{ row.capital | currency:'MXN' }}</td><td>{{ row.interes | currency:'MXN' }}</td><td>{{ row.total | currency:'MXN' }}</td></tr></tbody></table></div>
+            <div class="table-responsive" style="max-height:220px"><table class="table table-sm table-bordered bg-white mb-0"><thead class="table-light"><tr><th>Pago</th><th>Fecha</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead><tbody><tr *ngFor="let row of loanPreviewRows; trackBy: trackLoanPreviewRow"><td>{{ row.numero }}</td><td><input *ngIf="!loanEditId; else readOnlyPreviewDate" class="form-control form-control-sm" type="date" [ngModel]="row.fecha" (ngModelChange)="changeLoanPreviewDate(row.numero, $event)" [min]="loanForm.fechaInicio" [max]="loanScheduleTermDate" [disabled]="saving" [attr.aria-label]="'Fecha del pago ' + row.numero"><ng-template #readOnlyPreviewDate>{{ row.fecha | date:'dd/MM/yyyy' }}</ng-template></td><td>{{ row.capital | currency:'MXN' }}</td><td>{{ row.interes | currency:'MXN' }}</td><td>{{ row.total | currency:'MXN' }}</td></tr></tbody></table></div>
           </div>
           <div class="col-12 d-flex justify-content-end gap-2 mt-2"><button class="btn btn-sm btn-outline-secondary" (click)="closeLoanModal()" [disabled]="saving">Cancelar</button><button class="btn btn-sm btn-success" (click)="loanEditId ? updateLoanFromModal() : createLoan()" [disabled]="saving"><i class="bi bi-floppy"></i> {{ loanEditId ? 'Guardar cambios' : 'Crear préstamo y calendario' }}</button></div>
         </div>
@@ -221,6 +221,8 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   paymentEditId: number | null = null;
   private loanConsecutivePrefix = '';
   showLoanForm = false;
+  private loanPreviewCacheKey = '';
+  private loanPreviewCacheRows: Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> = [];
   activeInstallmentId: number | null = null;
   editingScheduleLoanId: number | null = null;
   loanForm: any = { numeroNotaVenta: '', montoTotal: null, porcentajeInteres: 20, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: this.nextMonth(), fechaPrimerPagoBase: this.nextMonth(), fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
@@ -336,13 +338,17 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.loanForm.fechasProgramadas = dates;
     if (index === 0) this.loanForm.fechaPrimerPago = date;
   }
+  trackLoanPreviewRow(_index: number, row: { numero: number }): number { return row.numero; }
   get loanPreviewRows(): Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> {
+    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.frecuenciaPago, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
+    if (key === this.loanPreviewCacheKey) return this.loanPreviewCacheRows;
+    this.loanPreviewCacheKey = key;
     const capital = this.loanCapital, count = Number(this.loanForm.numeroCuotas), totalInterest = this.loanInterestTotal;
-    if (!(capital > 0) || !Number.isInteger(count) || count < 1 || !this.loanForm.fechaPrimerPago || totalInterest < 0) return [];
+    if (!(capital > 0) || !Number.isInteger(count) || count < 1 || !this.loanForm.fechaPrimerPago || totalInterest < 0) return this.loanPreviewCacheRows = [];
     const regularCapital = Math.round(capital / count * 100) / 100;
     const regularInterest = Math.round(totalInterest / count * 100) / 100;
     let capitalScheduled = 0, interestScheduled = 0;
-    return Array.from({ length: count }, (_, index) => {
+    return this.loanPreviewCacheRows = Array.from({ length: count }, (_, index) => {
       const amountCapital = index === count - 1 ? Math.round((capital - capitalScheduled) * 100) / 100 : regularCapital;
       const amountInterest = index === count - 1 ? Math.round((totalInterest - interestScheduled) * 100) / 100 : regularInterest;
       capitalScheduled += amountCapital; interestScheduled += amountInterest;

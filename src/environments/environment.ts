@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.787 (12 Dic 26) Fix race condition empresa en Suscripcion',
+  version: '5.00.788 (15 Dic 26) Corrige modal Nuevo prestamo en Cobranza',
 };
