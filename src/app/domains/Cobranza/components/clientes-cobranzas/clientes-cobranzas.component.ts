@@ -1710,7 +1710,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
   private openCustomerModal(content: TemplateRef<any>): void {
     const modal = this.modalService.open(content, {
-      size: 'lg',
+      size: 'xl',
       centered: true,
       backdrop: 'static',
       windowClass: 'cobranza-customer-modal',

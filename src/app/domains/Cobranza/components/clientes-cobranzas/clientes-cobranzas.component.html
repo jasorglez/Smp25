@@ -95,25 +95,23 @@
         <div>
           <div class="customer-modal-eyebrow">Cobranza · Clientes</div>
           <h2 id="new-customer-modal-title" class="modal-title fs-4 fw-semibold mb-0">{{ editingCustomerId ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
-          <p class="mb-0 customer-modal-subtitle">{{ editingCustomerId ? 'Actualiza los datos y el cobrador responsable.' : 'Completa los datos para agregarlo a tu cartera.' }}</p>
+          <p class="mb-0 customer-modal-subtitle"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Los campos marcados con <span class="fw-bold">*</span> son obligatorios.</p>
         </div>
       </div>
       <button type="button" class="btn-close btn-close-white align-self-start" aria-label="Cerrar" [disabled]="savingNewCustomer" (click)="modal.dismiss()"></button>
     </div>
     <div class="modal-body customer-modal-body" *ngIf="newCustomer">
-      <div class="customer-modal-note"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>Los campos marcados con <span class="text-danger fw-bold">*</span> son obligatorios.</div>
-
       <section class="customer-modal-section" aria-labelledby="customer-main-data-title">
         <div class="customer-modal-section-title" id="customer-main-data-title">
           <i class="bi bi-person-vcard" aria-hidden="true"></i><span>Datos principales</span>
         </div>
-        <div class="row g-3">
-          <div class="col-md-6">
+        <div class="row g-2">
+          <div class="col-md-6 col-lg-4">
             <label for="new-customer-name" class="form-label">Nombre del cliente <span class="text-danger">*</span></label>
             <input id="new-customer-name" name="nameContact" class="form-control" [(ngModel)]="newCustomer.nameContact" required maxlength="150" autocomplete="name" [class.is-invalid]="newCustomerForm.submitted && !newCustomer.nameContact?.trim()" placeholder="Nombre completo o razón social" autofocus>
             <div class="invalid-feedback">Captura el nombre del cliente.</div>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 col-lg-4">
             <label for="new-customer-branch" class="form-label">Sucursal <span class="text-danger">*</span></label>
             <select id="new-customer-branch" name="idBranch" class="form-select" [(ngModel)]="newCustomer.idBranch" required [class.is-invalid]="newCustomerForm.submitted && !newCustomer.idBranch">
               <option [ngValue]="null">Seleccionar sucursal</option>
@@ -121,7 +119,7 @@
             </select>
             <div class="invalid-feedback">Selecciona una sucursal.</div>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 col-lg-4">
             <label for="new-customer-collector" class="form-label">Cobrador / vendedor <span class="text-danger">*</span></label>
             <select id="new-customer-collector" name="idUsuarioCobrador" class="form-select" [(ngModel)]="newCustomer.idUsuarioCobrador" required [disabled]="collectorsLoading" [class.is-invalid]="newCustomerForm.submitted && !newCustomer.idUsuarioCobrador">
               <option [ngValue]="null">{{ collectorsLoading ? 'Cargando cobradores…' : 'Seleccionar cobrador' }}</option>
@@ -130,16 +128,16 @@
             <div class="invalid-feedback">Selecciona el responsable de este cliente.</div>
             <div class="form-text" *ngIf="!collectorsLoading && !collectors.length">No hay cobradores disponibles para la empresa.</div>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 col-lg-4">
             <label for="new-customer-phone" class="form-label">Teléfono</label>
             <input id="new-customer-phone" name="phone" class="form-control" type="tel" [(ngModel)]="newCustomer.phone" maxlength="150" placeholder="Teléfono con lada o extensión">
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 col-lg-4">
             <label for="new-customer-email" class="form-label">Correo electrónico</label>
             <input id="new-customer-email" name="email" #emailModel="ngModel" class="form-control" type="email" [(ngModel)]="newCustomer.email" maxlength="150" placeholder="nombre@correo.com" [class.is-invalid]="newCustomerForm.submitted && emailModel.invalid">
             <div class="invalid-feedback">Captura un correo válido.</div>
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 col-lg-4">
             <label for="new-customer-rfc" class="form-label">RFC</label>
             <input id="new-customer-rfc" name="rfc" class="form-control text-uppercase" [(ngModel)]="newCustomer.rfc" maxlength="13" placeholder="RFC del cliente">
           </div>
@@ -150,7 +148,7 @@
         <div class="customer-modal-section-title" id="customer-address-title">
           <i class="bi bi-geo-alt" aria-hidden="true"></i><span>Ubicación y domicilio</span>
         </div>
-        <div class="row g-3">
+        <div class="row g-2">
           <div class="col-md-4">
             <label for="new-customer-cp" class="form-label">Código postal</label>
             <input id="new-customer-cp" name="cp" #cpModel="ngModel" class="form-control" [(ngModel)]="newCustomer.cp" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" placeholder="00000" [class.is-invalid]="newCustomerForm.submitted && cpModel.invalid">
