@@ -202,6 +202,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
   balanceFilter: 'all' | 'pending' | 'overdue' = 'all';
   loanTotalsError = '';
   showTotalPrestamos = false;
+  customerNameSearch = '';
   showTotalPagos = false;
   showGananciasNetas = false;
   contracts: { [key: string]: string } = {};
@@ -1592,8 +1593,18 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
   onGridReady(params: GridReadyEvent) {
     this.gridApi = params.api;
+    if (this.customerNameSearch) this.gridApi.setGridOption('quickFilterText', this.customerNameSearch);
     this.applyMetricColumnVisibility();
     this.actualizarContextoCotizaciones();
+  }
+
+  searchCustomerByName(value: string): void {
+    this.customerNameSearch = value ?? '';
+    this.gridApi?.setGridOption('quickFilterText', this.customerNameSearch.trim());
+  }
+
+  clearCustomerNameSearch(): void {
+    this.searchCustomerByName('');
   }
 
   toggleMetricColumn(columnId: string, event: Event): void {

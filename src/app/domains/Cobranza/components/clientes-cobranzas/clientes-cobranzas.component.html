@@ -30,6 +30,14 @@
     <!-- Columna de la tabla -->
     <div class="col">
       <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
+        <div *ngIf="type === 'CUSTOMERS'" class="customer-name-search">
+          <label class="form-label small fw-semibold mb-1" for="cobranza-customer-name-search">Buscar cliente por nombre</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input id="cobranza-customer-name-search" type="search" class="form-control" placeholder="Escribe el nombre del cliente" [value]="customerNameSearch" (input)="searchCustomerByName($any($event.target).value)" autocomplete="off">
+            <button *ngIf="customerNameSearch" type="button" class="btn btn-outline-secondary" (click)="clearCustomerNameSearch()" aria-label="Limpiar búsqueda de clientes"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+          </div>
+        </div>
         <div *ngIf="type === 'CUSTOMERS'">
           <label class="form-label small fw-semibold mb-1" for="cobranza-balance-filter">Filtrar clientes</label>
           <select id="cobranza-balance-filter" class="form-select form-select-sm border-primary text-primary" [value]="balanceFilter" [disabled]="!loanTotalsLoaded" (change)="setBalanceFilter($any($event.target).value)">
