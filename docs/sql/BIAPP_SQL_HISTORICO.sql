@@ -10713,3 +10713,20 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND version = N'5.00.792' AND isActive = 1;
 GO
 -- END COBRANZA_CUSTOMER_STATE_CP_UPDATE_20261215
+
+-- 2026-12-15 | Cobranza / Clientes | Despliegue de versión 5.00.792
+-- Origen: Smp25/docs/sql/20261215_estado_cp_modal_release_status.sql
+-- Evidencia: GitHub Actions run 49662266379, commit 42622d71f.
+-- BEGIN COBRANZA_CUSTOMER_STATE_CP_RELEASE_20261215
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION', updatedAtUtc = SYSUTCDATETIME()
+WHERE id = 372 AND version = N'5.00.792'
+  AND module = N'Cobranza / Clientes'
+  AND releaseStatus = 'LOCAL';
+
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 372;
+GO
+-- END COBRANZA_CUSTOMER_STATE_CP_RELEASE_20261215
