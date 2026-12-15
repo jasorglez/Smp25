@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.788 (15 Dic 26) Corrige modal Nuevo prestamo en Cobranza',
+  version: '5.00.789 (15 Dic 26) Tickets de Cobranza e interes editable',
 };

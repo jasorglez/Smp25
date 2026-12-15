@@ -10518,3 +10518,62 @@ SELECT COL_LENGTH(N'cobranzas.cobranza_visitas_nopago', N'motivo_no_pago') AS mo
        COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'id_visita_nopago') AS idVisitaNoPago;
 GO
 -- END COBRANZA_NO_PAYMENT_PRINT_20261210
+
+-- 2026-12-15 | Cobranza / Comprobantes y préstamos | Smp25 + ChatbotTelegram
+-- Origen: Smp25/src/app/services/pos-ticket.service.ts,
+--         Smp25/src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas-pagos.component.ts,
+--         ChatbotTelegram/chatBotTelegram/Services/Telegram/ConversationManagerService.Cobranza.cs
+-- BEGIN COBRANZA_TICKETS_INTEREST_20261215
+USE [administration];
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Comprobantes y préstamos'
+      AND version = N'5.00.789' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.789', N'Cobranza / Comprobantes y préstamos', 'IMPROVEMENT',
+        N'Comprobantes de abono más claros e interés editable',
+        N'El ticket de Telegram/SUNMI y el PDF web muestran capital e interés del préstamo, nombre completo del cobrador, importes con signo de pesos, PAGO y texto en mayúsculas. El abono se destaca y el logo es más grande. Nuevo préstamo permite editar el interés total y calcula el porcentaje.',
+        N'Facilita la lectura del comprobante y permite ajustar el interés al crear un préstamo.',
+        N'Comprobantes de Cobranza más claros e interés del préstamo editable.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Comprobantes de abono más claros e interés editable',
+    description = N'El ticket de Telegram/SUNMI y el PDF web muestran capital e interés del préstamo, nombre completo del cobrador, importes con signo de pesos, PAGO y texto en mayúsculas. El abono se destaca y el logo es más grande. Nuevo préstamo permite editar el interés total y calcula el porcentaje.',
+    userBenefit = N'Facilita la lectura del comprobante y permite ajustar el interés al crear un préstamo.',
+    promoText = N'Comprobantes de Cobranza más claros e interés del préstamo editable.',
+    validationStatus = 'PENDING', releaseStatus = 'LOCAL', publicationStatus = 'DRAFT',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Comprobantes y préstamos'
+  AND version = N'5.00.789' AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Comprobantes y préstamos'
+  AND version = N'5.00.789' AND isActive = 1;
+GO
+-- END COBRANZA_TICKETS_INTEREST_20261215

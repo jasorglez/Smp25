@@ -15,6 +15,27 @@ const ticketFonts = (pdfFonts as any).pdfMake?.vfs
 (pdfMake as any).vfs = ticketFonts;
 
 const TICKET_WIDTH = 226.77; // 80 mm en puntos
+const COBRANZA_TICKET_WIDTH = 164.41; // 58 mm, como el comprobante de Telegram/SUNMI
+
+function cobranzaCode39(value: number): string {
+  const patterns: Record<string, string> = {
+    '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
+    '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
+    '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', '*': 'nwnnwnwnn',
+  };
+  let x = 0;
+  const bars: string[] = [];
+  for (const character of `*${String(value).padStart(8, '0').replace(/\D/g, '')}*`) {
+    const pattern = patterns[character];
+    for (let index = 0; index < pattern.length; index++) {
+      const width = pattern[index] === 'w' ? 5 : 2;
+      if (index % 2 === 0) bars.push(`<rect x="${x}" y="0" width="${width}" height="70" fill="#000"/>`);
+      x += width;
+    }
+    x += 2;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x}" height="70" viewBox="0 0 ${x} 70">${bars.join('')}</svg>`;
+}
 
 @Injectable({ providedIn: 'root' })
 export class PosTicketService {
@@ -23,7 +44,7 @@ export class PosTicketService {
   private trackingService = inject(TrackingService);
   private pdfPreview = inject(PdfPreviewService);
 
-  async printCobranza(payment: { id: number; fecha: string; monto: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; cuota: number; origen: string; empresaId: number }): Promise<void> {
+  async printCobranza(payment: { id: number; fecha: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }): Promise<void> {
     let logo: string | null = null;
     // El ticket se muestra inmediatamente usando la imagen ya cargada en la sesión.
     // Consultar de nuevo el negocio o descargar sus imágenes antes de crear el PDF
@@ -42,22 +63,36 @@ export class PosTicketService {
         console.warn('No se pudo cargar el logo almacenado para el ticket de Cobranza:', error);
       }
     }
-    const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(payment.monto);
-    const line = { canvas: [{ type: 'line', x1: 0, y1: 0, x2: TICKET_WIDTH - 14, y2: 0, lineWidth: 0.4 }], margin: [0, 2, 0, 2] };
+    const money = (amount: number) => '$' + new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+    const upper = (value: string) => String(value || '').trim().toLocaleUpperCase('es-MX');
+    const line = () => ({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: COBRANZA_TICKET_WIDTH - 14, y2: 0, lineWidth: 0.7 }], margin: [0, 2, 0, 2] });
+    const receiptNumber = `COB-${String(payment.id).padStart(8, '0')}`;
+    const paymentDate = String(payment.fecha || '').slice(0, 10).split('-').reverse().join('/');
+    const receiptTime = new Date().toLocaleTimeString('es-MX', { hour12: false });
     const doc: any = {
-      pageSize: { width: TICKET_WIDTH, height: 'auto' }, pageMargins: [7, 5, 7, 6],
+      pageSize: { width: COBRANZA_TICKET_WIDTH, height: 'auto' }, pageMargins: [7, 7, 7, 6],
+      defaultStyle: { fontSize: 8 },
       content: [
-        ...(logo ? [{ image: logo, fit: [58, 28], alignment: 'center', margin: [0, 0, 0, 2] }] : []),
-        { text: 'COMPROBANTE DE COBRANZA', bold: true, fontSize: 8, alignment: 'center', margin: [0, 0, 0, 1] }, line,
-        { text: 'Ticket: COB-' + String(payment.id).padStart(8, '0'), fontSize: 7 },
-        { text: 'Fecha: ' + new Date(payment.fecha).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }), fontSize: 7 },
-        { text: 'Cliente: ' + payment.cliente, fontSize: 7, margin: [0, 1, 0, 0] },
-        { text: 'Préstamo: ' + payment.prestamo + '  |  Cuota: ' + payment.cuota, fontSize: 7 },
-        { text: 'Recibido en: ' + (payment.origen === 'NEGOCIO' ? 'Caja del negocio' : 'Domicilio del cliente'), fontSize: 7 }, line,
-        { text: 'Forma de pago: ' + payment.tipoPago, fontSize: 7, alignment: 'right' },
-        { text: 'ABONO: ' + money, bold: true, fontSize: 10, alignment: 'right', margin: [0, 2, 0, 2] },
-        { text: 'SALDO PENDIENTE: ' + new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(payment.saldoPendiente), bold: true, fontSize: 9, alignment: 'right' },
-        line, { text: 'Gracias por su pago', alignment: 'center', italics: true, fontSize: 7 },
+        ...(logo ? [{ image: logo, fit: [76, 44], alignment: 'center', margin: [0, 0, 0, 3] }] : []),
+        { text: upper(this.trackingService.getnameComp()), bold: true, fontSize: 10, alignment: 'center', margin: [0, 0, 0, 3] },
+        { text: 'COMPROBANTE DE ABONO A CRÉDITO', bold: true, fontSize: 9, alignment: 'center' },
+        { text: 'VER 3.1', fontSize: 7, alignment: 'center', margin: [0, 0, 0, 3] },
+        { text: `CLIENTE: ${upper(payment.cliente)}`, margin: [0, 0, 0, 3] },
+        { text: `PRÉSTAMO: #${payment.prestamo}`, margin: [0, 0, 0, 3] },
+        { text: `CAPITAL DEL PRÉSTAMO: ${money(payment.capitalPrestamo)}`, margin: [0, 0, 0, 3] },
+        { text: `INTERÉS TOTAL: ${money(payment.interesTotal)}`, margin: [0, 0, 0, 3] },
+        { text: `PAGO: ${payment.cuota}/${payment.numeroPagos}`, bold: true, alignment: 'center', margin: [0, 0, 0, 3] },
+        line(),
+        { text: `SALDO INICIAL: ${money(payment.saldoInicial)}`, margin: [0, 0, 0, 3] },
+        { text: `SALDO ANTERIOR: ${money(payment.saldoAnterior)}`, margin: [0, 0, 0, 3] },
+        { text: `ABONO: ${money(payment.monto)}`, bold: true, fontSize: 11, margin: [0, 0, 0, 3] },
+        { text: `SALDO ACTUAL: ${money(payment.saldoPendiente)}`, bold: true, fontSize: 10, margin: [0, 0, 0, 3] },
+        { text: `FORMA DE PAGO: ${upper(payment.tipoPago)}`, margin: [0, 0, 0, 3] },
+        { text: `FECHA Y HORA: ${paymentDate} ${receiptTime}`, margin: [0, 0, 0, 3] },
+        { text: `COBRADOR: ${upper(payment.cobrador)}`, margin: [0, 0, 0, 3] },
+        { svg: cobranzaCode39(payment.id), width: 145, height: 32, alignment: 'center', margin: [0, 1, 0, 0] },
+        { text: receiptNumber, alignment: 'center' },
+        { text: 'GRACIAS POR SU PAGO', alignment: 'center', italics: true, margin: [0, 2, 0, 0] },
       ],
     };
     this.trackingService.addLog(this.trackingService.getnameComp(), 'Generó comprobante de abono', 'Cobranza', this.trackingService.getEmail());

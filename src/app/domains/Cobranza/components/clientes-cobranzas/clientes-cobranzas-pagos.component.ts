@@ -121,11 +121,11 @@ import { CobranzaOfflineService } from 'app/services/cobranza-offline.service';
         </div>
         <div class="row g-2 align-items-end">
           <div class="col-md-4"><label class="form-label small">Consecutivo de nota de venta</label><input class="form-control form-control-sm" type="text" maxlength="50" [(ngModel)]="loanForm.numeroNotaVenta" placeholder="Ej. 000123" required></div>
-          <div class="col-md-4"><label class="form-label small">Monto del préstamo</label><input class="form-control form-control-sm" type="number" min="0.01" step="0.01" [(ngModel)]="loanForm.montoTotal" [disabled]="modalLoanHasPayments"></div>
+          <div class="col-md-4"><label class="form-label small">Monto del préstamo</label><input class="form-control form-control-sm" type="number" min="0.01" step="0.01" [ngModel]="loanForm.montoTotal" (ngModelChange)="onLoanCapitalChange($event)" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-4"><label class="form-label small">{{ loanForm.frecuenciaPago === 'DIARIO' ? 'Días de pago' : 'Número de pagos' }}</label><input class="form-control form-control-sm" type="number" min="1" step="1" [(ngModel)]="loanForm.numeroCuotas" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-4"><label class="form-label small">Periodo</label><select class="form-select form-select-sm" [(ngModel)]="loanForm.frecuenciaPago" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><option value="DIARIO">Diario</option><option value="SEMANAL">Semanal</option><option value="QUINCENAL">Quincenal</option><option value="MENSUAL">Mensual</option></select></div>
-          <div class="col-md-4"><label class="form-label small">Interés (%)</label><select class="form-select form-select-sm" [(ngModel)]="loanForm.porcentajeInteres" [disabled]="modalLoanHasPayments"><option *ngFor="let rate of loanInterestRateOptionsForForm" [ngValue]="rate">{{ rate }}%</option></select></div>
-          <div class="col-md-4"><label class="form-label small">Interés total calculado</label><input class="form-control form-control-sm" type="text" [value]="money(loanInterestTotal)" readonly></div>
+          <div class="col-md-4"><label class="form-label small">Interés (%)</label><select class="form-select form-select-sm" [ngModel]="loanForm.porcentajeInteres" (ngModelChange)="onLoanInterestPercentageChange($event)" [disabled]="modalLoanHasPayments"><option *ngFor="let rate of loanInterestRateOptionsForForm" [ngValue]="rate">{{ rate }}%</option></select></div>
+          <div class="col-md-4"><label class="form-label small">Interés total calculado</label><input class="form-control form-control-sm" type="number" min="0" step="0.01" [ngModel]="loanForm.montoInteresTotal" (ngModelChange)="onLoanInterestTotalChange($event)" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><input class="form-control form-control-sm" type="date" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-6"><label class="form-label small">Primer pago</label><input class="form-control form-control-sm" type="date" [(ngModel)]="loanForm.fechaPrimerPago" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
           <div class="col-12"><label class="form-label small">Comentario</label><input class="form-control form-control-sm" maxlength="500" [(ngModel)]="loanForm.comentario"></div>
@@ -225,7 +225,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   private loanPreviewCacheRows: Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> = [];
   activeInstallmentId: number | null = null;
   editingScheduleLoanId: number | null = null;
-  loanForm: any = { numeroNotaVenta: '', montoTotal: null, porcentajeInteres: 20, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: this.nextMonth(), fechaPrimerPagoBase: this.nextMonth(), fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
+  loanForm: any = { numeroNotaVenta: '', montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: this.nextMonth(), fechaPrimerPagoBase: this.nextMonth(), fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
   readonly loanInterestRateOptions = [10, 20, 30, 40, 50];
   get loanInterestRateOptionsForForm(): number[] { return [...new Set([...this.loanInterestRateOptions, Number(this.loanForm?.porcentajeInteres)])].filter(Number.isFinite).sort((a, b) => a - b); }
   abonoForm: any = { fechaPago: this.today(), monto: null, comentario: '' };
@@ -266,7 +266,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.loanEditId = Number(loan.id);
     const capital = Number(loan.montoTotal || 0);
     const interest = Number(loan.montoInteresTotal ?? loan.totalInteres ?? 0);
-    this.loanForm = { numeroNotaVenta: loan.numeroNotaVenta || '', montoTotal: capital, porcentajeInteres: capital > 0 ? Math.round(interest / capital * 10000) / 100 : 0, frecuenciaPago: loan.frecuenciaPago || 'MENSUAL', fechaInicio: this.dateForInput(loan.fechaInicio), fechaPrimerPago: this.dateForInput(loan.fechaPrimerPago), fechaPrimerPagoBase: this.dateForInput(loan.fechaPrimerPago), fechasProgramadas: [], numeroCuotas: loan.numeroCuotas || loan.cuotas?.length || 1, comentario: loan.comentario || '' };
+    this.loanForm = { numeroNotaVenta: loan.numeroNotaVenta || '', montoTotal: capital, porcentajeInteres: capital > 0 ? Math.round(interest / capital * 1000000) / 10000 : 0, montoInteresTotal: interest, frecuenciaPago: loan.frecuenciaPago || 'MENSUAL', fechaInicio: this.dateForInput(loan.fechaInicio), fechaPrimerPago: this.dateForInput(loan.fechaPrimerPago), fechaPrimerPagoBase: this.dateForInput(loan.fechaPrimerPago), fechasProgramadas: [], numeroCuotas: loan.numeroCuotas || loan.cuotas?.length || 1, comentario: loan.comentario || '' };
     this.showLoanForm = true;
     this.loanModal = this.modalService.open(this.newLoanTemplate, { size: 'lg', centered: true, windowClass: 'cobranza-compact-modal', backdrop: 'static', keyboard: false, scrollable: true });
     this.loanModal.result.then(() => this.resetLoanModal(), () => this.resetLoanModal());
@@ -300,10 +300,23 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   closeLoanModal(): void { if (this.saving) return; this.loanModal?.close(); this.loanModal = null; this.showLoanForm = false; this.loanEditId = null; }
   money(value: any): string { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(value || 0)); }
   get loanCapital(): number { return Number(this.loanForm.montoTotal || 0); }
-  get loanInterestTotal(): number { return Math.round(this.loanCapital * Number(this.loanForm.porcentajeInteres || 0)) / 100; }
+  get loanInterestTotal(): number { return Number(this.loanForm.montoInteresTotal); }
   get loanInterestPercentage(): number { return Number(this.loanForm.porcentajeInteres || 0); }
+  onLoanCapitalChange(value: number | null): void {
+    this.loanForm.montoTotal = value;
+    this.onLoanInterestPercentageChange(this.loanForm.porcentajeInteres);
+  }
+  onLoanInterestPercentageChange(value: number): void {
+    this.loanForm.porcentajeInteres = Number(value);
+    this.loanForm.montoInteresTotal = Math.round(this.loanCapital * this.loanForm.porcentajeInteres) / 100;
+  }
+  onLoanInterestTotalChange(value: number | null): void {
+    this.loanForm.montoInteresTotal = value;
+    this.loanForm.porcentajeInteres = this.loanCapital > 0 && value !== null
+      ? Math.round(Number(value) / this.loanCapital * 1000000) / 10000 : 0;
+  }
   loanInterestPercent(loan: any): number { const capital = Number(loan?.montoTotal || 0); return capital > 0 ? Math.round(Number(loan?.totalInteres || 0) / capital * 10000) / 100 : 0; }
-  private rateFor(interest: number, capital: number): number { return capital > 0 ? Math.round(interest / capital * 10000) / 100 : 0; }
+  private rateFor(interest: number, capital: number): number { return capital > 0 ? Math.round(interest / capital * 1000000) / 10000 : 0; }
   frequencyLabel(frequency: string): string { return ({ DIARIO: 'Diario', SEMANAL: 'Semanal', QUINCENAL: 'Quincenal', MENSUAL: 'Mensual' } as any)[frequency] || 'Mensual'; }
   get loanScheduleTermDate(): string {
     const count = Number(this.loanForm.numeroCuotas);
@@ -340,11 +353,11 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   }
   trackLoanPreviewRow(_index: number, row: { numero: number }): number { return row.numero; }
   get loanPreviewRows(): Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> {
-    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.frecuenciaPago, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
+    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.montoInteresTotal, this.loanForm.frecuenciaPago, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
     if (key === this.loanPreviewCacheKey) return this.loanPreviewCacheRows;
     this.loanPreviewCacheKey = key;
     const capital = this.loanCapital, count = Number(this.loanForm.numeroCuotas), totalInterest = this.loanInterestTotal;
-    if (!(capital > 0) || !Number.isInteger(count) || count < 1 || !this.loanForm.fechaPrimerPago || totalInterest < 0) return this.loanPreviewCacheRows = [];
+    if (!(capital > 0) || !Number.isInteger(count) || count < 1 || !this.loanForm.fechaPrimerPago || !Number.isFinite(totalInterest) || totalInterest < 0) return this.loanPreviewCacheRows = [];
     const regularCapital = Math.round(capital / count * 100) / 100;
     const regularInterest = Math.round(totalInterest / count * 100) / 100;
     let capitalScheduled = 0, interestScheduled = 0;
@@ -495,7 +508,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       this.loanConsecutivePrefix = config.consecutivoTexto;
       this.loanEditId = null;
       const firstPaymentDate = this.nextMonth();
-      this.loanForm = { numeroNotaVenta: folio, montoTotal: null, porcentajeInteres: 20, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: firstPaymentDate, fechaPrimerPagoBase: firstPaymentDate, fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
+      this.loanForm = { numeroNotaVenta: folio, montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: firstPaymentDate, fechaPrimerPagoBase: firstPaymentDate, fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
       if (this.destroyed) return;
       this.showLoanForm = true;
       this.loanModal = this.modalService.open(this.newLoanTemplate, { size: 'lg', centered: true, windowClass: 'cobranza-compact-modal', backdrop: 'static', keyboard: false, scrollable: true });
@@ -642,7 +655,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     if (!loan) return;
     const form = this.loanForm;
     const amount = Number(form.montoTotal), interest = this.loanInterestTotal, count = Number(form.numeroCuotas);
-    if (!String(form.numeroNotaVenta || '').trim() || amount <= 0 || interest < 0 || !Number.isInteger(count) || count < 1 || !form.fechaInicio || !form.fechaPrimerPago) { alerts.basicAlert('Datos requeridos', 'Revisa nota, capital, interés, frecuencia, fechas y número de pagos.', 'warning'); return; }
+    if (!String(form.numeroNotaVenta || '').trim() || !Number.isFinite(amount) || amount <= 0 || !Number.isFinite(interest) || interest < 0 || !Number.isInteger(count) || count < 1 || !form.fechaInicio || !form.fechaPrimerPago) { alerts.basicAlert('Datos requeridos', 'Revisa nota, capital, interés, frecuencia, fechas y número de pagos.', 'warning'); return; }
     if (this.hasLoanPayments(loan) && this.hasLoanFinancialChanges({ ...loan, editForm: { ...loan.editForm, montoTotal: amount, montoInteresTotal: interest, frecuenciaPago: form.frecuenciaPago, fechaInicio: form.fechaInicio, fechaPrimerPago: form.fechaPrimerPago, numeroCuotas: count } })) { alerts.basicAlert('Préstamo con abonos', 'Este préstamo ya tiene pagos; solo puedes editar la nota y el comentario.', 'warning'); return; }
     this.saving = true;
     try {
@@ -704,7 +717,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       }
       this.saving = false; this.closeLoanModal();
       const nextFirstPayment = this.nextMonth();
-      this.loanForm = { numeroNotaVenta: '', montoTotal: null, porcentajeInteres: 20, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: nextFirstPayment, fechaPrimerPagoBase: nextFirstPayment, fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
+      this.loanForm = { numeroNotaVenta: '', montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: nextFirstPayment, fechaPrimerPagoBase: nextFirstPayment, fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
       this.balancesChanged.emit();
       let createdLoan = saved;
       try {
@@ -872,7 +885,20 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.loadLoans();
     this.balancesChanged.emit();
     try {
-      await this.posTicket.printCobranza({ id: saved?.id, fecha: paymentForm.fechaPago, monto: amount, saldoPendiente: Math.max(0, loanBalance - amount), tipoPago: this.paymentTypes.find(item => item.id === paymentForm.idTipoPago)?.description || 'Pago', cliente: this.customer?.nameContact || this.customer?.company || 'Cliente', prestamo: installment.idPrestamo, cuota: installment.numeroCuota, origen: paymentForm.origenCobro, empresaId: this.paymentCompanyId });
+      const collector = this.users.find(user => Number(user.id) === Number(paymentForm.idUsuarioCobrador));
+      const selectedCollectorId = Number(paymentForm.idUsuarioCobrador || 0);
+      const collectorName = collector?.displayName || ((!selectedCollectorId || selectedCollectorId === Number(this.signalsService.getIdUSer()())) ? this.signalsService.getDisplayName()() : '') || collector?.usersmall || 'COBRADOR';
+      await this.posTicket.printCobranza({
+        id: saved?.id, fecha: paymentForm.fechaPago, monto: amount,
+        saldoInicial: this.payableTotal(loan), saldoAnterior: loanBalance,
+        saldoPendiente: Math.max(0, loanBalance - amount),
+        tipoPago: this.paymentTypes.find(item => item.id === paymentForm.idTipoPago)?.description || 'Pago',
+        cliente: this.customer?.nameContact || this.customer?.company || 'Cliente',
+        prestamo: installment.idPrestamo, capitalPrestamo: Number(loan.montoTotal || 0),
+        interesTotal: Number(loan.montoInteresTotal ?? loan.totalInteres ?? 0),
+        cuota: installment.numeroCuota, numeroPagos: Number(loan.numeroCuotas || loan.cuotas?.length || 1),
+        cobrador: collectorName, empresaId: this.paymentCompanyId,
+      });
     } catch (error) {
       console.error('El abono se guardó, pero no se pudo abrir el ticket:', error);
       alerts.basicAlert('Abono guardado', 'El abono se guardó, pero no se pudo abrir el ticket.', 'warning');
