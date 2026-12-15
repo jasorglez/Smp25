@@ -820,13 +820,14 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
           // después de crear las columnas. Conservar además el valor actual
           // si la API no lo devuelve para no borrarlo al iniciar la edición.
           const values = [...this.estados];
-          const currentState = String(params.value ?? '').trim();
+          const currentState = this.normalizeState(params.value);
           const currentStateExists = values.some(
             (state) => state.trim().toLocaleLowerCase() === currentState.toLocaleLowerCase()
           );
           if (currentState && !currentStateExists) values.unshift(currentState);
           return { values };
         },
+        valueFormatter: (params) => this.normalizeState(params.value),
       },
       {
         field: 'city',
@@ -1428,6 +1429,11 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     event.data.__modified = true;
     this.notSavedChanges = true;
 
+    if (event.colDef.field === 'state') {
+      event.data.state = this.normalizeState(event.newValue);
+      this.refreshZipCodeCells(event.data, ['state']);
+    }
+
     if (event.colDef.field === 'idBranch') {
       const selecteEmpleado = event.newValue;
       let branchSelect = this.branchs?.find(
@@ -1452,6 +1458,15 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     }
   }
 
+  onCustomerPostalCodeChange(value: string): void {
+    const cp = String(value ?? '').trim();
+    if (this.newCustomer) this.newCustomer.cp = cp;
+    if (this.newCustomer && /^\d{5}$/.test(cp)) {
+      this.newCustomer.neighborhood = '';
+      void this.loadZipCodeContext(this.newCustomer, true);
+    }
+  }
+
   /** Carga el catálogo de asentamientos para clientes nuevos y existentes. */
   private async loadZipCodeContext(customer: any, updateLocation = false): Promise<void> {
     const cp = String(customer?.cp ?? '').trim();
@@ -1468,7 +1483,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     }
 
     const cpData = data[0];
-    if (updateLocation || !customer.state) customer.state = cpData.estado || customer.state || '';
+    if (updateLocation || !customer.state) customer.state = this.normalizeState(cpData.estado || customer.state);
     if (updateLocation || !customer.city) customer.city = cpData.ciudad || customer.city || 'N/A';
     this.refreshZipCodeCells(customer, ['state', 'city']);
 
@@ -1743,7 +1758,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         alerts.basicAlert('Cliente no disponible', 'El cliente ya no pertenece a la empresa seleccionada.', 'error');
         return;
       }
-      this.newCustomer = { ...customer, addressReferences: customer.addressReferences ?? '' };
+      this.newCustomer = { ...customer, state: this.normalizeState(customer.state), addressReferences: customer.addressReferences ?? '' };
       this.editingCustomerId = customerId;
       this.openCustomerModal(this.customerModal);
     } catch (error) {
@@ -2210,6 +2225,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
   private cleanDataForServer(data: any): any {
     const cleanedData = { ...data };
+    cleanedData.state = this.normalizeState(cleanedData.state);
     delete cleanedData.__isNew;
     delete cleanedData.__modified;
     delete cleanedData.detailType;
@@ -2221,6 +2237,10 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     // Siempre garantizar idRoot correcto — evita registros huérfanos sin empresa
     cleanedData.idRoot = this.idRoot;
     return cleanedData;
+  }
+
+  private normalizeState(value: unknown): string {
+    return String(value ?? '').trim().toLocaleUpperCase('es-MX');
   }
 
   openRadiusInfluenceModal(): void {
@@ -2358,8 +2378,8 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
   getStates() {
     this.inegiService.getEstados().subscribe({
       next: (data: { datos: States[] }) => {
-        this.estados = data.datos.map((estado) => estado.nom_agee);
-        this.estados.unshift('Sin estado'); // Agregar opción "Sin estado"
+        this.estados = data.datos.map((estado) => this.normalizeState(estado.nom_agee));
+        this.estados.unshift('SIN ESTADO');
       },
       error: (error) => {
         console.error('Error fetching states', error);

@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.791 (15 Dic 26) Referencias visibles en clientes',
+  version: '5.00.792 (15 Dic 26) Estado automatico en clientes',
 };

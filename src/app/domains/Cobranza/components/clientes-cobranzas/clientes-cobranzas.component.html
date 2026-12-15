@@ -151,7 +151,7 @@
         <div class="row g-2">
           <div class="col-md-4">
             <label for="new-customer-cp" class="form-label">Código postal</label>
-            <input id="new-customer-cp" name="cp" #cpModel="ngModel" class="form-control" [(ngModel)]="newCustomer.cp" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" placeholder="00000" [class.is-invalid]="newCustomerForm.submitted && cpModel.invalid">
+            <input id="new-customer-cp" name="cp" #cpModel="ngModel" class="form-control" [(ngModel)]="newCustomer.cp" (ngModelChange)="onCustomerPostalCodeChange($event)" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" placeholder="00000" [class.is-invalid]="newCustomerForm.submitted && cpModel.invalid">
             <div class="invalid-feedback">Captura un código postal de 5 dígitos.</div>
           </div>
           <div class="col-md-4">
