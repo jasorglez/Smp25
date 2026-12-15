@@ -1688,6 +1688,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       mobile: '',
       email: '',
       address: '',
+      addressReferences: '',
       addressfiscal: '',
       state: '',
       total: 0,
@@ -1742,7 +1743,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         alerts.basicAlert('Cliente no disponible', 'El cliente ya no pertenece a la empresa seleccionada.', 'error');
         return;
       }
-      this.newCustomer = { ...customer };
+      this.newCustomer = { ...customer, addressReferences: customer.addressReferences ?? '' };
       this.editingCustomerId = customerId;
       this.openCustomerModal(this.customerModal);
     } catch (error) {

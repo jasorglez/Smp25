@@ -175,6 +175,10 @@
             <label for="new-customer-address" class="form-label">Dirección</label>
             <input id="new-customer-address" name="address" class="form-control" [(ngModel)]="newCustomer.address" maxlength="250" placeholder="Calle y número">
           </div>
+          <div class="col-12">
+            <label for="new-customer-address-references" class="form-label">Referencias de la dirección</label>
+            <textarea id="new-customer-address-references" name="addressReferences" class="form-control" [(ngModel)]="newCustomer.addressReferences" maxlength="500" rows="2" placeholder="Entre calles, color de fachada o punto de referencia"></textarea>
+          </div>
         </div>
       </section>
     </div>

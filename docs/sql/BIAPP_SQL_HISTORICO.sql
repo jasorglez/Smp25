@@ -10577,3 +10577,74 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND version = N'5.00.789' AND isActive = 1;
 GO
 -- END COBRANZA_TICKETS_INTEREST_20261215
+
+-- 2026-12-15 | Cobranza / Clientes | Smp25 + MicroServicioAdministration
+-- Origen: Smp25/src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas.component.html,
+--         MicroServicioAdministration/Administration/Models/Customer.cs
+-- BEGIN COBRANZA_CUSTOMER_ADDRESS_REFERENCES_20261215
+USE [administration];
+IF COL_LENGTH(N'dbo.customers', N'address_references') IS NULL
+BEGIN
+    ALTER TABLE dbo.customers ADD address_references NVARCHAR(500) NULL;
+END;
+
+SELECT COL_LENGTH(N'dbo.customers', N'address_references') AS addressReferencesBytes;
+GO
+-- END COBRANZA_CUSTOMER_ADDRESS_REFERENCES_20261215
+
+-- 2026-12-15 | Cobranza / Clientes | Smp25 + MicroServicioAdministration
+-- Origen: Smp25/docs/registro-actualizaciones.md, versión 5.00.790
+-- BEGIN COBRANZA_CUSTOMER_ADDRESS_REFERENCES_UPDATE_20261215
+USE [administration];
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Clientes'
+      AND version = N'5.00.790' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.790', N'Cobranza / Clientes', 'IMPROVEMENT',
+        N'Referencias de la dirección del cliente',
+        N'El formulario de alta y edición permite guardar referencias para encontrar el domicilio del cliente.',
+        N'Conserva indicaciones útiles junto a los datos del cliente.',
+        N'Agrega referencias del domicilio para ubicar mejor a tus clientes.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Referencias de la dirección del cliente',
+    description = N'El formulario de alta y edición permite guardar referencias para encontrar el domicilio del cliente.',
+    userBenefit = N'Conserva indicaciones útiles junto a los datos del cliente.',
+    promoText = N'Agrega referencias del domicilio para ubicar mejor a tus clientes.',
+    validationStatus = 'PENDING', releaseStatus = 'LOCAL', publicationStatus = 'DRAFT',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.790' AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.790' AND isActive = 1;
+GO
+-- END COBRANZA_CUSTOMER_ADDRESS_REFERENCES_UPDATE_20261215
