@@ -124,6 +124,7 @@ import { CobranzaOfflineService } from 'app/services/cobranza-offline.service';
           <div class="col-md-4"><label class="form-label small">Monto del préstamo</label><input class="form-control form-control-sm" type="number" min="0.01" step="0.01" [ngModel]="loanForm.montoTotal" (ngModelChange)="onLoanCapitalChange($event)" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-4"><label class="form-label small">{{ loanForm.frecuenciaPago === 'DIARIO' ? 'Días de pago' : 'Número de pagos' }}</label><input class="form-control form-control-sm" type="number" min="1" step="1" [(ngModel)]="loanForm.numeroCuotas" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-4"><label class="form-label small">Periodo</label><select class="form-select form-select-sm" [(ngModel)]="loanForm.frecuenciaPago" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><option value="DIARIO">Diario</option><option value="SEMANAL">Semanal</option><option value="QUINCENAL">Quincenal</option><option value="MENSUAL">Mensual</option></select></div>
+          <div class="col-12" *ngIf="['SEMANAL', 'QUINCENAL', 'MENSUAL'].includes(loanForm.frecuenciaPago)"><label class="form-check small mb-0"><input class="form-check-input" type="checkbox" [(ngModel)]="loanForm.omitirDomingos" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><span class="form-check-label">No considerar domingos en las fechas de pago</span></label></div>
           <div class="col-md-4"><label class="form-label small">Interés (%)</label><select class="form-select form-select-sm" [ngModel]="loanForm.porcentajeInteres" (ngModelChange)="onLoanInterestPercentageChange($event)" [disabled]="modalLoanHasPayments"><option *ngFor="let rate of loanInterestRateOptionsForForm" [ngValue]="rate">{{ rate }}%</option></select></div>
           <div class="col-md-4"><label class="form-label small">Interés total calculado</label><input class="form-control form-control-sm" type="number" min="0" step="0.01" [ngModel]="loanForm.montoInteresTotal" (ngModelChange)="onLoanInterestTotalChange($event)" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><input class="form-control form-control-sm" type="date" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
@@ -353,7 +354,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   }
   trackLoanPreviewRow(_index: number, row: { numero: number }): number { return row.numero; }
   get loanPreviewRows(): Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> {
-    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.montoInteresTotal, this.loanForm.frecuenciaPago, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
+    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.montoInteresTotal, this.loanForm.frecuenciaPago, this.loanForm.omitirDomingos, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
     if (key === this.loanPreviewCacheKey) return this.loanPreviewCacheRows;
     this.loanPreviewCacheKey = key;
     const capital = this.loanCapital, count = Number(this.loanForm.numeroCuotas), totalInterest = this.loanInterestTotal;
@@ -367,7 +368,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       capitalScheduled += amountCapital; interestScheduled += amountInterest;
       const generatedDate = this.scheduledDateForIndex(index, this.loanForm.fechaPrimerPago);
       const customDate = this.normalizeScheduledDate(this.loanForm.fechasProgramadas?.[index]);
-      return { numero: index + 1, fecha: customDate || generatedDate, capital: amountCapital, interes: amountInterest, total: amountCapital + amountInterest };
+      return { numero: index + 1, fecha: this.withoutSunday(customDate || generatedDate), capital: amountCapital, interes: amountInterest, total: amountCapital + amountInterest };
     });
   }
   private scheduledDateForIndex(index: number, firstPaymentDate: string): string {
@@ -377,6 +378,12 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       : frequency === 'SEMANAL' ? new Date(first.getFullYear(), first.getMonth(), first.getDate() + index * 7)
       : frequency === 'QUINCENAL' ? new Date(first.getFullYear(), first.getMonth(), first.getDate() + index * 14)
       : new Date(first.getFullYear(), first.getMonth() + index, Math.min(first.getDate(), new Date(first.getFullYear(), first.getMonth() + index + 1, 0).getDate()));
+    return this.withoutSunday(this.formatDate(date));
+  }
+  private withoutSunday(value: string): string {
+    if (!this.loanForm.omitirDomingos || !['SEMANAL', 'QUINCENAL', 'MENSUAL'].includes(this.loanForm.frecuenciaPago)) return value;
+    const date = new Date(`${value}T12:00:00`);
+    if (date.getDay() === 0) date.setDate(date.getDate() + 1);
     return this.formatDate(date);
   }
   payableTotal(loan: any): number { return (loan.cuotas || []).reduce((sum: number, item: any) => sum + Number(item.montoProgramado || 0), 0); }
