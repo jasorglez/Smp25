@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { TrackingService } from './tracking.service';
 import { environment } from '@env/environment';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -18,6 +18,17 @@ export class EmployeesService {
   getEmployees(idBranch: number) {
     return this.http.get(`${environment.urlAdministration}/Employee/branch/${idBranch}`, { headers: this.trackingService.getHeaders() });
   }
+  countEmployeesAssigned(idCompany: number, field: 'idDepto' | 'idPosition', id: number): Observable<number> {
+    return this.getEmployees(-Math.abs(idCompany)).pipe(
+      map((employees: any) => {
+        if (!Array.isArray(employees)) {
+          throw new Error('No se pudo verificar la asignación de empleados.');
+        }
+        return employees.filter(employee => Number(employee[field]) === Number(id)).length;
+      })
+    );
+  }
+
   getEmployeesVigente(idBranch: number) {
     return this.http.get(`${environment.urlAdministration}/Employee/branchVigente/${idBranch}`, { headers: this.trackingService.getHeaders() });
   }

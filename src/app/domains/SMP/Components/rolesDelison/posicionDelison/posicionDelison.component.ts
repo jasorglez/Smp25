@@ -5,6 +5,7 @@ import { AgGridModule } from 'ag-grid-angular';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { RolesService } from 'app/services/roles.service';
 import { PosicionesService } from 'app/services/posiciones.service';
+import { EmployeesService } from 'app/services/employees.service';
 import { alerts } from 'app/helpers/alerts';
 import { forkJoin, lastValueFrom } from 'rxjs';
 import { AuthService } from 'app/services/auth.service';
@@ -148,6 +149,7 @@ export class PosicionDelisonComponent implements ICellRendererAngularComp, After
 
   private rolesService = inject(RolesService);
   private posicionesService = inject(PosicionesService);
+  private employeesService = inject(EmployeesService);
   private signalsService = inject(SignalsService);
   authService = inject(AuthService);
 
@@ -343,6 +345,26 @@ export class PosicionDelisonComponent implements ICellRendererAngularComp, After
 
   async deleteSelectedPosicion() {
     if (!this.selectedPosicion) return;
+
+    if (!this.selectedPosicion.__isNew) {
+      try {
+        const employeeCount = await lastValueFrom(
+          this.employeesService.countEmployeesAssigned(this.idRoot, 'idPosition', this.selectedPosicion.id)
+        );
+        if (employeeCount > 0) {
+          alerts.basicAlert(
+            'No se puede eliminar',
+            `La posición "${this.selectedPosicion.description}" tiene ${employeeCount} empleado(s) asignado(s). Reasigne a los empleados antes de eliminarla.`,
+            'error'
+          );
+          return;
+        }
+      } catch (error) {
+        console.error('Error verificando empleados de la posición:', error);
+        alerts.basicAlert('No se puede eliminar', 'No se pudieron verificar los empleados asignados. Intente de nuevo.', 'error');
+        return;
+      }
+    }
 
     const confirmed = await alerts.confirmAlert(
       'Confirmar borrado',

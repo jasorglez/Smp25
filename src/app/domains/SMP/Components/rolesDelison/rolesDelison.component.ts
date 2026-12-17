@@ -22,6 +22,7 @@ import { PosicionDelisonComponent } from './posicionDelison/posicionDelison.comp
 import { TrackingService } from 'app/services/tracking.service';
 import { AuthService } from 'app/services/auth.service';
 import { PosicionesService } from 'app/services/posiciones.service';
+import { EmployeesService } from 'app/services/employees.service';
 
 @Injectable({
   providedIn: 'root',
@@ -74,6 +75,7 @@ export class RolesDelisonComponent {
   private rolesService = inject(RolesService);
   private trackingService = inject(TrackingService);
   private posicionesService = inject(PosicionesService);
+  private employeesService = inject(EmployeesService);
   authService = inject(AuthService);
 
   profile = computed(() => this.signalsService.profile);
@@ -500,12 +502,21 @@ export class RolesDelisonComponent {
       return;
     }
 
-    // Validar si tiene posiciones antes de eliminar
     try {
+      const employeeCount = await lastValueFrom(
+        this.employeesService.countEmployeesAssigned(this.idRoot, 'idDepto', id)
+      );
+      if (employeeCount > 0) {
+        alerts.basicAlert(
+          'No se puede eliminar',
+          `El departamento "${selectedData.description}" tiene ${employeeCount} empleado(s) asignado(s). Reasigne a los empleados antes de eliminarlo.`,
+          'error'
+        );
+        return;
+      }
+
       const posiciones: any = await lastValueFrom(
-        this.posicionesService.getPositionsByRole(this.idRoot, id).pipe(
-          catchError(() => [])
-        )
+        this.posicionesService.getPositionsByRole(this.idRoot, id)
       );
 
       const posicionesArray = Array.isArray(posiciones) ? posiciones : (posiciones ? [posiciones] : []);
@@ -519,18 +530,19 @@ export class RolesDelisonComponent {
         return;
       }
     } catch (error) {
-      console.error('Error verificando posiciones:', error);
+      console.error('Error verificando empleados o posiciones:', error);
+      alerts.basicAlert('No se puede eliminar', 'No se pudieron verificar las asignaciones. Intente de nuevo.', 'error');
+      return;
     }
 
     const result = await alerts.confirmAlert(
-      'Eliminar rol',
-      '¿Está seguro que desea eliminar este rol?',
+      'Eliminar departamento',
+      '¿Está seguro que desea eliminar este departamento?',
       'warning',
       'Sí, eliminar'
     );
 
     if (result.isConfirmed) {
-      selectedData.active = 0;
       this.rolesService.deleteRoles(id).pipe(
         catchError((error) => {
           alerts.basicAlert(

@@ -10730,3 +10730,84 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 372;
 GO
 -- END COBRANZA_CUSTOMER_STATE_CP_RELEASE_20261215
+
+-- 2026-12-17 | Recursos Humanos / Departamentos y Empleados | Smp25
+-- BEGIN HR_DEPARTMENTS_COMBO_20261217
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Recursos Humanos / Departamentos y Empleados'
+      AND version = N'5.00.797' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.797', N'Recursos Humanos / Departamentos y Empleados', 'FIX',
+        N'Departamentos con escritura libre y selección inmediata',
+        N'Los nombres de departamento conservan las mayúsculas y minúsculas capturadas. Al crear uno desde Empleados, se actualiza el combo y se selecciona en la fila actual.',
+        N'Permite continuar el alta del empleado sin salir del formulario.',
+        N'Agrega un departamento y continúa el alta del empleado al instante.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PENDING', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Recursos Humanos / Departamentos y Empleados'
+  AND version = N'5.00.797' AND isActive = 1;
+GO
+-- END HR_DEPARTMENTS_COMBO_20261217
+
+-- 2026-12-17 | Recursos Humanos / Departamentos y Posiciones | Smp25
+-- Origen: Smp25/src/app/domains/SMP/Components/rolesDelison y Smp25/src/app/services/employees.service.ts
+-- BEGIN HR_DEPARTMENT_POSITION_EMPLOYEE_DELETE_GUARD_20261217
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Recursos Humanos / Departamentos y Posiciones'
+      AND version = N'5.00.798' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.798', N'Recursos Humanos / Departamentos y Posiciones', 'FIX',
+        N'Protección de departamentos y posiciones con empleados',
+        N'Al intentar borrar un departamento o una posición, el sistema verifica los empleados asignados en la empresa y bloquea el borrado si hay alguno. También bloquea el borrado si no puede completar la verificación.',
+        N'Evita retirar del catálogo departamentos y posiciones que siguen asociados a empleados.',
+        N'Reasigna a los empleados antes de borrar su departamento o posición.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PENDING', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Recursos Humanos / Departamentos y Posiciones'
+  AND version = N'5.00.798' AND isActive = 1;
+GO
+-- END HR_DEPARTMENT_POSITION_EMPLOYEE_DELETE_GUARD_20261217
