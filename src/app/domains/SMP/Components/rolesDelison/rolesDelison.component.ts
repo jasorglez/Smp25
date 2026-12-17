@@ -246,18 +246,17 @@ export class RolesDelisonComponent {
           filterList: this.rowData.map(e => e.description),
           filterKey: 'description',
           placeholder: 'Nombre',
-          minLength: 1,
-          toUpperCase: true
+          minLength: 1
         },
         valueSetter: (params) => {
-          const normalized = (params.newValue || '').toUpperCase().trim();
+          const normalized = (params.newValue || '').trim();
           if (!normalized) {
             alerts.basicAlert('Campo requerido', 'El nombre del departamento es obligatorio.', 'error');
             return false;
           }
 
           const duplicateExists = this.rowData.some((row, index) =>
-            index !== params.node.rowIndex && row.description?.toUpperCase() === normalized
+            index !== params.node.rowIndex && row.description?.trim().toLowerCase() === normalized.toLowerCase()
           );
 
           if (duplicateExists) {

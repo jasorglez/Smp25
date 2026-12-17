@@ -1963,10 +1963,12 @@ export class EmployeesTableComponent implements CanComponentDeactivate {
           comment: '',
           active: true
         }));
-        const created: any = await lastValueFrom(this.rolesService.getRoles(this.idRoot));
-        this.catalogRoles = Array.isArray(created) ? created : this.catalogRoles;
-        const added = this.catalogRoles.find((item: any) => item.description?.toLowerCase() === description.toLowerCase());
-        if (added && this.catalogTargetRow) {
+        const created: any = await lastValueFrom(this.rolesService.getCatalogRoles(this.idRoot));
+        if (!Array.isArray(created)) throw new Error('No se pudo actualizar el catálogo de departamentos.');
+        this.catalogRoles = created;
+        const added = this.catalogRoles.find((item: any) => item.description?.trim().toLowerCase() === description.toLowerCase());
+        if (!added) throw new Error('El departamento creado no aparece en el catálogo.');
+        if (this.catalogTargetRow) {
           this.catalogTargetRow.idDepto = added.id;
           this.catalogTargetRow.idPosition = null;
           this.catalogTargetRow.__modified = true;
