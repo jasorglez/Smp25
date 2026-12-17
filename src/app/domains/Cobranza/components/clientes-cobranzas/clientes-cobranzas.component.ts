@@ -422,6 +422,27 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         },
         cellStyle: { backgroundColor: '#eef2ff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
       },
+      {
+        field: 'fotos',
+        headerName: '📷',
+        width: 60,
+        editable: false,
+        hide: this.type !== 'CUSTOMERS',
+        sortable: false,
+        cellRenderer: (params: any) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-secondary btn-sm';
+          btn.style.cssText = 'font-size:10px;padding:1px 6px;line-height:1.4;';
+          btn.innerHTML = '<i class="bi bi-camera-fill"></i>';
+          btn.title = 'Fotos de referencia del cliente (perfil, domicilio)';
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.toggleCascadeWithMode(params.node, 'fotos');
+          });
+          return btn;
+        },
+        cellStyle: { backgroundColor: '#f3f0ff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+      },
       ...([
         { colId: 'totalPrestamos', headerName: 'Total préstamos', key: 'loans', background: '#e7f1ff', color: '#174d80', format: 'currency' },
         { colId: 'totalPagosCobranza', headerName: 'Total pagos', key: 'payments', background: '#e6f4ea', color: '#166534', format: 'currency' },
@@ -1689,7 +1710,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
    * Si el nodo ya está expandido con el mismo modo → cierra.
    * Si está expandido con distinto modo → cambia modo y reabre.
    */
-  toggleCascadeWithMode(node: any, mode: 'cotizaciones' | 'agenda' | 'pagos') {
+  toggleCascadeWithMode(node: any, mode: 'cotizaciones' | 'agenda' | 'pagos' | 'fotos') {
     const api       = this.gridApi;
     const sameMode  = node.expanded && node.data?.__detailMode === mode;
 
