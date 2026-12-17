@@ -373,12 +373,16 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     });
   }
   private scheduledDateForIndex(index: number, firstPaymentDate: string): string {
-    const first = new Date(`${firstPaymentDate}T12:00:00`);
+    // La fecha capturada (fechaPrimerPago) es solo la referencia; la primera
+    // cuota real del calendario cae al día siguiente, y si ese día siguiente
+    // es domingo se recorre un día más (al lunes).
+    const captured = new Date(`${firstPaymentDate}T12:00:00`);
+    captured.setDate(captured.getDate() + 1);
+    const first = this.skipSunday(captured);
     const frequency = this.loanForm.frecuenciaPago || 'MENSUAL';
 
     if (frequency === 'DIARIO') {
-      const anchor = this.skipSunday(first);
-      const date = index === 0 ? anchor : this.addNonSundayDays(anchor, index);
+      const date = index === 0 ? first : this.addNonSundayDays(first, index);
       return this.formatDate(date);
     }
 
