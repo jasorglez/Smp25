@@ -318,6 +318,19 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
     this._colMaster = [
       {
+        colId: 'contador',
+        headerName: '#',
+        width: 55,
+        minWidth: 50,
+        flex: 0,
+        editable: false,
+        sortable: false,
+        filter: false,
+        suppressMovable: true,
+        valueGetter: (params: any) => (params.node?.rowIndex ?? -1) + 1,
+        cellStyle: { textAlign: 'center' as const, color: '#6c757d' },
+      },
+      {
         field: 'estadoCuentaPdf',
         headerName: 'Estado de cuenta',
         width: 95,
