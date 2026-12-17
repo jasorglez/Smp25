@@ -581,6 +581,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       {
         field: 'nameContact',
         headerName: 'Nombre Contacto',
+        hide: true,
         editable: (params) => {
           if (params.data.__isNew) {
             return true;
