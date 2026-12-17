@@ -46,6 +46,16 @@
             <option value="overdue">Con pagos vencidos</option>
           </select>
         </div>
+        <div *ngIf="type === 'CUSTOMERS'">
+          <label class="form-label small fw-semibold mb-1" for="cobranza-frequency-filter">Frecuencia de pago</label>
+          <select id="cobranza-frequency-filter" class="form-select form-select-sm border-primary text-primary" [value]="frequencyFilter" [disabled]="!loanTotalsLoaded" (change)="setFrequencyFilter($any($event.target).value)">
+            <option value="all">Todas las frecuencias</option>
+            <option value="DIARIO">Diarios</option>
+            <option value="SEMANAL">Semanales</option>
+            <option value="QUINCENAL">Quincenales</option>
+            <option value="MENSUAL">Mensuales</option>
+          </select>
+        </div>
         <fieldset *ngIf="type === 'CUSTOMERS'" class="d-flex flex-wrap align-items-center gap-2 border-0 p-0 m-0" aria-label="Columnas financieras visibles">
           <legend class="visually-hidden">Mostrar columnas financieras</legend>
           <label class="form-check form-check-inline mb-0 small">
