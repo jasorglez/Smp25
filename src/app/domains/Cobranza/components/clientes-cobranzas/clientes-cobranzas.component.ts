@@ -318,10 +318,28 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
     this._colMaster = [
       {
+        field: 'codigo',
+        headerName: 'Código',
+        editable: this.type === 'CUSTOMERS',
+        hide: this.type !== 'CUSTOMERS',
+        filter: true,
+        width: 105,
+        valueFormatter: (params) => Number(params.value) > 0 ? String(params.value) : '',
+        valueSetter: (params) => {
+          const value = String(params.newValue ?? '').trim();
+          if (value && !/^\d{1,9}$/.test(value)) {
+            alerts.basicAlert('Código inválido', 'El código debe ser un número entero positivo de hasta 9 dígitos.', 'error');
+            return false;
+          }
+          params.data.codigo = value;
+          return true;
+        },
+      },
+      {
         field: 'estadoCuentaPdf',
         headerName: 'Estado de cuenta',
-        width: 132,
-        minWidth: 132,
+        width: 95,
+        minWidth: 90,
         editable: false,
         hide: this.type !== 'CUSTOMERS',
         sortable: false,
@@ -402,8 +420,8 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       {
         field: 'pagos',
         headerName: 'Pagos',
-        width: 120,
-        minWidth: 110,
+        width: 70,
+        minWidth: 65,
         flex: 0,
         editable: false,
         hide: this.type !== 'CUSTOMERS',
@@ -505,13 +523,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
           defaultToNothingSelected: true,
           //excelMode: 'mac',
         },
-        hide:
-          this.authService.hasDetailedPermission(
-            'principal',
-            'see-all-branches'
-          ) || this.signalsService.getemailChoose() === environment.root
-            ? false
-            : true,
+        hide: true,
         editable: (params) => {
           if (params.data.__isNew) {
             return true;
@@ -659,24 +671,6 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
           return true;
         }
        
-      },
-      {
-        field: 'codigo',
-        headerName: 'Código',
-        editable: this.type === 'CUSTOMERS',
-        hide: this.type !== 'CUSTOMERS',
-        filter: true,
-        width: 105,
-        valueFormatter: (params) => Number(params.value) > 0 ? String(params.value) : '',
-        valueSetter: (params) => {
-          const value = String(params.newValue ?? '').trim();
-          if (value && !/^\d{1,9}$/.test(value)) {
-            alerts.basicAlert('Código inválido', 'El código debe ser un número entero positivo de hasta 9 dígitos.', 'error');
-            return false;
-          }
-          params.data.codigo = value;
-          return true;
-        },
       },
       {
         field: 'total',
