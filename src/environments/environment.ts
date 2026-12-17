@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.795 (17 Dic 26) Contador de filas y reorden de columnas en clientes',
+  version: '5.00.796 (17 Dic 26) Regla de primer pago al dia siguiente en prestamos',
 };
