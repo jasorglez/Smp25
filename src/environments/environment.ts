@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.794 (17 Dic 26) Fotos de cliente y ajustes de columnas en cobranza',
+  version: '5.00.795 (17 Dic 26) Contador de filas y reorden de columnas en clientes',
 };
