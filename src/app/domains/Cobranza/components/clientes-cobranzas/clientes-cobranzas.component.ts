@@ -270,6 +270,10 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       return true;
     },
     // ──────────────────────────────────────────────────────────────────────
+    // El contador (#) se basa en node.rowIndex, que solo se recalcula en la
+    // posicion visible tras filtrar/ordenar si forzamos el refresh de esa columna.
+    onFilterChanged: (event: any) => event.api.refreshCells({ columns: ['contador'], force: true }),
+    onSortChanged: (event: any) => event.api.refreshCells({ columns: ['contador'], force: true }),
     getRowId: (params: any) => params?.data?.id,
     getRowClass: (params) => {
       if (params.node.isSelected()) {
