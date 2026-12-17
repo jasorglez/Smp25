@@ -318,24 +318,6 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
     this._colMaster = [
       {
-        field: 'codigo',
-        headerName: 'Código',
-        editable: this.type === 'CUSTOMERS',
-        hide: this.type !== 'CUSTOMERS',
-        filter: true,
-        width: 105,
-        valueFormatter: (params) => Number(params.value) > 0 ? String(params.value) : '',
-        valueSetter: (params) => {
-          const value = String(params.newValue ?? '').trim();
-          if (value && !/^\d{1,9}$/.test(value)) {
-            alerts.basicAlert('Código inválido', 'El código debe ser un número entero positivo de hasta 9 dígitos.', 'error');
-            return false;
-          }
-          params.data.codigo = value;
-          return true;
-        },
-      },
-      {
         field: 'estadoCuentaPdf',
         headerName: 'Estado de cuenta',
         width: 95,
@@ -633,6 +615,24 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
           params.data[params.colDef.field] = normalizedValue;
           params.data.company = normalizedValue;
+          return true;
+        },
+      },
+      {
+        field: 'codigo',
+        headerName: 'Código',
+        editable: this.type === 'CUSTOMERS',
+        hide: this.type !== 'CUSTOMERS',
+        filter: true,
+        width: 105,
+        valueFormatter: (params) => Number(params.value) > 0 ? String(params.value) : '',
+        valueSetter: (params) => {
+          const value = String(params.newValue ?? '').trim();
+          if (value && !/^\d{1,9}$/.test(value)) {
+            alerts.basicAlert('Código inválido', 'El código debe ser un número entero positivo de hasta 9 dígitos.', 'error');
+            return false;
+          }
+          params.data.codigo = value;
           return true;
         },
       },
