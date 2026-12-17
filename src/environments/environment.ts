@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.792 (15 Dic 26) Estado automatico en clientes',
+  version: '5.00.793 (17 Dic 26) Filtro de frecuencia y fechas quincenales en cobranza',
 };

@@ -196,10 +196,12 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
   rowData: any;
   private loanTotalsByCustomer = new Map<number, { loans: number; due: number; payments: number; netEarnings: number; pending: number; overdue: number; overdueInstallments: number }>();
+  private loanFrequenciesByCustomer = new Map<number, Set<string>>();
   loanTotalsLoaded = false;
   private loanTotalsRequestId = 0;
   private loanTotalsLoadingRoot: number | null = null;
   balanceFilter: 'all' | 'pending' | 'overdue' = 'all';
+  frequencyFilter: 'all' | 'DIARIO' | 'SEMANAL' | 'QUINCENAL' | 'MENSUAL' = 'all';
   loanTotalsError = '';
   showTotalPrestamos = false;
   customerNameSearch = '';
@@ -251,11 +253,21 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     detailCellRenderer: ClientesCobranzasDetailWrapperComponent,
     detailRowAutoHeight: true,
     isRowMaster: () => this.type === 'CUSTOMERS',
-    isExternalFilterPresent: () => this.type === 'CUSTOMERS' && this.loanTotalsLoaded && this.balanceFilter !== 'all',
+    isExternalFilterPresent: () => this.type === 'CUSTOMERS' && this.loanTotalsLoaded
+      && (this.balanceFilter !== 'all' || this.frequencyFilter !== 'all'),
     doesExternalFilterPass: (node: any) => {
       if (node.data?.__isNew) return true;
-      const totals = this.loanTotalsByCustomer.get(Number(node.data?.id));
-      return this.balanceFilter === 'pending' ? (totals?.pending || 0) > 0 : (totals?.overdue || 0) > 0;
+      const customerId = Number(node.data?.id);
+      if (this.balanceFilter !== 'all') {
+        const totals = this.loanTotalsByCustomer.get(customerId);
+        const passesBalance = this.balanceFilter === 'pending' ? (totals?.pending || 0) > 0 : (totals?.overdue || 0) > 0;
+        if (!passesBalance) return false;
+      }
+      if (this.frequencyFilter !== 'all') {
+        const frequencies = this.loanFrequenciesByCustomer.get(customerId);
+        if (!frequencies?.has(this.frequencyFilter)) return false;
+      }
+      return true;
     },
     // ──────────────────────────────────────────────────────────────────────
     getRowId: (params: any) => params?.data?.id,
@@ -1316,6 +1328,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     this.loanTotalsLoaded = false;
     this.loanTotalsError = '';
     this.loanTotalsByCustomer.clear();
+    this.loanFrequenciesByCustomer.clear();
     this.gridApi?.refreshCells({ columns: ['totalPrestamos', 'totalPagosCobranza', 'gananciasNetas', 'totalPendientes', 'totalVencido', 'cuotasVencidas'], force: true });
     if (!rootId) return;
     this.loanTotalsLoadingRoot = rootId;
@@ -1327,6 +1340,11 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
         for (const loan of loans || []) {
           const customerId = Number(loan.idCustomer);
+          if (loan.active !== false) {
+            const frequencies = this.loanFrequenciesByCustomer.get(customerId) || new Set<string>();
+            frequencies.add(loan.frecuenciaPago || 'MENSUAL');
+            this.loanFrequenciesByCustomer.set(customerId, frequencies);
+          }
           const totals = this.loanTotalsByCustomer.get(customerId) || { loans: 0, due: 0, payments: 0, netEarnings: 0, pending: 0, overdue: 0, overdueInstallments: 0 };
           totals.loans += Number(loan.montoTotal || 0);
           totals.netEarnings += this.earnedInterestForPortfolio((loan.cuotas || []).filter((item: any) => item.active !== false));
@@ -1361,6 +1379,11 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
 
   setBalanceFilter(value: string): void {
     this.balanceFilter = value === 'pending' || value === 'overdue' ? value : 'all';
+    this.gridApi?.onFilterChanged();
+  }
+
+  setFrequencyFilter(value: string): void {
+    this.frequencyFilter = ['DIARIO', 'SEMANAL', 'QUINCENAL', 'MENSUAL'].includes(value) ? value as any : 'all';
     this.gridApi?.onFilterChanged();
   }
 
@@ -1599,12 +1622,32 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
   }
 
   searchCustomerByName(value: string): void {
+    this.collapseActiveCascade();
     this.customerNameSearch = value ?? '';
     this.gridApi?.setGridOption('quickFilterText', this.customerNameSearch.trim());
   }
 
   clearCustomerNameSearch(): void {
     this.searchCustomerByName('');
+  }
+
+  /**
+   * Cierra la cascada (cotizaciones/agenda/pagos) que esté abierta y restaura
+   * la altura de todas las filas. toggleCascadeWithMode pone rowHeight=0 en
+   * las demás filas al expandir una; si queda abierta, una nueva búsqueda no
+   * puede mostrar otros clientes aunque el filtro los encuentre.
+   */
+  private collapseActiveCascade(): void {
+    const api = this.gridApi;
+    if (!api) return;
+    let hasExpanded = false;
+    api.forEachNode((n: any) => { if (n.expanded) hasExpanded = true; });
+    if (!hasExpanded) return;
+    api.forEachNode((n: any) => {
+      if (n.expanded) n.setExpanded(false);
+      n.setRowHeight(undefined);
+    });
+    api.onRowHeightChanged();
   }
 
   toggleMetricColumn(columnId: string, event: Event): void {

@@ -8,6 +8,12 @@
   background-color: #fff3a3 !important;
 }
 
+.customer-name-search {
+  flex: 1 1 320px;
+  min-width: 260px;
+  max-width: 480px;
+}
+
 ::ng-deep .cobranza-customer-modal {
   .modal-dialog {
     max-width: min(1140px, calc(100vw - 24px));
