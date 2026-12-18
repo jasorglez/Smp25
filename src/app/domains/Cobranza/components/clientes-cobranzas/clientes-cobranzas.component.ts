@@ -1122,7 +1122,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         }
       }
       const customerName = customer.nameContact || customer.company || `Cliente ${customer.id}`;
-      await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageMargins: [35, 35, 35, 35], content, styles: { title: { fontSize: 15, bold: true }, loan: { fontSize: 11, bold: true } } }), `Estado de cuenta · ${customerName}`, `Estado_cuenta_cliente_${customer.id}.pdf`);
+      await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageMargins: [35, 35, 35, 35], content, styles: { title: { fontSize: 15, bold: true }, loan: { fontSize: 11, bold: true } } }), `Estado de cuenta · ${customerName}`, `Estado_cuenta_cliente_${customer.id}.pdf`, { directWhatsApp: true, whatsappPhone: customer.phone || customer.mobile || '' });
     } catch (error) { console.error(error); alerts.basicAlert('Error', 'No se pudo generar el PDF de pagos.', 'error'); }
   }
 

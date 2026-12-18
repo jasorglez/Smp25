@@ -1,8 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { Firestore, collection, addDoc, doc, onSnapshot } from '@angular/fire/firestore';
 import { StoragesService } from './storages.service';
+import { TrackingService } from './tracking.service';
 import { environment } from '@env/environment';
+
+export interface PdfWhatsAppDocumentOptions {
+  phone: string;
+  pdfBlob: Blob;
+  fileName: string;
+  caption?: string;
+}
 
 export interface PdfEmailOptions {
   to: string;
@@ -36,6 +45,7 @@ export class PdfShareService {
   private http       = inject(HttpClient);
   private firestore  = inject(Firestore);
   private storages   = inject(StoragesService);
+  private trackingService = inject(TrackingService);
 
   // ── Email ──────────────────────────────────────────────────────────────────
   async sendByEmail(opts: PdfEmailOptions, onProgress?: (message: string) => void): Promise<string> {
@@ -93,6 +103,17 @@ export class PdfShareService {
     const url   = await this.storages.uploadFile(file, `pdf/share/${Date.now()}_${opts.fileName}`);
     const text  = `${opts.message}\n\n📎 Descarga aquí: ${url}`;
     return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  }
+
+  // ── WhatsApp (Cobranza) — manda el PDF como documento real, no un link ─────
+  async sendDocumentByWhatsApp(opts: PdfWhatsAppDocumentOptions): Promise<void> {
+    const to = this.normalizePhone(opts.phone);
+    const fileBase64 = await this.blobToBase64(opts.pdfBlob);
+    await firstValueFrom(this.http.post(
+      `${environment.urlAdministration}/CobranzaWhatsApp/send-document`,
+      { to, fileBase64, fileName: opts.fileName, caption: opts.caption },
+      { headers: this.trackingService.getHeaders() }
+    ));
   }
 
   // ── Telegram ───────────────────────────────────────────────────────────────

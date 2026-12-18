@@ -19,7 +19,7 @@ import { PdfShareButtonsComponent } from 'app/shared/components/pdf-share-button
               <span>{{ state.zoom }}%</span>
               <button type="button" class="btn btn-sm btn-light" (click)="preview.zoomBy(10)" [disabled]="state.zoom >= 200" aria-label="Aumentar zoom" title="Aumentar zoom"><i class="bi bi-zoom-in"></i></button>
             </div>
-            <app-pdf-share-buttons *ngIf="state.viewerUrl" [getPdfBlob]="getPdfBlobFn" [fileName]="state.fileName" [subject]="state.title"></app-pdf-share-buttons>
+            <app-pdf-share-buttons *ngIf="state.viewerUrl" [getPdfBlob]="getPdfBlobFn" [fileName]="state.fileName" [subject]="state.title" [directWhatsApp]="!!state.directWhatsApp" [prefillPhone]="state.whatsappPhone || ''"></app-pdf-share-buttons>
             <button *ngIf="state.viewerUrl" type="button" class="btn btn-sm btn-light" (click)="preview.download()">
               <i class="bi bi-download me-1"></i>Descargar
             </button>

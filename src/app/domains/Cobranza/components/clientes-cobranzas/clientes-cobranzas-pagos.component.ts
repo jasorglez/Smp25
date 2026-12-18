@@ -847,7 +847,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         ] }, layout: grid, margin: [0, 0, 0, 0] },
       ];
       const safeReceiptFolio = receiptFolio.replace(/[^\w.-]+/g, '_');
-      await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageMargins: [20, 14, 20, 16], background: () => ({ canvas: [{ type: 'rect', x: 0, y: 0, w: 612, h: 792, color: '#FFFFFF' }] }), content, defaultStyle: { font: 'Roboto', fontSize: 7.5 } }), `Nota de venta ${receiptFolio} · Préstamo #${loan.id}`, `Nota_venta_pagare_${safeReceiptFolio}.pdf`);
+      await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageMargins: [20, 14, 20, 16], background: () => ({ canvas: [{ type: 'rect', x: 0, y: 0, w: 612, h: 792, color: '#FFFFFF' }] }), content, defaultStyle: { font: 'Roboto', fontSize: 7.5 } }), `Nota de venta ${receiptFolio} · Préstamo #${loan.id}`, `Nota_venta_pagare_${safeReceiptFolio}.pdf`, { directWhatsApp: true, whatsappPhone: this.customer?.phone || this.customer?.mobile || '' });
     } catch (error) {
       console.error('No se pudo generar el pagaré:', error);
       alerts.basicAlert('Préstamo guardado', 'El préstamo se guardó, pero no se pudo generar el pagaré PDF.', 'warning');

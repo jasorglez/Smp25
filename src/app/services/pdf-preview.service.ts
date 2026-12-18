@@ -9,6 +9,10 @@ export interface PdfPreviewState {
   error: string;
   zoom: number;
   fileName: string;
+  /** Cobranza: manda el PDF como documento real por WhatsApp en vez de un link. */
+  directWhatsApp?: boolean;
+  /** Teléfono a prellenar en el panel de WhatsApp (p. ej. el del cliente del reporte). */
+  whatsappPhone?: string;
 }
 
 const EMPTY_STATE: PdfPreviewState = {
@@ -19,6 +23,7 @@ const EMPTY_STATE: PdfPreviewState = {
   error: '',
   zoom: 100,
   fileName: 'reporte.pdf',
+  directWhatsApp: false,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -32,15 +37,17 @@ export class PdfPreviewService {
   private fileName = 'reporte.pdf';
   private pdfBlob: Blob | null = null;
   private finishPendingRequest: (() => void) | null = null;
+  private directWhatsApp = false;
 
-  show(pdf: any, title = 'Vista previa PDF', fileName?: string): Promise<void> {
+  show(pdf: any, title = 'Vista previa PDF', fileName?: string, options?: { directWhatsApp?: boolean; whatsappPhone?: string }): Promise<void> {
     // Termina la generación anterior si otro reporte la reemplaza.
     this.finishPendingRequest?.();
     const requestId = ++this.requestId;
     this.releaseObjectUrl();
     this.fileName = this.normalizeFileName(fileName || title);
     this.pdfBlob = null;
-    this.stateSignal.set({ open: true, loading: true, title, viewerUrl: null, error: '', zoom: 100, fileName: this.fileName });
+    this.directWhatsApp = options?.directWhatsApp ?? false;
+    this.stateSignal.set({ open: true, loading: true, title, viewerUrl: null, error: '', zoom: 100, fileName: this.fileName, directWhatsApp: this.directWhatsApp, whatsappPhone: options?.whatsappPhone });
 
     if (!pdf || typeof pdf.getBlob !== 'function') {
       this.stateSignal.set({ open: true, loading: false, title, viewerUrl: null, error: 'El generador no entregó un PDF válido.', zoom: 100, fileName: this.fileName });

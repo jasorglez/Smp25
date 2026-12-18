@@ -73,6 +73,10 @@ export class PdfShareButtonsComponent {
   @Input() fileName: string = 'documento.pdf';
   @Input() subject: string  = 'Documento adjunto';
   @Input() emailBody: string = '<p>Adjunto el documento solicitado.</p>';
+  /** Cobranza: manda el PDF como documento real por WhatsApp en vez de subirlo y compartir un link. */
+  @Input() directWhatsApp = false;
+  /** Teléfono a prellenar en el panel de WhatsApp (p. ej. el del cliente del reporte). */
+  @Input() prefillPhone = '';
 
   busy = false;
   busyMessage = '';
@@ -96,6 +100,9 @@ export class PdfShareButtonsComponent {
         || this.signals.getemailChoose()?.trim()
         || this.tracking.getEmail()?.trim()
         || '';
+    }
+    if (this.activePanel === 'whatsapp' && !this.phone.trim() && this.prefillPhone.trim()) {
+      this.phone = this.prefillPhone.trim();
     }
     this.feedback = '';
     this.whatsappUrl = '';
@@ -162,6 +169,11 @@ export class PdfShareButtonsComponent {
       return;
     }
 
+    if (this.directWhatsApp) {
+      await this.onWhatsAppDirect();
+      return;
+    }
+
     // Open the tab directly from the click so the browser does not block it after upload.
     const whatsappWindow = window.open('about:blank', '_blank');
     this.busy = true;
@@ -182,6 +194,25 @@ export class PdfShareButtonsComponent {
     } catch {
       whatsappWindow?.close();
       this.setFeedback('No se pudo preparar el PDF para WhatsApp.', 'error');
+    } finally {
+      this.busy = false;
+      this.busyMessage = '';
+      this.cdr.detectChanges();
+    }
+  }
+
+  /** Cobranza: manda el PDF como documento adjunto real via el bot de WhatsApp (Twilio), sin abrir pestaña ni link. */
+  private async onWhatsAppDirect(): Promise<void> {
+    this.busy = true;
+    this.feedback = '';
+    this.whatsappUrl = '';
+    this.setBusyMessage('Enviando el PDF por WhatsApp…');
+    try {
+      const blob = await this.getPdfBlob();
+      await this.svc.sendDocumentByWhatsApp({ phone: this.phone, pdfBlob: blob, fileName: this.fileName, caption: this.subject });
+      this.setFeedback('El archivo se envió por WhatsApp.', 'success');
+    } catch (error: any) {
+      this.setFeedback(error?.error?.error || error?.message || 'No se pudo enviar el archivo por WhatsApp.', 'error');
     } finally {
       this.busy = false;
       this.busyMessage = '';
