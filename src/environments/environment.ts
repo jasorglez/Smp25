@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.798 (17 Dic 26) Proteccion al borrar departamentos y posiciones',
+  version: '5.00.799 (18 Dic 26) Borrado en cascada de clientes y boton de borrar letra en cobranza',
 };
