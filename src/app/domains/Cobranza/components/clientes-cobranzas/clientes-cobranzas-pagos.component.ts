@@ -964,7 +964,8 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   }
 
   async deactivateInstallment(installment: any): Promise<void> {
-    const result = await alerts.confirmAlert('Borrar letra', `La letra ${installment.numeroCuota} no tiene abonos y el préstamo está liquidado. Se conservará inactiva en el historial.`, 'warning', 'Sí, borrar');
+    const fecha = String(installment.fechaProgramada || '').slice(0, 10).split('-').reverse().join('/');
+    const result = await alerts.confirmAlert('¿Borrar esta fecha?', `¿Estás seguro de borrar la letra ${installment.numeroCuota} programada para el ${fecha}? No tiene abonos y el préstamo está liquidado; quedará inactiva en el historial.`, 'warning', 'Sí, borrar');
     if (!result.isConfirmed) return;
     this.customersService.deactivateCobranzaInstallment(installment.id).subscribe({
       next: () => { this.loadLoans(); this.balancesChanged.emit(); },
