@@ -2258,6 +2258,21 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     const selectedData = selectedNodes[0].data;
     const customerName = selectedData.nameContact || selectedData.company || 'este cliente';
 
+    // Cobranza: si el cliente ya tiene abonos registrados en sus préstamos,
+    // avisar explícitamente que se perderá ese historial antes de confirmar.
+    if (this.type === 'CUSTOMERS') {
+      const totals = this.loanTotalsByCustomer.get(Number(selectedData.id));
+      if (totals && totals.payments > 0) {
+        const warned = await alerts.confirmAlert(
+          'Este cliente tiene pagos registrados',
+          `"${customerName}" ya tiene abonos capturados en sus préstamos. Si continúas, se eliminarán también sus préstamos, cuotas y el historial de pagos. ¿Deseas continuar?`,
+          'warning',
+          'Sí, eliminar todo'
+        );
+        if (!warned.isConfirmed) return;
+      }
+    }
+
     // Preguntar confirmación antes de eliminar
     const result = await alerts.confirmAlert(
       '¿Eliminar cliente?',
@@ -2270,8 +2285,9 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       return;
     }
 
-    // Validar que el préstamo sea 0 o no exista
-    if (selectedData.total && selectedData.total !== 0) {
+    // Validar que el préstamo sea 0 o no exista (solo aplica a proveedores;
+    // en Cobranza el total de crédito es independiente del borrado en cascada)
+    if (this.type !== 'CUSTOMERS' && selectedData.total && selectedData.total !== 0) {
       alerts.basicAlert(
         'Error al eliminar',
         'No se puede eliminar mientras tenga notas activas',
