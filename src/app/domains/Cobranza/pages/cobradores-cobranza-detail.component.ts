@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { AgGridModule, ICellRendererAngularComp } from 'ag-grid-angular';
 import { ColDef, ICellRendererParams } from 'ag-grid-enterprise';
 import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
+import { PosTicketService } from 'app/services/pos-ticket.service';
+import { alerts } from 'app/helpers/alerts';
 
 @Component({
   selector: 'app-cobradores-cobranza-detail',
@@ -23,6 +25,7 @@ import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
   styles: [':host { display:block; padding:8px 22px 14px; background:#f7faff; } .detail-panel { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#fff; } .empty-detail { border:1px dashed #cbd8e6; border-radius:8px; background:#f8fbff; font-size:.8rem; }']
 })
 export class CobradoresCobranzaDetailComponent implements ICellRendererAngularComp {
+  private readonly ticket = inject(PosTicketService);
   payments: any[] = [];
   total = 0;
   readonly localeText = AG_GRID_LOCALE_ES;
@@ -35,7 +38,8 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
     { field: 'monto', headerName: 'Monto', minWidth: 130, valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)) },
     { field: 'tipoPago', headerName: 'Tipo de pago', minWidth: 125 },
     { field: 'origen', headerName: 'Recibido en', minWidth: 150 },
-    { field: 'comentario', headerName: 'Comentario', minWidth: 180 }
+    { field: 'comentario', headerName: 'Comentario', minWidth: 180 },
+    { headerName: 'Comprobante', cellRenderer: () => '<button type="button" class="btn btn-sm btn-outline-primary" aria-label="Previsualizar ticket PDF"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>', onCellClicked: params => this.previewTicket(params.data), minWidth: 115, maxWidth: 125, sortable: false, filter: false }
   ];
 
   agInit(params: ICellRendererParams): void {
@@ -44,4 +48,21 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
   }
 
   refresh(params: ICellRendererParams): boolean { this.agInit(params); return true; }
+
+  private async previewTicket(payment: any): Promise<void> {
+    try {
+      await this.ticket.printCobranza({
+        id: Number(payment.id), fecha: payment.fechaPago, hora: payment.hora, monto: Number(payment.monto || 0),
+        saldoInicial: Number(payment.saldoInicial || 0), saldoAnterior: Number(payment.saldoAnterior || 0),
+        saldoPendiente: Number(payment.saldoPendiente || 0), tipoPago: payment.tipoPago || 'Pago',
+        cliente: payment.cliente || 'Cliente', prestamo: Number(payment.prestamo || 0),
+        capitalPrestamo: Number(payment.capitalPrestamo || 0), interesTotal: Number(payment.interesTotal || 0),
+        cuota: Number(payment.cuota || 0), numeroPagos: Number(payment.numeroPagos || 1),
+        cobrador: payment.cobrador || 'COBRADOR', empresaId: Number(payment.empresaId || 0),
+      });
+    } catch (error) {
+      console.error('No se pudo preparar el comprobante de Cobranza:', error);
+      alerts.basicAlert('No se pudo abrir', 'No se pudo preparar la vista previa del ticket PDF.', 'error');
+    }
+  }
 }

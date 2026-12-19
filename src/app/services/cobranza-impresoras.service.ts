@@ -9,11 +9,7 @@ export interface CobranzaImpresoraAsignada {
   modelId: number;
   manufacturer: string;
   model: string;
-  isLinked: boolean;
-  pairingPending: boolean;
-  linkedAt: string | null;
   lastSeenAt: string | null;
-  pairingExpiresAt: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -29,9 +25,9 @@ export class CobranzaImpresorasService {
     );
   }
 
-  createPairingCode(companyId: number, collectorUserId: number, modelId: number): Observable<{ code: string; expiresInMinutes: number }> {
-    return this.http.post<{ code: string; expiresInMinutes: number }>(
-      `${this.url}/companies/${companyId}/collectors/${collectorUserId}/pairing-code`,
+  assignEquipment(companyId: number, collectorUserId: number, modelId: number): Observable<CobranzaImpresoraAsignada> {
+    return this.http.put<CobranzaImpresoraAsignada>(
+      `${this.url}/companies/${companyId}/collectors/${collectorUserId}/assignment`,
       { modelId },
       { headers: this.tracking.getHeaders() }
     );

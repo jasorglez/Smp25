@@ -12,8 +12,8 @@ import { TrackingService } from 'app/services/tracking.service';
   template: `
     <div class="pdf-share-toolbar">
       <div class="pdf-share-buttons">
-      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busy" (click)="onPrint()" title="Imprimir PDF">
-        <i class="bi bi-printer"></i>
+      <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="busy" (click)="onPrint()" [attr.aria-label]="printLabel" [title]="printLabel">
+        <i class="bi bi-printer me-1"></i>{{ printLabel }}
       </button>
       <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy" (click)="togglePanel('email')" title="Enviar por Correo">
         <i class="bi bi-envelope"></i>
@@ -72,6 +72,7 @@ export class PdfShareButtonsComponent {
   @Input() getPdfBlob!: () => Promise<Blob>;
   @Input() fileName: string = 'documento.pdf';
   @Input() subject: string  = 'Documento adjunto';
+  @Input() printLabel = 'Imprimir PDF';
   @Input() emailBody: string = '<p>Adjunto el documento solicitado.</p>';
   /** Cobranza: manda el PDF como documento real por WhatsApp en vez de subirlo y compartir un link. */
   @Input() directWhatsApp = false;

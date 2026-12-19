@@ -10998,3 +10998,82 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Identificación de trabajos en tickets SUNMI';
 GO
 -- END COBRANZA_SUNMI_JOB_ID_UPDATE_20261218
+
+-- BEGIN COBRANZA_EC_PM_58110_CATALOG_20261219
+-- Fecha: 2026-12-19. Módulo: Cobranza / Equipos de impresión.
+-- Repositorio: Smp25. Origen: especificaciones de miniprinter.jpeg en Downloads.
+-- Ejecutar únicamente este bloque para dar de alta el modelo térmico general.
+IF NOT EXISTS
+(
+    SELECT 1 FROM cobranzas.equipos_catalogo
+    WHERE id_root IS NULL AND categoria = N'IMPRESORA_TERMICA'
+      AND fabricante = N'EC Line' AND modelo = N'EC-PM-58110-USB'
+)
+BEGIN
+    INSERT INTO cobranzas.equipos_catalogo
+    (
+        id_root, categoria, fabricante, modelo, caracteristicas,
+        permite_impresion, configuracion_impresion, active
+    )
+    VALUES
+    (
+        NULL, N'IMPRESORA_TERMICA', N'EC Line', N'EC-PM-58110-USB',
+        N'{"papel":"58 mm","velocidad":"110 mm/s","interfaz":"Serial + USB","alimentacion":"12 V / 3 A","cajon":"12 V / 1 A","comandos":"ESC/POS","color":"Negro"}',
+        1,
+        N'{"paperWidthMm":58,"protocol":"ESC/POS","interface":"Serial + USB","speedMmPerSecond":110,"power":"12 V / 3 A","cashDrawer":"12 V / 1 A"}',
+        1
+    );
+END;
+SELECT id, id_root, categoria, fabricante, modelo, caracteristicas,
+       permite_impresion, configuracion_impresion, active
+FROM cobranzas.equipos_catalogo
+WHERE id_root IS NULL AND fabricante = N'EC Line' AND modelo = N'EC-PM-58110-USB';
+GO
+-- END COBRANZA_EC_PM_58110_CATALOG_20261219
+
+-- BEGIN COBRANZA_DIRECT_EQUIPMENT_ASSIGNMENT_UPDATE_20261219
+-- Fecha: 2026-12-19. Módulo: Cobranza / Cobradores.
+-- Repositorios: Smp25 y ChatbotTelegram. Origen: docs/registro-actualizaciones.md.
+-- Ejecutar únicamente este bloque para anunciar los cambios web locales.
+USE administration;
+GO
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Comprobantes web'
+      AND title = N'Comprobantes web y asignación directa de equipos'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.805', N'Cobranza / Comprobantes web', 'IMPROVEMENT',
+        N'Comprobantes web y asignación directa de equipos',
+        N'El ticket web usa el mismo formato de la app y puede abrirse para imprimir o previsualizarse en PDF desde Cobradores. Se agregó el modelo térmico EC-PM-58110-USB al catálogo y Cobradores permite asignar equipos directamente, sin códigos de vinculación.',
+        N'Permite imprimir comprobantes desde el web, volver a consultarlos desde Cobradores y asignar el equipo con una selección directa.',
+        N'Imprime comprobantes de Cobranza con el formato de la app y consulta sus PDF desde Cobradores.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+UPDATE dbo.product_updates
+SET validationStatus = 'PASSED'
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Comprobantes web'
+  AND title = N'Comprobantes web y asignación directa de equipos';
+COMMIT TRANSACTION;
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Comprobantes web'
+  AND title = N'Comprobantes web y asignación directa de equipos';
+GO
+-- END COBRANZA_DIRECT_EQUIPMENT_ASSIGNMENT_UPDATE_20261219
