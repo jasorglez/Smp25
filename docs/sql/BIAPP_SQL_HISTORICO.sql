@@ -10853,3 +10853,106 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Ticket correcto y avisos de acceso de Cobranza';
 GO
 -- END COBRANZA_TELEGRAM_PRINT_QUEUE_LOGIN_20261218
+
+-- BEGIN COBRANZA_PRINT_JOB_MATCH_20261218
+-- Fecha: 2026-12-18. Módulo: Cobranza / Impresión Telegram.
+-- Repositorios: Smp25 y ChatbotTelegram.
+-- Origen: ChatbotTelegram/chatBotTelegram/Services/Telegram/CobranzaPrinterService.cs.
+-- Ejecutar únicamente este bloque; conserva los trabajos y vínculos existentes.
+USE administration;
+GO
+IF COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'folio_comprobante') IS NULL
+    ALTER TABLE cobranzas.impresion_abono_jobs ADD folio_comprobante VARCHAR(24) NULL;
+IF COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'monto_comprobante') IS NULL
+    ALTER TABLE cobranzas.impresion_abono_jobs ADD monto_comprobante DECIMAL(18,2) NULL;
+IF COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'pdf_sha256') IS NULL
+    ALTER TABLE cobranzas.impresion_abono_jobs ADD pdf_sha256 VARBINARY(32) NULL;
+IF COL_LENGTH(N'cobranzas.impresion_abono_jobs', N'origen_auditoria') IS NULL
+    ALTER TABLE cobranzas.impresion_abono_jobs ADD origen_auditoria VARCHAR(12) NULL;
+GO
+UPDATE job
+SET folio_comprobante = COALESCE(job.folio_comprobante,
+        CASE WHEN job.id_abono IS NOT NULL
+            THEN CONCAT('COB-', RIGHT('00000000' + CONVERT(VARCHAR(20), job.id_abono), 8))
+            ELSE CONCAT('VIS-', RIGHT('00000000' + CONVERT(VARCHAR(20), job.id_visita_nopago), 8)) END),
+    monto_comprobante = COALESCE(job.monto_comprobante, payment.monto, 0),
+    pdf_sha256 = CASE WHEN job.pdf_sha256 IS NULL AND job.ticket_pdf IS NOT NULL
+        THEN HASHBYTES('SHA2_256', job.ticket_pdf) ELSE job.pdf_sha256 END,
+    origen_auditoria = COALESCE(job.origen_auditoria, 'DERIVED')
+FROM cobranzas.impresion_abono_jobs AS job
+LEFT JOIN cobranzas.abonos_cobranza AS payment ON payment.id = job.id_abono
+WHERE job.folio_comprobante IS NULL OR job.monto_comprobante IS NULL
+   OR (job.pdf_sha256 IS NULL AND job.ticket_pdf IS NOT NULL)
+   OR job.origen_auditoria IS NULL;
+GO
+CREATE OR ALTER VIEW cobranzas.vw_impresion_abono_conciliacion
+AS
+SELECT job.id AS id_trabajo, job.id_root, job.id_usuario_cobrador,
+       job.id_impresora, job.id_abono, job.id_visita_nopago,
+       job.folio_comprobante, job.monto_comprobante,
+       payment.monto AS monto_registrado,
+       CONVERT(BIT, CASE WHEN job.pdf_sha256 IS NOT NULL THEN 1 ELSE 0 END) AS tiene_huella_pdf,
+       CONVERT(VARCHAR(64), job.pdf_sha256, 2) AS huella_pdf_sha256,
+       job.origen_auditoria, job.status, job.created_at, job.queued_at, job.completed_at,
+       CASE
+           WHEN job.id_abono IS NOT NULL AND payment.id IS NULL THEN 'ABONO_NO_ENCONTRADO'
+           WHEN job.id_abono IS NOT NULL AND job.monto_comprobante <> payment.monto THEN 'MONTO_DIFERENTE'
+           WHEN job.id_abono IS NOT NULL AND job.folio_comprobante <>
+                CONCAT('COB-', RIGHT('00000000' + CONVERT(VARCHAR(20), job.id_abono), 8)) THEN 'FOLIO_DIFERENTE'
+           WHEN job.pdf_sha256 IS NULL THEN 'SIN_HUELLA_PDF'
+           WHEN job.origen_auditoria = 'DERIVED' THEN 'HISTORICO_DERIVADO'
+           ELSE 'COINCIDE_EN_SISTEMA'
+       END AS resultado_conciliacion
+FROM cobranzas.impresion_abono_jobs AS job
+LEFT JOIN cobranzas.abonos_cobranza AS payment ON payment.id = job.id_abono;
+GO
+SELECT id_trabajo, id_abono, folio_comprobante, monto_comprobante,
+       monto_registrado, tiene_huella_pdf, origen_auditoria, status,
+       resultado_conciliacion
+FROM cobranzas.vw_impresion_abono_conciliacion
+WHERE id_trabajo IN (24, 30)
+ORDER BY id_trabajo;
+GO
+-- END COBRANZA_PRINT_JOB_MATCH_20261218
+
+-- BEGIN COBRANZA_PRINT_MATCH_UPDATE_20261218
+-- Fecha: 2026-12-18. Módulo: Cobranza / Impresión y avisos Telegram.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md.
+-- Ejecutar únicamente este bloque para anunciar la entrega local.
+USE administration;
+GO
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Impresión y avisos Telegram'
+      AND title = N'Conciliación de tickets y avisos de conexión'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.801', N'Cobranza / Impresión y avisos Telegram', 'FIX',
+        N'Conciliación de tickets y avisos de conexión',
+        N'El folio aparece en la confirmación y el botón de impresión. Los trabajos de impresión conservan folio, monto y huella del PDF para cotejarlos con el abono. Los avisos de ingreso web esperan la respuesta del bot.',
+        N'Facilita verificar que cada comprobante corresponde al pago y mejora la entrega de avisos de conexión.',
+        N'Comprueba el folio y monto de cada ticket y recibe los avisos de conexión configurados.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PENDING', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Impresión y avisos Telegram'
+  AND title = N'Conciliación de tickets y avisos de conexión';
+GO
+-- END COBRANZA_PRINT_MATCH_UPDATE_20261218
