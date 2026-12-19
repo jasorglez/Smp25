@@ -957,28 +957,13 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         cuota: installment.numeroCuota, numeroPagos: Number(loan.numeroCuotas || loan.cuotas?.length || 1),
         cobrador: collectorName, empresaId: this.paymentCompanyId,
       };
-      alerts.showLoading('Preparando ticket', 'Cargando el logo y las opciones de impresión…');
-      await this.posTicket.prepareCobranzaLogo(this.paymentCompanyId);
+      alerts.showLoading('Enviando ticket', 'Preparando el comprobante y enviándolo al equipo asignado…');
+      await this.posTicket.printCobranza(receipt, 'printer', selectedCollectorId);
       alerts.closeLoading();
-      const destination = await Swal.fire({
-        title: 'Abono guardado',
-        text: 'Mini printer imprime el recibo de 58 mm sin crear PDF. También puedes consultar el comprobante en PDF.',
-        icon: 'success',
-        showCancelButton: true,
-        confirmButtonText: 'Mini printer',
-        cancelButtonText: 'Ver PDF',
-        confirmButtonColor: '#195793',
-        cancelButtonColor: '#64748b',
-        focusConfirm: true,
-        buttonsStyling: true,
-        customClass: { container: 'swal-over-modal' },
-      });
-      if (destination.isConfirmed) await this.posTicket.printCobranza(receipt, 'printer');
-      else if (destination.dismiss === Swal.DismissReason.cancel) await this.posTicket.printCobranza(receipt, 'preview');
-    } catch (error) {
+    } catch (error: any) {
       alerts.closeLoading();
       console.error('El abono se guardó, pero no se pudo preparar el ticket:', error);
-      alerts.basicAlert('Abono guardado', 'El abono quedó registrado, pero no se pudo abrir la impresión del ticket.', 'warning');
+      alerts.basicAlert('Abono guardado', `El abono quedó registrado, pero no se pudo imprimir: ${error?.message || 'verifica QZ Tray y la impresora asignada.'}`, 'warning');
     }
   }
 

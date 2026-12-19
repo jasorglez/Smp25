@@ -11264,3 +11264,52 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Reimpresión de tickets desde el historial de cobradores';
 GO
 -- END COBRANZA_COBRADOR_HISTORY_MINIPRINTER_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Cobradores e impresión
+-- Repositorio de origen: Smp25
+-- Archivo original: src/app/services/pos-ticket.service.ts y src/app/services/local-printer.service.ts
+-- Bloque idempotente de publicación. Ejecutar solo este bloque.
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Cobradores e impresión'
+      AND title = N'Tickets enviados al equipo asignado por usuario'
+      AND version = N'5.00.812' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.812', N'Cobranza / Cobradores e impresión', 'FIX',
+        N'Tickets enviados al equipo asignado por usuario',
+        N'Al registrar un abono o reimprimirlo desde Historial, el comprobante se envía directamente a la impresora instalada que coincide con la asignación del cobrador. Si no tiene equipo individual, se usa la impresora predeterminada de la computadora.',
+        N'Evita elegir impresora en cada pago y previene que un ticket vaya a otro equipo cuando hay varias impresoras conectadas.',
+        N'Envía cada abono directamente a la impresora asignada al cobrador.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Cobradores e impresión'
+  AND title = N'Tickets enviados al equipo asignado por usuario'
+  AND version = N'5.00.812';
+GO
+-- END COBRANZA_USER_DEVICE_PRINT_UPDATE_20261219

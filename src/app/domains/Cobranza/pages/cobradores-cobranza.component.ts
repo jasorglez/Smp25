@@ -27,7 +27,7 @@ import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
     <ng-container *ngIf="canEdit; else readOnlyEquipment">
       <div class="d-flex align-items-center gap-2">
         <select class="form-select form-select-sm" [value]="user?.printer?.modelId || ''" [disabled]="!models.length || busy" [attr.aria-label]="'Equipo asignado a ' + (user?.displayName || user?.usersmall || 'cobrador')" (change)="changeEquipment($event)">
-          <option *ngIf="!user?.printer" value="">Selecciona equipo</option>
+          <option *ngIf="!user?.printer" value="">Caja de la tienda</option>
           <option *ngFor="let model of models" [value]="model.id">{{ model.fabricante }} {{ model.modelo }}</option>
         </select>
         <span *ngIf="busy" class="spinner-border spinner-border-sm text-primary" role="status" aria-label="Guardando equipo"></span>
@@ -105,7 +105,7 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
         <div *ngIf="error" class="alert alert-warning mb-0" role="alert"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>
         <div *ngIf="!error && users.length" class="grid-shell">
           <ag-grid-angular class="ag-theme-quartz small-text-ag-grid d-block" style="width:100%;height: min(55vh, 520px);min-height:280px"
-            [rowData]="users" [columnDefs]="columns" [defaultColDef]="defaultColDef" [localeText]="localeText" [gridOptions]="gridOptions" [context]="gridContext">
+            [rowData]="users" [columnDefs]="columns" [defaultColDef]="defaultColDef" [localeText]="localeText" [gridOptions]="gridOptions" [context]="gridContext" (gridReady)="onGridReady($event)">
           </ag-grid-angular>
         </div>
         <div *ngIf="!loading && !error && !users.length" class="empty-state text-center py-5 px-3">
@@ -163,6 +163,7 @@ export class CobradoresCobranzaComponent {
   error = '';
   printerAccessError = false;
   printerModels: CobranzaEquipo[] = [];
+  private gridApi: any = null;
   assigningCollectorId: number | null = null;
   historyCollector: any = null;
   companyId = 0;
@@ -258,6 +259,7 @@ export class CobradoresCobranzaComponent {
   }
 
   refresh(): void { this.refreshVersion.update(value => value + 1); }
+  onGridReady(event: any): void { this.gridApi = event?.api || null; }
 
   get hasPrinterPermission(): boolean {
     const permissions: any = this.authService.getUserPermissions();
@@ -267,7 +269,7 @@ export class CobradoresCobranzaComponent {
   printerLabel(user: any): string {
     if (!this.hasPrinterPermission) return 'Sin acceso';
     const printer: CobranzaImpresoraAsignada | null = user?.printer || null;
-    return printer ? `${printer.manufacturer} ${printer.model}` : 'Sin equipo asignado';
+    return printer ? `${printer.manufacturer} ${printer.model}` : 'Caja de la tienda';
   }
 
   openCollectorHistory(user: any): void { if (user?.cobros?.length) this.historyCollector = user; }
@@ -289,10 +291,10 @@ export class CobradoresCobranzaComponent {
         capitalPrestamo: Number(payment.capitalPrestamo || 0), interesTotal: Number(payment.interesTotal || 0),
         cuota: Number(payment.cuota || 0), numeroPagos: Number(payment.numeroPagos || 1),
         cobrador: payment.cobrador || 'COBRADOR', empresaId: Number(payment.empresaId || 0),
-      }, destination);
-    } catch (error) {
+      }, destination, Number(payment.idUsuarioCobrador || this.historyCollector?.id || 0));
+    } catch (error: any) {
       console.error(destination === 'printer' ? 'No se pudo enviar el ticket de Cobranza a impresión:' : 'No se pudo preparar el comprobante de Cobranza:', error);
-      alerts.basicAlert(destination === 'printer' ? 'No se pudo imprimir' : 'No se pudo abrir', destination === 'printer' ? 'No se pudo abrir la impresión del ticket. Revisa que el navegador permita ventanas emergentes.' : 'No se pudo preparar la vista previa del ticket PDF.', 'error');
+      alerts.basicAlert(destination === 'printer' ? 'No se pudo imprimir' : 'No se pudo abrir', destination === 'printer' ? (error?.message || 'Verifica QZ Tray y la impresora asignada.') : 'No se pudo preparar la vista previa del ticket PDF.', 'error');
     }
   }
 
@@ -309,13 +311,23 @@ export class CobradoresCobranzaComponent {
     this.assigningCollectorId = collectorUserId;
     this.printersService.assignEquipment(this.companyId, collectorUserId, modelId).subscribe({
       next: assignment => {
-        this.users = this.users.map(user => Number(user.id) === Number(assignment.collectorUserId) ? { ...user, printer: assignment } : user);
+        const model = this.printerModels.find(item => Number(item.id) === modelId);
+        const savedAssignment: CobranzaImpresoraAsignada = {
+          ...assignment,
+          collectorUserId,
+          modelId,
+          manufacturer: assignment?.manufacturer || model?.fabricante || '',
+          model: assignment?.model || model?.modelo || '',
+        };
+        this.users = this.users.map(row => Number(row.id) === collectorUserId ? { ...row, printer: savedAssignment } : row);
         this.assigningCollectorId = null;
-        alerts.basicAlert('Equipo asignado', 'Se actualizó el equipo de impresión de este cobrador.', 'success');
+        this.gridApi?.refreshCells({ force: true });
+        alerts.basicAlert('Equipo asignado', 'Se guardó el modelo individual de impresión para este usuario.', 'success');
       },
       error: error => {
         console.error('No se pudo asignar el equipo al cobrador', error);
         this.assigningCollectorId = null;
+        this.gridApi?.refreshCells({ force: true });
         alerts.basicAlert('No se pudo asignar', error?.error?.message || 'Revisa que el equipo siga activo e inténtalo otra vez.', 'error');
       }
     });

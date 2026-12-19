@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.811 (19 Dic 26 15:40) Historial directo y equipos individuales',
+  version: '5.00.812 (19 Dic 26 16:27) Impresión directa por equipo asignado',
 };
