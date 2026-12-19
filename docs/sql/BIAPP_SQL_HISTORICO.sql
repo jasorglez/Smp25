@@ -11221,3 +11221,46 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Impresión Mini printer sin PDF intermedio';
 GO
 -- END COBRANZA_THERMAL_PRINT_WITHOUT_PDF_20261219
+
+-- BEGIN COBRANZA_COBRADOR_HISTORY_MINIPRINTER_20261219
+-- Fecha: 2026-12-19. Módulo: Cobranza / Cobradores.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md.
+-- Novedad: reimpresión Mini Printer desde el historial y nombre del reporte por cobrador.
+USE administration;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Cobradores'
+      AND title = N'Reimpresión de tickets desde el historial de cobradores'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.809', N'Cobranza / Cobradores', 'IMPROVEMENT',
+        N'Reimpresión de tickets desde el historial de cobradores',
+        N'En Cobros realizados se puede reenviar un abono histórico a Mini Printer sin crear PDF y consultar su comprobante PDF. El reporte se identifica por cobrador.',
+        N'Permite probar o reimprimir tickets históricos y encontrar el reporte con el nombre de rol correcto.',
+        N'Reimprime tickets desde el historial y consulta reportes por cobrador.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Cobradores'
+  AND title = N'Reimpresión de tickets desde el historial de cobradores';
+GO
+-- END COBRANZA_COBRADOR_HISTORY_MINIPRINTER_20261219

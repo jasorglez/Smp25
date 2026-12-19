@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.808 (19 Dic 26 14:24) Mini printer directo sin PDF',
+  version: '5.00.809 (19 Dic 26 15:07) Reimpresión Mini Printer e informes por cobrador',
 };

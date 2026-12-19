@@ -33,7 +33,7 @@ import { CobradoresCobranzaDetailComponent } from './cobradores-cobranza-detail.
         <div class="report-toolbar row g-2 align-items-end mb-3">
           <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="cobradores-desde">Desde</label><input id="cobradores-desde" type="date" class="form-control form-control-sm" [(ngModel)]="desde"></div>
           <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="cobradores-hasta">Hasta</label><input id="cobradores-hasta" type="date" class="form-control form-control-sm" [(ngModel)]="hasta"></div>
-          <div class="col-12 col-sm-4 col-md-auto"><button class="btn btn-primary btn-sm w-100" type="button" (click)="printReport()" [disabled]="loading || printingPdf || !!error || !users.length"><i class="bi bi-file-earmark-pdf me-1"></i>{{ printingPdf ? 'Generando…' : 'Reporte PDF por vendedor' }}</button></div>
+          <div class="col-12 col-sm-4 col-md-auto"><button class="btn btn-primary btn-sm w-100" type="button" (click)="printReport()" [disabled]="loading || printingPdf || !!error || !users.length"><i class="bi bi-file-earmark-pdf me-1"></i>{{ printingPdf ? 'Generando…' : 'Reporte PDF por cobrador' }}</button></div>
           <div class="col-12"><small class="text-muted">El PDF agrupa los cobros realizados dentro del período seleccionado.</small></div>
         </div>
         <div *ngIf="printerAccessError" class="alert alert-warning py-2 small" role="status">
@@ -334,11 +334,11 @@ export class CobradoresCobranzaComponent {
         pageSize: 'LETTER', pageOrientation: 'landscape', pageMargins: [32, 30, 32, 34], content,
         styles: { title: { fontSize: 15, bold: true, margin: [0, 0, 0, 8] }, section: { fontSize: 11, bold: true, color: '#155795', margin: [0, 8, 0, 5] } },
         defaultStyle: { fontSize: 9 },
-        footer: (page: number, pages: number) => ({ text: `Cobros por vendedor · ${page} de ${pages}`, alignment: 'center', fontSize: 8, margin: [0, 12, 0, 0] })
+        footer: (page: number, pages: number) => ({ text: `Cobros por cobrador · ${page} de ${pages}`, alignment: 'center', fontSize: 8, margin: [0, 12, 0, 0] })
       };
-      await this.pdfPreview.show((pdfMake as any).createPdf(doc), 'Cobros por vendedor', `cobros-por-vendedor-${this.desde}-al-${this.hasta}.pdf`);
+      await this.pdfPreview.show((pdfMake as any).createPdf(doc), 'Cobros por cobrador', `cobros-por-cobrador-${this.desde}-al-${this.hasta}.pdf`);
     } catch (error) {
-      console.error('No se pudo generar el reporte de cobros por vendedor:', error);
+      console.error('No se pudo generar el reporte de cobros por cobrador:', error);
       alerts.basicAlert('Error', error instanceof Error ? error.message : 'No se pudo generar el reporte PDF.', 'error');
     } finally {
       this.printingPdf = false;

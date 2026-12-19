@@ -39,7 +39,17 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
     { field: 'tipoPago', headerName: 'Tipo de pago', minWidth: 125 },
     { field: 'origen', headerName: 'Recibido en', minWidth: 150 },
     { field: 'comentario', headerName: 'Comentario', minWidth: 180 },
-    { headerName: 'Comprobante', cellRenderer: () => '<button type="button" class="btn btn-sm btn-outline-primary" aria-label="Previsualizar ticket PDF"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>', onCellClicked: params => this.previewTicket(params.data), minWidth: 115, maxWidth: 125, sortable: false, filter: false }
+    {
+      headerName: 'Comprobante',
+      cellRenderer: () => '<div class="d-flex align-items-center gap-1"><button type="button" class="btn btn-sm btn-outline-primary" data-ticket-action="preview" aria-label="Previsualizar ticket PDF" title="Ver comprobante PDF"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button><button type="button" class="btn btn-sm btn-outline-success" data-ticket-action="printer" aria-label="Enviar ticket a Mini Printer" title="Imprimir ticket térmico de 58 mm"><i class="bi bi-printer me-1"></i>Mini Printer</button></div>',
+      onCellClicked: params => {
+        const target = (params.event?.target as HTMLElement | null)?.closest<HTMLElement>('[data-ticket-action]');
+        const action = target?.dataset['ticketAction'];
+        if (action === 'preview') void this.sendTicket(params.data, 'preview');
+        if (action === 'printer') void this.sendTicket(params.data, 'printer');
+      },
+      minWidth: 205, maxWidth: 220, sortable: false, filter: false,
+    }
   ];
 
   agInit(params: ICellRendererParams): void {
@@ -49,7 +59,7 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
 
   refresh(params: ICellRendererParams): boolean { this.agInit(params); return true; }
 
-  private async previewTicket(payment: any): Promise<void> {
+  private async sendTicket(payment: any, destination: 'preview' | 'printer'): Promise<void> {
     try {
       await this.ticket.printCobranza({
         id: Number(payment.id), fecha: payment.fechaPago, hora: payment.hora, monto: Number(payment.monto || 0),
@@ -59,10 +69,10 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
         capitalPrestamo: Number(payment.capitalPrestamo || 0), interesTotal: Number(payment.interesTotal || 0),
         cuota: Number(payment.cuota || 0), numeroPagos: Number(payment.numeroPagos || 1),
         cobrador: payment.cobrador || 'COBRADOR', empresaId: Number(payment.empresaId || 0),
-      });
+      }, destination);
     } catch (error) {
-      console.error('No se pudo preparar el comprobante de Cobranza:', error);
-      alerts.basicAlert('No se pudo abrir', 'No se pudo preparar la vista previa del ticket PDF.', 'error');
+      console.error(destination === 'printer' ? 'No se pudo enviar el ticket de Cobranza a impresión:' : 'No se pudo preparar el comprobante de Cobranza:', error);
+      alerts.basicAlert(destination === 'printer' ? 'No se pudo imprimir' : 'No se pudo abrir', destination === 'printer' ? 'No se pudo abrir la impresión del ticket. Revisa que el navegador permita ventanas emergentes.' : 'No se pudo preparar la vista previa del ticket PDF.', 'error');
     }
   }
 }
