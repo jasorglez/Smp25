@@ -737,34 +737,41 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.saving = true;
     try {
       const saved: any = await firstValueFrom(this.customersService.createCobranzaLoan({ idCustomer: this.customer.id, numeroNotaVenta: receiptNumber, __consecutivoPrefijo: this.loanConsecutivePrefix, montoTotal: amount, montoInteresTotal: totalInterest, tasaInteresMensual: this.rateFor(totalInterest, amount), frecuenciaPago: this.loanForm.frecuenciaPago || 'MENSUAL', fechaInicio: this.loanForm.fechaInicio, fechaPrimerPago: this.loanForm.fechaPrimerPago, numeroCuotas: numberOfPayments, comentario: this.loanForm.comentario }));
-      const scheduleChanges = previewRows.filter(row => row.fecha !== this.scheduledDateForIndex(row.numero - 1, this.loanForm.fechaPrimerPago));
       let scheduleWarning = false;
-      if (scheduleChanges.length) {
-        try {
-          let loanWithInstallments = saved;
-          let installments = loanWithInstallments?.cuotas || loanWithInstallments?.Cuotas || [];
-          if (!saved?.id || installments.length < numberOfPayments || installments.some((item: any) => !item?.id)) {
-            const currentLoans = await firstValueFrom(this.customersService.getCobranzaLoans(Number(this.customer.id)));
-            loanWithInstallments = (currentLoans || []).find((item: any) => Number(item.id) === Number(saved?.id))
-              || (currentLoans || []).find((item: any) => String(item.numeroNotaVenta || '') === receiptNumber);
-            installments = loanWithInstallments?.cuotas || [];
-          }
-          if (installments.length < numberOfPayments) throw new Error('No se recuperaron todas las cuotas creadas.');
-          for (const row of scheduleChanges) {
-            const installment = installments.find((item: any) => Number(item.numeroCuota) === row.numero);
-            if (!installment?.id) throw new Error(`No se encontró el pago ${row.numero} para guardar su fecha.`);
-            await firstValueFrom(this.customersService.updateCobranzaInstallmentDate(Number(installment.id), { fechaProgramada: row.fecha }));
-          }
+      try {
+        let loanWithInstallments = saved;
+        let installments = loanWithInstallments?.cuotas || loanWithInstallments?.Cuotas || [];
+        if (!saved?.id || installments.length < numberOfPayments || installments.some((item: any) => !item?.id)) {
+          const currentLoans = await firstValueFrom(this.customersService.getCobranzaLoans(Number(this.customer.id)));
+          loanWithInstallments = (currentLoans || []).find((item: any) => Number(item.id) === Number(saved?.id))
+            || (currentLoans || []).find((item: any) => String(item.numeroNotaVenta || '') === receiptNumber);
+          installments = loanWithInstallments?.cuotas || [];
+        }
+        if (installments.length < numberOfPayments) throw new Error('No se recuperaron todas las cuotas creadas.');
+
+        // La API crea primero las fechas base; reconciliamos cada cuota contra
+        // el calendario validado que vio el usuario (incluida la regla de domingos).
+        const scheduleChanges = previewRows.filter(row => {
+          const installment = installments.find((item: any) => Number(item.numeroCuota) === row.numero);
+          return !installment?.id || this.dateForInput(installment.fechaProgramada) !== row.fecha;
+        });
+        for (const row of scheduleChanges) {
+          const installment = installments.find((item: any) => Number(item.numeroCuota) === row.numero);
+          if (!installment?.id) throw new Error(`No se encontró el pago ${row.numero} para guardar su fecha.`);
+          await firstValueFrom(this.customersService.updateCobranzaInstallmentDate(Number(installment.id), { fechaProgramada: row.fecha }));
+        }
+        if (scheduleChanges.length) {
           const verifiedLoans = await firstValueFrom(this.customersService.getCobranzaLoans(Number(this.customer.id)));
           const verifiedLoan = (verifiedLoans || []).find((item: any) => Number(item.id) === Number(loanWithInstallments?.id || saved?.id));
-          for (const row of scheduleChanges) {
+          const mismatch = previewRows.find(row => {
             const installment = (verifiedLoan?.cuotas || []).find((item: any) => Number(item.numeroCuota) === row.numero);
-            if (this.dateForInput(installment?.fechaProgramada) !== row.fecha) throw new Error(`No se confirmó la fecha del pago ${row.numero}.`);
-          }
-        } catch (error) {
-          console.error('El préstamo se creó, pero no se confirmaron todos los cambios del calendario:', error);
-          scheduleWarning = true;
+            return this.dateForInput(installment?.fechaProgramada) !== row.fecha;
+          });
+          if (mismatch) throw new Error(`No se confirmó la fecha del pago ${mismatch.numero}.`);
         }
+      } catch (error) {
+        console.error('El préstamo se creó, pero no se confirmaron todas las fechas del calendario:', error);
+        scheduleWarning = true;
       }
       this.saving = false; this.closeLoanModal();
       const nextFirstPayment = this.nextMonth();
@@ -783,7 +790,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         this.loanFilter = 'BALANCE'; this.applyLoanFilter();
         this.expandedLoanIds.add(Number(createdLoan.id)); this.restoreExpandedLoans();
       }
-      if (scheduleWarning) alerts.basicAlert('Préstamo creado con aviso', 'El préstamo se creó, pero no se confirmaron todas las fechas que ajustaste. Revisa su calendario y corrige las fechas pendientes.', 'warning');
+      if (scheduleWarning) alerts.basicAlert('Préstamo creado con aviso', 'El préstamo se creó, pero no se confirmaron todas las fechas del calendario. Revisa las cuotas antes de compartir el PDF.', 'warning');
     } catch (error: any) { console.error(error); this.saving = false; alerts.basicAlert('Error', error?.error?.error || 'No se pudo crear el préstamo y su calendario de pagos.', 'error'); }
   }
 
@@ -797,7 +804,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       const logo2 = company?.picture2 ? await this.base64EncodeService.convertImageToBase64(company.picture2) : null;
       const money = (value: any) => this.money(value);
       const date = (value: any) => value ? String(value).slice(0, 10).split('-').reverse().join('/') : '';
-      const installments = [...(loan.cuotas || [])].sort((a: any, b: any) => a.numeroCuota - b.numeroCuota);
+      const installments = [...(loan.cuotas || [])].filter((item: any) => item.active !== false).sort((a: any, b: any) => a.numeroCuota - b.numeroCuota);
       const principal = Number(loan.montoTotal || 0);
       const interest = Number(loan.totalInteres ?? installments.reduce((sum: number, item: any) => sum + Number(item.montoInteres || 0), 0));
       const interestRate = principal > 0 ? Math.round(interest / principal * 10000) / 100 : 0;

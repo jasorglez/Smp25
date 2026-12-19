@@ -11125,3 +11125,51 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Impresión predeterminada Mini printer al guardar abonos';
 GO
 -- END COBRANZA_PAYMENT_RECEIPT_DESTINATION_20261219
+
+-- BEGIN COBRANZA_SCHEDULE_SUNDAY_RECONCILIATION_20261219
+-- Fecha: 2026-12-19. Módulo: Cobranza / Calendario de pagos.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md.
+-- Publicación idempotente de la corrección de fechas guardadas del calendario.
+USE administration;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Calendario de pagos y Estado de Cuenta'
+      AND title = N'Fechas guardadas del calendario respetan domingos'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.807', N'Cobranza / Calendario de pagos y Estado de Cuenta', 'FIX',
+        N'Fechas guardadas del calendario respetan domingos',
+        N'Las fechas activas de cada cuota se sincronizan con el calendario revisado al crear el préstamo; el pagaré PDF y el Estado de Cuenta reflejan las fechas que quedaron guardadas.',
+        N'Mantiene los reportes de pagos iguales al calendario validado al crear el préstamo.',
+        N'Consulta e imprime calendarios con las fechas de pago correctas, respetando los domingos.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+UPDATE dbo.product_updates
+SET validationStatus = 'PASSED'
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Calendario de pagos y Estado de Cuenta'
+  AND title = N'Fechas guardadas del calendario respetan domingos';
+COMMIT TRANSACTION;
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Calendario de pagos y Estado de Cuenta'
+  AND title = N'Fechas guardadas del calendario respetan domingos';
+GO
+-- END COBRANZA_SCHEDULE_SUNDAY_RECONCILIATION_20261219

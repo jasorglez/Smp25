@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.806 (19 Dic 26 14:02) Impresión Mini printer al guardar abonos',
+  version: '5.00.807 (19 Dic 26 14:13) Calendarios respetan domingos',
 };
