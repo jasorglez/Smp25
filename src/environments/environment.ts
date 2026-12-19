@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.799 (18 Dic 26) Borrado en cascada de clientes y boton de borrar letra en cobranza',
+  version: '5.00.800 (18 Dic 26 19:49) Tickets y avisos de Cobranza en Telegram',
 };

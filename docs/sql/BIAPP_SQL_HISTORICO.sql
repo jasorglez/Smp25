@@ -10811,3 +10811,45 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND version = N'5.00.798' AND isActive = 1;
 GO
 -- END HR_DEPARTMENT_POSITION_EMPLOYEE_DELETE_GUARD_20261217
+
+-- BEGIN COBRANZA_TELEGRAM_PRINT_QUEUE_LOGIN_20261218
+-- Fecha: 2026-12-18. Módulo: Cobranza / Telegram e impresión.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md y ChatbotTelegram/chatBotTelegram/Services/Telegram/.
+-- Ejecutar únicamente este bloque; el archivo histórico completo no es un script de despliegue.
+USE administration;
+GO
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Telegram e impresión'
+      AND title = N'Ticket correcto y avisos de acceso de Cobranza'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.800', N'Cobranza / Telegram e impresión', 'FIX',
+        N'Ticket correcto y avisos de acceso de Cobranza',
+        N'Telegram identifica el número y monto del ticket solicitado y evita enviar un comprobante anterior cuando existe uno más reciente. Los avisos de ingreso al bot conservan su configuración después de reiniciar el servicio.',
+        N'Ayuda a entregar el comprobante correspondiente al abono actual, evita impresiones antiguas inesperadas y mantiene los avisos de acceso.',
+        N'Identifica el ticket antes de imprimir y recibe avisos de acceso sin volver a configurarlos.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PENDING', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Telegram e impresión'
+  AND title = N'Ticket correcto y avisos de acceso de Cobranza';
+GO
+-- END COBRANZA_TELEGRAM_PRINT_QUEUE_LOGIN_20261218
