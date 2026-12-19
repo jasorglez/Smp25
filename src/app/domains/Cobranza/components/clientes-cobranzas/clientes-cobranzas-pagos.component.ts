@@ -944,7 +944,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.balancesChanged.emit();
     try {
       const collector = this.users.find(user => Number(user.id) === Number(paymentForm.idUsuarioCobrador));
-      const selectedCollectorId = Number(paymentForm.idUsuarioCobrador || 0);
+      const selectedCollectorId = Number(paymentForm.idUsuarioCobrador || this.signalsService.getIdUSer()() || 0);
       const collectorName = collector?.displayName || ((!selectedCollectorId || selectedCollectorId === Number(this.signalsService.getIdUSer()())) ? this.signalsService.getDisplayName()() : '') || collector?.usersmall || 'COBRADOR';
       const receipt = {
         id: saved?.id, fecha: paymentForm.fechaPago, monto: amount,

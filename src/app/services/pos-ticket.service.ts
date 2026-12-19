@@ -4,7 +4,6 @@ import { Base64EncodeService } from 'app/services/base64encode.service';
 import { TrackingService } from 'app/services/tracking.service';
 import { PdfPreviewService } from 'app/services/pdf-preview.service';
 import { lastValueFrom, timeout } from 'rxjs';
-import { CobranzaImpresorasService } from './cobranza-impresoras.service';
 import { LocalPrinterService } from './local-printer.service';
 import { alerts } from 'app/helpers/alerts';
 import pdfMake from 'pdfmake/build/pdfmake';
@@ -46,7 +45,6 @@ export class PosTicketService {
   private base64EncodeService = inject(Base64EncodeService);
   private trackingService = inject(TrackingService);
   private pdfPreview = inject(PdfPreviewService);
-  private cobranzaImpresoras = inject(CobranzaImpresorasService);
   private localPrinter = inject(LocalPrinterService);
   private cobranzaLogoCache = new Map<number, string | null>();
 
@@ -121,15 +119,13 @@ export class PosTicketService {
     };
     const pdf = pdfMake.createPdf(doc, undefined, undefined, ticketFonts);
     if (destination === 'printer') {
-      const assignment = printerUserId > 0
-        ? (await lastValueFrom(this.cobranzaImpresoras.getAssignments(payment.empresaId)))
-            .find(item => Number(item.collectorUserId) === printerUserId)
+      const assignedPrinterName = printerUserId > 0
+        ? this.localPrinter.getAssignedPrinterName(payment.empresaId, printerUserId)
         : null;
-      const assignedModel = assignment?.model?.trim() || null;
       const pdfBase64 = await new Promise<string>((resolve, reject) => {
         try { pdf.getBase64(resolve); } catch (error) { reject(error); }
       });
-      const printerName = await this.localPrinter.printPdf(pdfBase64, assignedModel);
+      const printerName = await this.localPrinter.printPdf(pdfBase64, assignedPrinterName);
       alerts.basicAlert('Ticket enviado', `El comprobante se envió a ${printerName}.`, 'success');
       return;
     }

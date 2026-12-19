@@ -11313,3 +11313,39 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND version = N'5.00.812';
 GO
 -- END COBRANZA_USER_DEVICE_PRINT_UPDATE_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Impresoras por cobrador
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/Cobranza/pages/cobradores-cobranza.component.ts
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_LOCAL_PRINTER_PER_COLLECTOR_20261219
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Impresoras por cobrador'
+      AND title = N'Impresora física individual con guardado explícito' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.813', N'Cobranza / Impresoras por cobrador', 'FIX',
+     N'Impresora física individual con guardado explícito',
+     N'En Cobradores, el usuario elige el modelo y la impresora instalada en esta computadora para cada cobrador y pulsa Guardar. La selección local se conserva por empresa y cobrador.',
+     N'Evita enviar los tickets de distintos cobradores a una misma impresora por compartir modelo.',
+     N'Elige y guarda la impresora física de cada cobrador para entregar sus tickets correctamente.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresoras por cobrador'
+  AND title = N'Impresora física individual con guardado explícito' AND isActive = 1;
+GO
+-- END COBRANZA_LOCAL_PRINTER_PER_COLLECTOR_20261219

@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.812 (19 Dic 26 16:27) Impresión directa por equipo asignado',
+  version: '5.00.813 (19 Dic 26 16:55) Impresora física por cobrador',
 };

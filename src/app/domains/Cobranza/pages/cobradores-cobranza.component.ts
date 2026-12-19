@@ -17,46 +17,28 @@ import { AuthService } from 'app/services/auth.service';
 import { CobranzaEquiposService, CobranzaEquipo } from 'app/services/cobranza-equipos.service';
 import { CobranzaImpresorasService, CobranzaImpresoraAsignada } from 'app/services/cobranza-impresoras.service';
 import { PosTicketService } from 'app/services/pos-ticket.service';
+import { LocalPrinterService } from 'app/services/local-printer.service';
 import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
 
 @Component({
   selector: 'app-cobrador-equipo-asignado',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <ng-container *ngIf="canEdit; else readOnlyEquipment">
-      <div class="d-flex align-items-center gap-2">
-        <select class="form-select form-select-sm" [value]="user?.printer?.modelId || ''" [disabled]="!models.length || busy" [attr.aria-label]="'Equipo asignado a ' + (user?.displayName || user?.usersmall || 'cobrador')" (change)="changeEquipment($event)">
-          <option *ngIf="!user?.printer" value="">Caja de la tienda</option>
-          <option *ngFor="let model of models" [value]="model.id">{{ model.fabricante }} {{ model.modelo }}</option>
-        </select>
-        <span *ngIf="busy" class="spinner-border spinner-border-sm text-primary" role="status" aria-label="Guardando equipo"></span>
-      </div>
-    </ng-container>
-    <ng-template #readOnlyEquipment><span class="small text-muted">{{ parent?.printerLabel(user) }}</span></ng-template>
-  `,
+  template: `<div class="d-flex align-items-center gap-2"><span class="small text-truncate" [title]="parent?.printerLabel(user)">{{ parent?.printerLabel(user) }}</span><button *ngIf="canEdit" type="button" class="btn btn-sm btn-outline-primary" (click)="parent.openPrinterForm(user)">Configurar</button></div>`,
 })
 export class CobradorEquipoAsignadoCellComponent implements ICellRendererAngularComp {
   params: any;
   parent: any;
   user: any;
-  models: CobranzaEquipo[] = [];
   canEdit = false;
-  get busy(): boolean { return Number(this.parent?.assigningCollectorId) === Number(this.user?.id); }
 
   agInit(params: any): void { this.setParams(params); }
   refresh(params: any): boolean { this.setParams(params); return true; }
-
-  changeEquipment(event: Event): void {
-    const modelId = Number((event.target as HTMLSelectElement).value);
-    if (modelId > 0) this.parent.assignCollectorEquipment(this.user, modelId);
-  }
 
   private setParams(params: any): void {
     this.params = params;
     this.parent = params.context?.componentParent;
     this.user = params.data;
-    this.models = this.parent?.printerModels || [];
     this.canEdit = this.parent?.hasPrinterPermission === true;
   }
 }
@@ -116,6 +98,22 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
       </div>
     </section>
 
+    <div *ngIf="printerFormUser" class="history-modal-backdrop" (click)="closePrinterForm()" role="presentation">
+      <section class="history-modal p-4" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="printer-form-title" (click)="$event.stopPropagation()">
+        <div class="d-flex justify-content-between align-items-start mb-3"><div><h5 id="printer-form-title" class="mb-1">Impresora de {{ collectorName(printerFormUser) }}</h5><small class="text-muted">Se guarda para este cobrador en esta PC.</small></div><button type="button" class="btn-close" aria-label="Cerrar" (click)="closePrinterForm()"></button></div>
+        <label class="form-label fw-semibold" for="printer-model">Modelo del equipo</label>
+        <select id="printer-model" class="form-select mb-3" [(ngModel)]="printerFormModelId" [disabled]="assigningCollectorId !== null">
+          <option [ngValue]="0">Selecciona un modelo</option>
+          <option *ngFor="let model of printerModels" [ngValue]="model.id">{{ model.fabricante }} {{ model.modelo }}</option>
+        </select>
+        <label class="form-label fw-semibold" for="printer-name">Impresora instalada en esta PC</label>
+        <div class="input-group mb-2"><select id="printer-name" class="form-select" [(ngModel)]="printerFormName" [disabled]="assigningCollectorId !== null || loadingLocalPrinters"><option value="">Selecciona una impresora</option><option *ngFor="let name of localPrinters" [value]="name">{{ name }}</option></select><button type="button" class="btn btn-outline-secondary" (click)="loadLocalPrinters()" [disabled]="loadingLocalPrinters">Actualizar</button></div>
+        <div *ngIf="localPrinterError" class="alert alert-warning py-2 small">{{ localPrinterError }}</div>
+        <p class="small text-muted">Si hay dos impresoras del mismo modelo, el nombre de esta lista identifica cuál recibirá los tickets.</p>
+        <div class="d-flex justify-content-end gap-2 mt-3"><button type="button" class="btn btn-outline-secondary" (click)="closePrinterForm()" [disabled]="assigningCollectorId !== null">Deshacer</button><button type="button" class="btn btn-primary" (click)="savePrinterForm()" [disabled]="!printerFormModelId || !printerFormName || !localPrinters.includes(printerFormName) || assigningCollectorId !== null"><i class="bi bi-floppy me-1"></i>{{ assigningCollectorId !== null ? 'Guardando…' : 'Guardar' }}</button></div>
+      </section>
+    </div>
+
     <div *ngIf="historyCollector" class="history-modal-backdrop" (click)="closeCollectorHistory()" role="presentation">
       <section class="history-modal" role="dialog" aria-modal="true" aria-labelledby="collector-history-title" (click)="$event.stopPropagation()">
         <header class="history-modal-header">
@@ -153,6 +151,7 @@ export class CobradoresCobranzaComponent {
   private equiposService = inject(CobranzaEquiposService);
   private printersService = inject(CobranzaImpresorasService);
   private ticketService = inject(PosTicketService);
+  private localPrinter = inject(LocalPrinterService);
   private refreshVersion = signal(0);
 
   users: any[] = [];
@@ -163,6 +162,12 @@ export class CobradoresCobranzaComponent {
   error = '';
   printerAccessError = false;
   printerModels: CobranzaEquipo[] = [];
+  printerFormUser: any = null;
+  printerFormModelId = 0;
+  printerFormName = '';
+  localPrinters: string[] = [];
+  loadingLocalPrinters = false;
+  localPrinterError = '';
   private gridApi: any = null;
   assigningCollectorId: number | null = null;
   historyCollector: any = null;
@@ -174,7 +179,7 @@ export class CobradoresCobranzaComponent {
   readonly columns: ColDef[] = [
     { headerName: 'Nombre', valueGetter: params => params.data?.displayName || params.data?.usersmall || '', minWidth: 180 },
     { field: 'email', headerName: 'Correo', minWidth: 220 },
-    { headerName: 'Equipo asignado', cellRenderer: CobradorEquipoAsignadoCellComponent, minWidth: 220, sortable: false, filter: false },
+    { headerName: 'Equipo asignado', cellRenderer: CobradorEquipoAsignadoCellComponent, minWidth: 300, sortable: false, filter: false },
     { colId: 'detalleCobros', headerName: 'Historial', cellRenderer: CobradorHistorialCellComponent, minWidth: 175, maxWidth: 195, sortable: false, filter: false },
     { headerName: 'Total cobrado', valueGetter: params => (params.data?.cobros || []).reduce((sum: number, payment: any) => sum + Number(payment.monto || 0), 0), valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)), minWidth: 150 }
   ];
@@ -269,7 +274,8 @@ export class CobradoresCobranzaComponent {
   printerLabel(user: any): string {
     if (!this.hasPrinterPermission) return 'Sin acceso';
     const printer: CobranzaImpresoraAsignada | null = user?.printer || null;
-    return printer ? `${printer.manufacturer} ${printer.model}` : 'Caja de la tienda';
+    const localName = this.localPrinter.getAssignedPrinterName(this.companyId, Number(user?.id));
+    return localName ? `${printer ? `${printer.manufacturer} ${printer.model} · ` : ''}${localName}` : (printer ? `${printer.manufacturer} ${printer.model} · sin impresora física` : 'Sin impresora asignada');
   }
 
   openCollectorHistory(user: any): void { if (user?.cobros?.length) this.historyCollector = user; }
@@ -304,13 +310,50 @@ export class CobradoresCobranzaComponent {
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('es-MX', { hour12: false });
   }
 
-  assignCollectorEquipment(user: any, modelId: number): void {
+  openPrinterForm(user: any): void {
+    if (!this.hasPrinterPermission || this.assigningCollectorId !== null) return;
+    this.printerFormUser = user;
+    this.printerFormModelId = Number(user?.printer?.modelId || 0);
+    this.printerFormName = this.localPrinter.getAssignedPrinterName(this.companyId, Number(user?.id)) || '';
+    this.localPrinterError = '';
+    this.loadLocalPrinters();
+  }
+
+  closePrinterForm(): void {
+    if (this.assigningCollectorId !== null) return;
+    this.printerFormUser = null;
+  }
+
+  async loadLocalPrinters(): Promise<void> {
+    this.loadingLocalPrinters = true;
+    this.localPrinterError = '';
+    try {
+      this.localPrinters = await this.localPrinter.listPrinters();
+      if (this.printerFormName && !this.localPrinters.includes(this.printerFormName)) {
+        this.localPrinterError = `La impresora guardada (${this.printerFormName}) no está instalada en esta PC.`;
+      }
+    } catch (error: any) {
+      this.localPrinters = [];
+      this.localPrinterError = error?.message || 'No se pudieron consultar las impresoras. Revisa QZ Tray.';
+    } finally {
+      this.loadingLocalPrinters = false;
+    }
+  }
+
+  savePrinterForm(): void {
+    const user = this.printerFormUser;
     const collectorUserId = Number(user?.id);
-    if (!this.hasPrinterPermission || !collectorUserId || !modelId || !this.companyId || this.assigningCollectorId !== null) return;
-    if (Number(user?.printer?.modelId) === modelId) return;
-    this.assigningCollectorId = collectorUserId;
-    this.printersService.assignEquipment(this.companyId, collectorUserId, modelId).subscribe({
-      next: assignment => {
+    const modelId = Number(this.printerFormModelId);
+    const localPrinterName = this.printerFormName;
+    if (!this.hasPrinterPermission || !collectorUserId || !modelId || !localPrinterName || !this.localPrinters.includes(localPrinterName) || !this.companyId || this.assigningCollectorId !== null) return;
+    const finishSave = (assignment: CobranzaImpresoraAsignada) => {
+        try {
+          this.localPrinter.saveAssignedPrinterName(this.companyId, collectorUserId, localPrinterName);
+        } catch (error) {
+          this.assigningCollectorId = null;
+          alerts.basicAlert('No se pudo guardar', 'Esta PC no permitió guardar la impresora. Revisa el almacenamiento del navegador.', 'error');
+          return;
+        }
         const model = this.printerModels.find(item => Number(item.id) === modelId);
         const savedAssignment: CobranzaImpresoraAsignada = {
           ...assignment,
@@ -321,9 +364,17 @@ export class CobradoresCobranzaComponent {
         };
         this.users = this.users.map(row => Number(row.id) === collectorUserId ? { ...row, printer: savedAssignment } : row);
         this.assigningCollectorId = null;
+        this.printerFormUser = null;
         this.gridApi?.refreshCells({ force: true });
-        alerts.basicAlert('Equipo asignado', 'Se guardó el modelo individual de impresión para este usuario.', 'success');
-      },
+        alerts.basicAlert('Impresora guardada', `Los tickets de ${this.collectorName(user)} irán a ${localPrinterName}.`, 'success');
+    };
+    this.assigningCollectorId = collectorUserId;
+    if (Number(user?.printer?.modelId) === modelId) {
+      finishSave(user.printer);
+      return;
+    }
+    this.printersService.assignEquipment(this.companyId, collectorUserId, modelId).subscribe({
+      next: assignment => finishSave(assignment),
       error: error => {
         console.error('No se pudo asignar el equipo al cobrador', error);
         this.assigningCollectorId = null;
