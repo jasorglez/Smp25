@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AgGridModule } from 'ag-grid-angular';
+import { AgGridModule, ICellRendererAngularComp } from 'ag-grid-angular';
 import { ColDef } from 'ag-grid-enterprise';
 import { catchError, forkJoin, of, switchMap, throwError } from 'rxjs';
 import { CatalogsService } from 'app/services/catalogs.service';
@@ -20,15 +20,57 @@ import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
 import { CobradoresCobranzaDetailComponent } from './cobradores-cobranza-detail.component';
 
 @Component({
+  selector: 'app-cobrador-equipo-asignado',
+  standalone: true,
+  imports: [CommonModule],
+  template: `
+    <ng-container *ngIf="canEdit; else readOnlyEquipment">
+      <div class="d-flex align-items-center gap-2">
+        <select class="form-select form-select-sm" [value]="user?.printer?.modelId || ''" [disabled]="!models.length || busy" [attr.aria-label]="'Equipo asignado a ' + (user?.displayName || user?.usersmall || 'cobrador')" (change)="changeEquipment($event)">
+          <option *ngIf="!user?.printer" value="">Selecciona equipo</option>
+          <option *ngFor="let model of models" [value]="model.id">{{ model.fabricante }} {{ model.modelo }}</option>
+        </select>
+        <span *ngIf="busy" class="spinner-border spinner-border-sm text-primary" role="status" aria-label="Guardando equipo"></span>
+      </div>
+    </ng-container>
+    <ng-template #readOnlyEquipment><span class="small text-muted">{{ parent?.printerLabel(user) }}</span></ng-template>
+  `,
+})
+export class CobradorEquipoAsignadoCellComponent implements ICellRendererAngularComp {
+  params: any;
+  parent: any;
+  user: any;
+  models: CobranzaEquipo[] = [];
+  canEdit = false;
+  get busy(): boolean { return Number(this.parent?.assigningCollectorId) === Number(this.user?.id); }
+
+  agInit(params: any): void { this.setParams(params); }
+  refresh(params: any): boolean { this.setParams(params); return true; }
+
+  changeEquipment(event: Event): void {
+    const modelId = Number((event.target as HTMLSelectElement).value);
+    if (modelId > 0) this.parent.assignCollectorEquipment(this.user, modelId);
+  }
+
+  private setParams(params: any): void {
+    this.params = params;
+    this.parent = params.context?.componentParent;
+    this.user = params.data;
+    this.models = this.parent?.printerModels || [];
+    this.canEdit = this.parent?.hasPrinterPermission === true;
+  }
+}
+
+@Component({
   selector: 'app-cobradores-cobranza',
   standalone: true,
-  imports: [CommonModule, FormsModule, AgGridModule],
+  imports: [CommonModule, FormsModule, AgGridModule, CobradorEquipoAsignadoCellComponent],
   template: `
     <section class="card border-0 shadow-sm">
       <div class="card-body p-3 p-md-4">
         <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-4">
           <div><small class="text-primary fw-bold">COBRANZA</small><h4 class="mb-1">Cobradores</h4><small class="text-muted">Usuarios activos registrados en esta empresa.</small></div>
-          <button class="btn btn-outline-primary btn-sm" type="button" (click)="refresh()" [disabled]="loading"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button>
+          <div class="d-flex align-items-center gap-2"><span *ngIf="loading && users.length" class="small text-muted" role="status"><span class="spinner-border spinner-border-sm text-primary me-1" aria-hidden="true"></span>Actualizando</span><button class="btn btn-outline-primary btn-sm" type="button" (click)="refresh()" [disabled]="loading"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button></div>
         </div>
         <div class="report-toolbar row g-2 align-items-end mb-3">
           <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="cobradores-desde">Desde</label><input id="cobradores-desde" type="date" class="form-control form-control-sm" [(ngModel)]="desde"></div>
@@ -39,9 +81,9 @@ import { CobradoresCobranzaDetailComponent } from './cobradores-cobranza-detail.
         <div *ngIf="printerAccessError" class="alert alert-warning py-2 small" role="status">
           No se pudo consultar el equipo asignado. Verifica el acceso al permiso Equipos de Impresión.
         </div>
-        <div *ngIf="loading" class="text-center text-muted py-5" role="status"><span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span>Cargando cobradores…</div>
+        <div *ngIf="loading && !users.length" class="text-center text-muted py-5" role="status"><span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span>Cargando cobradores…</div>
         <div *ngIf="error" class="alert alert-warning mb-0" role="alert"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>
-        <div *ngIf="!loading && !error && users.length" class="grid-shell">
+        <div *ngIf="!error && users.length" class="grid-shell">
           <ag-grid-angular class="ag-theme-quartz small-text-ag-grid d-block" style="width:100%;height: min(55vh, 520px);min-height:280px"
             [rowData]="users" [columnDefs]="columns" [defaultColDef]="defaultColDef" [localeText]="localeText" [gridOptions]="gridOptions" [context]="gridContext">
           </ag-grid-angular>
@@ -54,37 +96,8 @@ import { CobradoresCobranzaDetailComponent } from './cobradores-cobranza-detail.
       </div>
     </section>
 
-    <div *ngIf="selectedCollector" class="printer-modal-backdrop" (click)="closePrinterPanel()" role="presentation">
-      <section class="printer-modal" role="dialog" aria-modal="true" aria-labelledby="printer-modal-title" (click)="$event.stopPropagation()">
-        <div class="printer-modal-header">
-          <div><small class="text-primary fw-bold">COBRANZA · EQUIPO</small><h5 id="printer-modal-title" class="mb-1">{{ collectorName(selectedCollector) }}</h5><small class="text-muted">Elige el equipo que tendrá asignado este cobrador.</small></div>
-          <button type="button" class="btn-close" aria-label="Cerrar" (click)="closePrinterPanel()"></button>
-        </div>
-        <div class="printer-modal-body">
-          <div class="alert mb-3" [ngClass]="selectedCollector.printer ? 'alert-success' : 'alert-light border'">
-            <div class="fw-semibold"><i class="bi bi-printer me-2"></i>{{ selectedCollector.printer ? 'Equipo actual' : 'Sin equipo asignado' }}</div>
-            <div *ngIf="selectedCollector.printer" class="small mt-1">{{ selectedCollector.printer.manufacturer }} {{ selectedCollector.printer.model }}</div>
-          </div>
-          <label for="collectorPrinterModel" class="form-label">Equipo</label>
-          <div *ngIf="printerModelsLoading" class="text-muted small mb-2"><span class="spinner-border spinner-border-sm me-1"></span>Cargando modelos…</div>
-          <select id="collectorPrinterModel" class="form-select" [(ngModel)]="selectedPrinterModelId" [disabled]="printerModelsLoading || assigningEquipment || !printerModels.length">
-            <option [ngValue]="null">Selecciona un equipo</option>
-            <option *ngFor="let model of printerModels" [ngValue]="model.id">{{ model.fabricante }} {{ model.modelo }}</option>
-          </select>
-          <div *ngIf="!printerModelsLoading && !printerModels.length" class="form-text text-warning">No hay modelos habilitados para impresión en el catálogo de esta empresa.</div>
-
-        </div>
-        <div class="printer-modal-footer">
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closePrinterPanel()" [disabled]="assigningEquipment">Cerrar</button>
-          <button type="button" class="btn btn-sm btn-primary" (click)="assignEquipment()" [disabled]="!selectedPrinterModelId || assigningEquipment || printerModelsLoading">
-            <span *ngIf="assigningEquipment" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-            <i *ngIf="!assigningEquipment" class="bi bi-check2 me-1"></i>{{ assigningEquipment ? 'Guardando…' : 'Guardar equipo' }}
-          </button>
-        </div>
-      </section>
-    </div>
   `,
-  styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; } .printer-modal-backdrop { position:fixed; inset:0; z-index:1060; display:grid; place-items:center; padding:1rem; background:#17263b80; } .printer-modal { width:min(100%, 540px); max-height:90vh; overflow:auto; border-radius:14px; background:#fff; box-shadow:0 1rem 3rem #14243d40; } .printer-modal-header,.printer-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; } .printer-modal-header { border-bottom:1px solid #e8edf3; } .printer-modal-body { padding:1.25rem; } .printer-modal-footer { border-top:1px solid #e8edf3; justify-content:flex-end; }']
+  styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; }']
 })
 export class CobradoresCobranzaComponent {
   private signalsService = inject(SignalsService);
@@ -106,31 +119,41 @@ export class CobradoresCobranzaComponent {
   printingPdf = false;
   error = '';
   printerAccessError = false;
-  selectedCollector: any = null;
   printerModels: CobranzaEquipo[] = [];
-  selectedPrinterModelId: number | null = null;
-  printerModelsLoading = false;
-  assigningEquipment = false;
+  assigningCollectorId: number | null = null;
   companyId = 0;
   readonly localeText = AG_GRID_LOCALE_ES;
-  readonly defaultColDef: ColDef = { sortable: true, filter: true, floatingFilter: true, resizable: true, flex: 1, minWidth: 180, suppressHeaderMenuButton: true };
-  readonly gridOptions: any = { animateRows: true, rowHeight: 38, masterDetail: true, detailRowHeight: 310, isRowMaster: (user: any) => (user?.cobros?.length || 0) > 0, detailCellRenderer: CobradoresCobranzaDetailComponent };
+  readonly defaultColDef: ColDef = { sortable: true, filter: true, floatingFilter: false, resizable: true, flex: 1, minWidth: 180, suppressHeaderMenuButton: true };
+  readonly gridOptions: any = { animateRows: false, rowHeight: 38, masterDetail: true, detailRowHeight: 310, isRowMaster: (user: any) => (user?.cobros?.length || 0) > 0, detailCellRenderer: CobradoresCobranzaDetailComponent };
   readonly gridContext = { componentParent: this };
   readonly columns: ColDef[] = [
     { headerName: 'Nombre', valueGetter: params => params.data?.displayName || params.data?.usersmall || '', minWidth: 180 },
     { field: 'email', headerName: 'Correo', minWidth: 220 },
-    { headerName: 'Equipo asignado', valueGetter: params => this.printerLabel(params.data), minWidth: 185, sortable: true, filter: true },
-    { headerName: 'Asignación', cellRenderer: params => params.context?.componentParent?.hasPrinterPermission ? '<button type="button" class="btn btn-sm btn-outline-primary">Elegir equipo</button>' : '', onCellClicked: params => { if (this.hasPrinterPermission) this.openPrinterPanel(params.data); }, minWidth: 145, maxWidth: 160, sortable: false, filter: false },
-    { colId: 'detalleCobros', headerName: 'Pagos', valueGetter: params => `${params.data?.cobros?.length || 0} cobros · ver detalle`, cellRenderer: 'agGroupCellRenderer', cellRendererParams: { suppressCount: true }, minWidth: 190, sortable: false, filter: false },
+    { headerName: 'Equipo asignado', cellRenderer: CobradorEquipoAsignadoCellComponent, minWidth: 220, sortable: false, filter: false },
+    {
+      colId: 'detalleCobros', headerName: 'Historial',
+      cellRenderer: params => {
+        const count = Number(params.data?.cobros?.length || 0);
+        return count
+          ? `<button type="button" class="btn btn-sm btn-outline-primary" data-history-action="toggle" aria-label="Ver historial de ${count} cobros"><i class="bi bi-clock-history me-1"></i>Ver historial (${count})</button>`
+          : '<span class="small text-muted">Sin abonos</span>';
+      },
+      onCellClicked: params => {
+        const target = (params.event?.target as HTMLElement | null)?.closest<HTMLElement>('[data-history-action="toggle"]');
+        if (target && params.data?.cobros?.length) params.node.setExpanded(!params.node.expanded);
+      },
+      minWidth: 175, maxWidth: 195, sortable: false, filter: false,
+    },
     { headerName: 'Total cobrado', valueGetter: params => (params.data?.cobros || []).reduce((sum: number, payment: any) => sum + Number(payment.monto || 0), 0), valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)), minWidth: 150 }
   ];
 
   constructor() {
     effect(onCleanup => {
       const companyId = Number(this.signalsService.getRootSelectedBySidebar()()) || 0;
+      const companyChanged = this.companyId !== companyId;
       this.companyId = companyId;
       this.refreshVersion();
-      this.users = [];
+      if (companyChanged) this.users = [];
       this.error = '';
       if (companyId <= 0) { this.loading = false; this.error = 'Selecciona una empresa para consultar sus cobradores.'; return; }
 
@@ -141,13 +164,15 @@ export class CobradoresCobranzaComponent {
         users: this.usersService.get2fieldsUsers(companyId),
         loans: this.customersService.getCobranzaDashboard(companyId),
         paymentTypes: this.catalogsService.getCatalogsFromAdmon(companyId, 'COBRO_PAGO').pipe(catchError(() => of([]))),
-        printers: canManagePrinters ? this.printersService.getAssignments(companyId).pipe(catchError(error => { this.printerAccessError = true; console.warn('No se pudieron consultar terminales de Cobranza', error); return of([]); })) : of([])
+        printers: canManagePrinters ? this.printersService.getAssignments(companyId).pipe(catchError(error => { this.printerAccessError = true; console.warn('No se pudieron consultar terminales de Cobranza', error); return of([]); })) : of([]),
+        models: canManagePrinters ? this.equiposService.getByCompany(companyId).pipe(catchError(error => { this.printerAccessError = true; console.warn('No se pudieron consultar modelos de impresión', error); return of([]); })) : of([])
       }).pipe(
-        switchMap(({ users, loans, paymentTypes, printers }: any) => users?.status === false || !Array.isArray(loans)
+        switchMap(({ users, loans, paymentTypes, printers, models }: any) => users?.status === false || !Array.isArray(loans)
           ? throwError(() => new Error('No se pudo consultar la lista de usuarios y cobros de la empresa.'))
-          : of({ users: Array.isArray(users?.data) ? users.data : [], loans, paymentTypes, printers }))
+          : of({ users: Array.isArray(users?.data) ? users.data : [], loans, paymentTypes, printers, models }))
       ).subscribe({
-        next: ({ users, loans, paymentTypes, printers }) => {
+        next: ({ users, loans, paymentTypes, printers, models }) => {
+          this.printerModels = (models || []).filter((model: CobranzaEquipo) => model.active && model.permiteImpresion);
           const printersByUser = new Map<number, CobranzaImpresoraAsignada>((printers || []).map((printer: CobranzaImpresoraAsignada) => [Number(printer.collectorUserId), printer]));
           const paymentTypeNames = new Map<number, string>((paymentTypes || []).map((type: any) => [Number(type.id), type.description]));
           const usersById = new Map<number, any>((users || []).map((user: any) => [Number(user.id), user]));
@@ -214,57 +239,26 @@ export class CobradoresCobranzaComponent {
     return printer ? `${printer.manufacturer} ${printer.model}` : 'Sin equipo asignado';
   }
 
-  collectorName(user: any): string {
-    return user?.displayName || user?.usersmall || user?.email || `Cobrador #${user?.id || ''}`;
-  }
-
   private receiptTime(value: any): string {
     if (!value) return '';
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('es-MX', { hour12: false });
   }
 
-  openPrinterPanel(user: any): void {
-    if (!this.hasPrinterPermission) {
-      alerts.basicAlert('Permiso requerido', 'Necesitas el permiso Equipos de Impresión para administrar las terminales de cobradores.', 'warning');
-      return;
-    }
-    if (!user?.id || !this.companyId) return;
-    this.selectedCollector = user;
-    this.selectedPrinterModelId = user.printer?.modelId || null;
-    this.printerModels = [];
-    this.printerModelsLoading = true;
-    this.equiposService.getByCompany(this.companyId).subscribe({
-      next: items => {
-        this.printerModels = (items || []).filter(item => item.active && item.permiteImpresion);
-        this.printerModelsLoading = false;
-      },
-      error: error => {
-        console.error('No se pudieron cargar modelos de impresión para asignación', error);
-        this.printerModelsLoading = false;
-        alerts.basicAlert('Error', 'No se pudieron consultar los modelos de impresión de esta empresa.', 'error');
-      }
-    });
-  }
-
-  closePrinterPanel(): void {
-    if (this.assigningEquipment) return;
-    this.selectedCollector = null;
-  }
-
-  assignEquipment(): void {
-    if (!this.selectedCollector || !this.selectedPrinterModelId || this.assigningEquipment) return;
-    this.assigningEquipment = true;
-    this.printersService.assignEquipment(this.companyId, Number(this.selectedCollector.id), this.selectedPrinterModelId).subscribe({
+  assignCollectorEquipment(user: any, modelId: number): void {
+    const collectorUserId = Number(user?.id);
+    if (!this.hasPrinterPermission || !collectorUserId || !modelId || !this.companyId || this.assigningCollectorId !== null) return;
+    if (Number(user?.printer?.modelId) === modelId) return;
+    this.assigningCollectorId = collectorUserId;
+    this.printersService.assignEquipment(this.companyId, collectorUserId, modelId).subscribe({
       next: assignment => {
         this.users = this.users.map(user => Number(user.id) === Number(assignment.collectorUserId) ? { ...user, printer: assignment } : user);
-        this.assigningEquipment = false;
-        this.selectedCollector = null;
-        alerts.basicAlert('Equipo asignado', 'El cobrador ya puede consultar el equipo asignado desde su app.', 'success');
+        this.assigningCollectorId = null;
+        alerts.basicAlert('Equipo asignado', 'Se actualizó el equipo de impresión de este cobrador.', 'success');
       },
       error: error => {
         console.error('No se pudo asignar el equipo al cobrador', error);
-        this.assigningEquipment = false;
+        this.assigningCollectorId = null;
         alerts.basicAlert('No se pudo asignar', error?.error?.message || 'Revisa que el equipo siga activo e inténtalo otra vez.', 'error');
       }
     });

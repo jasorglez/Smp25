@@ -36,9 +36,6 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
     { field: 'prestamo', headerName: 'Préstamo', minWidth: 105 },
     { field: 'cuota', headerName: 'Letra', minWidth: 90 },
     { field: 'monto', headerName: 'Monto', minWidth: 130, valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)) },
-    { field: 'tipoPago', headerName: 'Tipo de pago', minWidth: 125 },
-    { field: 'origen', headerName: 'Recibido en', minWidth: 150 },
-    { field: 'comentario', headerName: 'Comentario', minWidth: 180 },
     {
       headerName: 'Comprobante',
       cellRenderer: () => '<div class="d-flex align-items-center gap-1"><button type="button" class="btn btn-sm btn-outline-primary" data-ticket-action="preview" aria-label="Previsualizar ticket PDF" title="Ver comprobante PDF"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button><button type="button" class="btn btn-sm btn-outline-success" data-ticket-action="printer" aria-label="Enviar ticket a Mini Printer" title="Imprimir ticket térmico de 58 mm"><i class="bi bi-printer me-1"></i>Mini Printer</button></div>',
@@ -49,7 +46,10 @@ export class CobradoresCobranzaDetailComponent implements ICellRendererAngularCo
         if (action === 'printer') void this.sendTicket(params.data, 'printer');
       },
       minWidth: 205, maxWidth: 220, sortable: false, filter: false,
-    }
+    },
+    { field: 'tipoPago', headerName: 'Tipo de pago', minWidth: 125 },
+    { field: 'origen', headerName: 'Recibido en', minWidth: 150 },
+    { field: 'comentario', headerName: 'Comentario', minWidth: 180 },
   ];
 
   agInit(params: ICellRendererParams): void {
