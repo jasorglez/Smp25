@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.810 (19 Dic 26 15:22) Historial de impresión y grid estable',
+  version: '5.00.811 (19 Dic 26 15:40) Historial directo y equipos individuales',
 };

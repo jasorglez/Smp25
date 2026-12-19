@@ -11247,11 +11247,11 @@ BEGIN
     )
     VALUES
     (
-        NULL, NULL, N'5.00.810', N'Cobranza / Cobradores', 'IMPROVEMENT',
+        NULL, NULL, N'5.00.811', N'Cobranza / Cobradores', 'FIX',
         N'Reimpresión de tickets desde el historial de cobradores',
-        N'En Cobradores se asigna el equipo desde el combo Equipo asignado; el botón Historial abre los abonos con opciones Mini Printer sin PDF o comprobante PDF. El reporte se identifica por cobrador.',
-        N'Permite asignar impresoras, probar o reimprimir tickets históricos y encontrar el reporte con el nombre de rol correcto.',
-        N'Asigna impresoras y reimprime tickets desde el historial de cada cobrador.',
+        N'El botón Ver historial abre directamente los abonos del cobrador con acciones PDF y Mini Printer. El combo Equipo asignado conserva la selección individual de cada cobrador.',
+        N'Facilita abrir e imprimir abonos históricos y respeta las diferentes impresoras asignadas.',
+        N'Abre e imprime abonos históricos con un clic, conservando el equipo de cada cobrador.',
         SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
         'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1
     );

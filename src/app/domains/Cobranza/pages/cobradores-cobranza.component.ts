@@ -16,8 +16,8 @@ import { UsersService } from 'app/services/users.service';
 import { AuthService } from 'app/services/auth.service';
 import { CobranzaEquiposService, CobranzaEquipo } from 'app/services/cobranza-equipos.service';
 import { CobranzaImpresorasService, CobranzaImpresoraAsignada } from 'app/services/cobranza-impresoras.service';
+import { PosTicketService } from 'app/services/pos-ticket.service';
 import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
-import { CobradoresCobranzaDetailComponent } from './cobradores-cobranza-detail.component';
 
 @Component({
   selector: 'app-cobrador-equipo-asignado',
@@ -62,9 +62,29 @@ export class CobradorEquipoAsignadoCellComponent implements ICellRendererAngular
 }
 
 @Component({
+  selector: 'app-cobrador-historial-cell',
+  standalone: true,
+  imports: [CommonModule],
+  template: `<button type="button" class="btn btn-sm btn-outline-primary" [disabled]="!count" [attr.aria-label]="'Ver historial de ' + count + ' cobros'" (click)="openHistory()"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>{{ count ? 'Ver historial (' + count + ')' : 'Sin abonos' }}</button>`,
+})
+export class CobradorHistorialCellComponent implements ICellRendererAngularComp {
+  parent: any;
+  user: any;
+  count = 0;
+  agInit(params: any): void { this.setParams(params); }
+  refresh(params: any): boolean { this.setParams(params); return true; }
+  openHistory(): void { if (this.count) this.parent.openCollectorHistory(this.user); }
+  private setParams(params: any): void {
+    this.parent = params.context?.componentParent;
+    this.user = params.data;
+    this.count = Number(this.user?.cobros?.length || 0);
+  }
+}
+
+@Component({
   selector: 'app-cobradores-cobranza',
   standalone: true,
-  imports: [CommonModule, FormsModule, AgGridModule, CobradorEquipoAsignadoCellComponent],
+  imports: [CommonModule, FormsModule, AgGridModule, CobradorEquipoAsignadoCellComponent, CobradorHistorialCellComponent],
   template: `
     <section class="card border-0 shadow-sm">
       <div class="card-body p-3 p-md-4">
@@ -96,8 +116,30 @@ export class CobradorEquipoAsignadoCellComponent implements ICellRendererAngular
       </div>
     </section>
 
+    <div *ngIf="historyCollector" class="history-modal-backdrop" (click)="closeCollectorHistory()" role="presentation">
+      <section class="history-modal" role="dialog" aria-modal="true" aria-labelledby="collector-history-title" (click)="$event.stopPropagation()">
+        <header class="history-modal-header">
+          <div><small class="text-primary fw-bold">COBRANZA · HISTORIAL</small><h5 id="collector-history-title" class="mb-1">{{ collectorName(historyCollector) }}</h5><small class="text-muted">{{ historyCollector.cobros.length }} abonos registrados</small></div>
+          <button type="button" class="btn-close" aria-label="Cerrar historial" (click)="closeCollectorHistory()"></button>
+        </header>
+        <div class="history-modal-body">
+          <div class="history-table-wrap">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead><tr><th>Fecha</th><th>Cliente</th><th>Préstamo</th><th>Letra</th><th class="text-end">Monto</th><th>Forma de pago</th><th>Comprobante</th></tr></thead>
+              <tbody><tr *ngFor="let payment of historyCollector.cobros">
+                <td>{{ paymentDateLabel(payment.fechaPago) }}</td><td>{{ payment.cliente }}</td><td>#{{ payment.prestamo }}</td><td>{{ payment.cuota }}</td>
+                <td class="text-end fw-semibold">{{ payment.monto | currency:'MXN' }}</td><td>{{ payment.tipoPago }}</td>
+                <td><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary" (click)="sendHistoryTicket(payment, 'preview')"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button><button type="button" class="btn btn-sm btn-outline-success" (click)="sendHistoryTicket(payment, 'printer')"><i class="bi bi-printer me-1"></i>Mini Printer</button></div></td>
+              </tr></tbody>
+            </table>
+          </div>
+        </div>
+        <footer class="history-modal-footer"><span class="fw-semibold">Total: {{ historyTotal | currency:'MXN' }}</span><button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeCollectorHistory()">Cerrar</button></footer>
+      </section>
+    </div>
+
   `,
-  styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; }']
+  styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; } .history-modal-backdrop { position:fixed; inset:0; z-index:1060; display:grid; place-items:center; padding:1rem; background:#17263b80; } .history-modal { width:min(100%, 1180px); max-height:90vh; display:flex; flex-direction:column; overflow:hidden; border-radius:14px; background:#fff; box-shadow:0 1rem 3rem #14243d40; } .history-modal-header,.history-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid #e8edf3; } .history-modal-footer { border-top:1px solid #e8edf3; border-bottom:0; } .history-modal-body { padding:1rem; overflow:auto; } .history-table-wrap { overflow:auto; border:1px solid #e5eaf0; border-radius:8px; } .history-table-wrap th { white-space:nowrap; background:#f5f8fc; }']
 })
 export class CobradoresCobranzaComponent {
   private signalsService = inject(SignalsService);
@@ -110,6 +152,7 @@ export class CobradoresCobranzaComponent {
   private authService = inject(AuthService);
   private equiposService = inject(CobranzaEquiposService);
   private printersService = inject(CobranzaImpresorasService);
+  private ticketService = inject(PosTicketService);
   private refreshVersion = signal(0);
 
   users: any[] = [];
@@ -121,29 +164,17 @@ export class CobradoresCobranzaComponent {
   printerAccessError = false;
   printerModels: CobranzaEquipo[] = [];
   assigningCollectorId: number | null = null;
+  historyCollector: any = null;
   companyId = 0;
   readonly localeText = AG_GRID_LOCALE_ES;
   readonly defaultColDef: ColDef = { sortable: true, filter: true, floatingFilter: false, resizable: true, flex: 1, minWidth: 180, suppressHeaderMenuButton: true };
-  readonly gridOptions: any = { animateRows: false, rowHeight: 38, masterDetail: true, detailRowHeight: 310, isRowMaster: (user: any) => (user?.cobros?.length || 0) > 0, detailCellRenderer: CobradoresCobranzaDetailComponent };
+  readonly gridOptions: any = { animateRows: false, rowHeight: 38 };
   readonly gridContext = { componentParent: this };
   readonly columns: ColDef[] = [
     { headerName: 'Nombre', valueGetter: params => params.data?.displayName || params.data?.usersmall || '', minWidth: 180 },
     { field: 'email', headerName: 'Correo', minWidth: 220 },
     { headerName: 'Equipo asignado', cellRenderer: CobradorEquipoAsignadoCellComponent, minWidth: 220, sortable: false, filter: false },
-    {
-      colId: 'detalleCobros', headerName: 'Historial',
-      cellRenderer: params => {
-        const count = Number(params.data?.cobros?.length || 0);
-        return count
-          ? `<button type="button" class="btn btn-sm btn-outline-primary" data-history-action="toggle" aria-label="Ver historial de ${count} cobros"><i class="bi bi-clock-history me-1"></i>Ver historial (${count})</button>`
-          : '<span class="small text-muted">Sin abonos</span>';
-      },
-      onCellClicked: params => {
-        const target = (params.event?.target as HTMLElement | null)?.closest<HTMLElement>('[data-history-action="toggle"]');
-        if (target && params.data?.cobros?.length) params.node.setExpanded(!params.node.expanded);
-      },
-      minWidth: 175, maxWidth: 195, sortable: false, filter: false,
-    },
+    { colId: 'detalleCobros', headerName: 'Historial', cellRenderer: CobradorHistorialCellComponent, minWidth: 175, maxWidth: 195, sortable: false, filter: false },
     { headerName: 'Total cobrado', valueGetter: params => (params.data?.cobros || []).reduce((sum: number, payment: any) => sum + Number(payment.monto || 0), 0), valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)), minWidth: 150 }
   ];
 
@@ -237,6 +268,32 @@ export class CobradoresCobranzaComponent {
     if (!this.hasPrinterPermission) return 'Sin acceso';
     const printer: CobranzaImpresoraAsignada | null = user?.printer || null;
     return printer ? `${printer.manufacturer} ${printer.model}` : 'Sin equipo asignado';
+  }
+
+  openCollectorHistory(user: any): void { if (user?.cobros?.length) this.historyCollector = user; }
+  closeCollectorHistory(): void { this.historyCollector = null; }
+  collectorName(user: any): string { return user?.displayName || user?.usersmall || user?.email || `Cobrador #${user?.id || ''}`; }
+  get historyTotal(): number { return (this.historyCollector?.cobros || []).reduce((sum: number, payment: any) => sum + Number(payment.monto || 0), 0); }
+  paymentDateLabel(value: any): string {
+    const date = this.paymentDate(value);
+    return date ? new Date(`${date}T00:00:00`).toLocaleDateString('es-MX') : '—';
+  }
+
+  async sendHistoryTicket(payment: any, destination: 'preview' | 'printer'): Promise<void> {
+    try {
+      await this.ticketService.printCobranza({
+        id: Number(payment.id), fecha: payment.fechaPago, hora: payment.hora, monto: Number(payment.monto || 0),
+        saldoInicial: Number(payment.saldoInicial || 0), saldoAnterior: Number(payment.saldoAnterior || 0),
+        saldoPendiente: Number(payment.saldoPendiente || 0), tipoPago: payment.tipoPago || 'Pago',
+        cliente: payment.cliente || 'Cliente', prestamo: Number(payment.prestamo || 0),
+        capitalPrestamo: Number(payment.capitalPrestamo || 0), interesTotal: Number(payment.interesTotal || 0),
+        cuota: Number(payment.cuota || 0), numeroPagos: Number(payment.numeroPagos || 1),
+        cobrador: payment.cobrador || 'COBRADOR', empresaId: Number(payment.empresaId || 0),
+      }, destination);
+    } catch (error) {
+      console.error(destination === 'printer' ? 'No se pudo enviar el ticket de Cobranza a impresión:' : 'No se pudo preparar el comprobante de Cobranza:', error);
+      alerts.basicAlert(destination === 'printer' ? 'No se pudo imprimir' : 'No se pudo abrir', destination === 'printer' ? 'No se pudo abrir la impresión del ticket. Revisa que el navegador permita ventanas emergentes.' : 'No se pudo preparar la vista previa del ticket PDF.', 'error');
+    }
   }
 
   private receiptTime(value: any): string {
