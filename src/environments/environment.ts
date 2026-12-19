@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.801 (18 Dic 26 20:05) Conciliacion de tickets y avisos de acceso',
+  version: '5.00.802 (18 Dic 26 20:22) Identificacion de trabajos en SUNMI',
 };

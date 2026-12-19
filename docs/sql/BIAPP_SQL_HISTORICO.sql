@@ -10956,3 +10956,45 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Conciliación de tickets y avisos de conexión';
 GO
 -- END COBRANZA_PRINT_MATCH_UPDATE_20261218
+
+-- BEGIN COBRANZA_SUNMI_JOB_ID_UPDATE_20261218
+-- Fecha: 2026-12-18. Módulo: Cobranza / Impresión SUNMI.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md.
+-- Ejecutar únicamente este bloque para anunciar la entrega local.
+USE administration;
+GO
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Impresión SUNMI'
+      AND title = N'Identificación de trabajos en tickets SUNMI'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.802', N'Cobranza / Impresión SUNMI', 'FIX',
+        N'Identificación de trabajos en tickets SUNMI',
+        N'La terminal valida el PDF recibido y añade al papel el número de cola, folio y monto del trabajo de impresión.',
+        N'Permite cotejar el ticket físico con el abono solicitado sin volver a vincular la impresora.',
+        N'Identifica cada ticket impreso con su folio, monto y número de trabajo.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PENDING', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+COMMIT TRANSACTION;
+SELECT id, version, module, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Impresión SUNMI'
+  AND title = N'Identificación de trabajos en tickets SUNMI';
+GO
+-- END COBRANZA_SUNMI_JOB_ID_UPDATE_20261218
