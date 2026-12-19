@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.807 (19 Dic 26 14:13) Calendarios respetan domingos',
+  version: '5.00.808 (19 Dic 26 14:24) Mini printer directo sin PDF',
 };

@@ -962,7 +962,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       alerts.closeLoading();
       const destination = await Swal.fire({
         title: 'Abono guardado',
-        text: 'Mini printer abre la impresión del equipo. También puedes consultar el comprobante en PDF.',
+        text: 'Mini printer imprime el recibo de 58 mm sin crear PDF. También puedes consultar el comprobante en PDF.',
         icon: 'success',
         showCancelButton: true,
         confirmButtonText: 'Mini printer',

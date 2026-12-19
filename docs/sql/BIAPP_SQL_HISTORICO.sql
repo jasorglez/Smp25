@@ -11173,3 +11173,51 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Fechas guardadas del calendario respetan domingos';
 GO
 -- END COBRANZA_SCHEDULE_SUNDAY_RECONCILIATION_20261219
+
+-- BEGIN COBRANZA_THERMAL_PRINT_WITHOUT_PDF_20261219
+-- Fecha: 2026-12-19. Módulo: Cobranza / Comprobantes web.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md.
+-- Publicación idempotente de la impresión térmica directa sin generar PDF.
+USE administration;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Comprobantes web'
+      AND title = N'Impresión Mini printer sin PDF intermedio'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.808', N'Cobranza / Comprobantes web', 'IMPROVEMENT',
+        N'Impresión Mini printer sin PDF intermedio',
+        N'La opción Mini printer prepara un recibo térmico de 58 mm para la impresión del sistema sin crear un comprobante PDF; Ver PDF mantiene la generación del documento como alternativa.',
+        N'Imprime el recibo térmico sin crear un PDF cuando solo se necesita imprimir.',
+        N'Envía el recibo a Mini printer sin generar un PDF.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+UPDATE dbo.product_updates
+SET validationStatus = 'PASSED'
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Comprobantes web'
+  AND title = N'Impresión Mini printer sin PDF intermedio';
+COMMIT TRANSACTION;
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Comprobantes web'
+  AND title = N'Impresión Mini printer sin PDF intermedio';
+GO
+-- END COBRANZA_THERMAL_PRINT_WITHOUT_PDF_20261219

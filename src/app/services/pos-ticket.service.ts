@@ -95,6 +95,34 @@ export class PosTicketService {
     const receiptNumber = `COB-${String(payment.id).padStart(8, '0')}`;
     const paymentDate = String(payment.fecha || '').slice(0, 10).split('-').reverse().join('/');
     const receiptTime = payment.hora || new Date().toLocaleTimeString('es-MX', { hour12: false });
+    this.trackingService.addLog(this.trackingService.getnameComp(), destination === 'printer' ? 'Envió ticket de abono a impresión' : 'Generó comprobante de abono', 'Cobranza', this.trackingService.getEmail());
+    if (destination === 'printer') {
+      const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]!));
+      const companyName = escapeHtml(upper(this.trackingService.getnameComp()));
+      const logoHtml = logo ? `<img class="logo" src="${escapeHtml(logo)}" alt="">` : '';
+      const rows = [
+        ['CLIENTE', upper(payment.cliente)],
+        ['PRÉSTAMO', `#${payment.prestamo}`],
+        ['CAPITAL DEL PRÉSTAMO', money(payment.capitalPrestamo)],
+        ['PAGO', `${payment.cuota}/${payment.numeroPagos}`],
+        ['SALDO INICIAL', money(payment.saldoInicial)],
+        ['SALDO ANTERIOR', money(payment.saldoAnterior)],
+        ['ABONO', money(payment.monto)],
+        ['SALDO ACTUAL', money(payment.saldoPendiente)],
+        ['FORMA DE PAGO', upper(payment.tipoPago)],
+        ['FECHA Y HORA', `${paymentDate} ${receiptTime}`],
+        ['COBRADOR', upper(payment.cobrador)],
+      ];
+      const body = rows.map(([label, value]) => `<div class="row ${['ABONO', 'SALDO ACTUAL', 'CLIENTE'].includes(label) ? 'strong' : ''} ${label === 'PAGO' ? 'center' : ''}"><span>${escapeHtml(label)}:</span> <span>${escapeHtml(value)}</span></div>${label === 'PAGO' ? '<div class="rule"></div>' : ''}`).join('');
+      const printWindow = window.open('', '_blank', 'width=420,height=720');
+      if (!printWindow) throw new Error('El navegador bloqueó la ventana de impresión. Permite ventanas emergentes para imprimir el ticket.');
+      printWindow.document.open();
+      printWindow.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(receiptNumber)}</title><style>
+        @page{size:58mm auto;margin:2mm}*{box-sizing:border-box}html,body{width:54mm;margin:0;padding:0;color:#000;background:#fff;font-family:monospace;font-size:9pt;line-height:1.25}body{padding:0 1mm}.logo{display:block;max-width:23mm;max-height:13mm;object-fit:contain;margin:0 auto 2mm}.company,.heading,.version,.center,.barcode,.folio,.thanks{text-align:center}.company{font-size:10pt;font-weight:700;margin-bottom:1mm}.heading{font-size:9pt;font-weight:700}.version{font-size:8pt;margin-bottom:2mm}.row{margin:0 0 1.5mm;overflow-wrap:anywhere}.strong{font-weight:700;font-size:10pt}.center{font-weight:700;margin:1mm 0}.rule{border-top:1px solid #000;margin:2mm 0}.barcode svg{display:block;width:48mm;height:10mm;margin:1mm auto}.folio{font-size:9pt}.thanks{font-size:9pt;font-style:italic;margin:2mm 0 0}@media screen{body{padding:4mm}}
+      </style></head><body>${logoHtml}<div class="company">${companyName}</div><div class="heading">COMPROBANTE DE ABONO A CRÉDITO</div><div class="version">VER 3.2</div>${body}<div class="barcode">${cobranzaCode39(payment.id)}</div><div class="folio">${escapeHtml(receiptNumber)}</div><div class="thanks">GRACIAS POR SU PAGO</div><script>window.onload=()=>{const logo=document.querySelector('.logo');const print=()=>setTimeout(()=>{window.focus();window.print()},200);if(logo&&!logo.complete){logo.onload=print;logo.onerror=print}else{print()}};window.onafterprint=()=>window.close();</script></body></html>`);
+      printWindow.document.close();
+      return;
+    }
     const doc: any = {
       pageSize: { width: COBRANZA_TICKET_WIDTH, height: 'auto' }, pageMargins: [7, 7, 7, 6],
       defaultStyle: { fontSize: 9 },
@@ -120,12 +148,7 @@ export class PosTicketService {
         { text: 'GRACIAS POR SU PAGO', alignment: 'center', italics: true, fontSize: 9, margin: [0, 3, 0, 0] },
       ],
     };
-    this.trackingService.addLog(this.trackingService.getnameComp(), destination === 'printer' ? 'Envió ticket de abono a impresión' : 'Generó comprobante de abono', 'Cobranza', this.trackingService.getEmail());
     const pdf = pdfMake.createPdf(doc, undefined, undefined, ticketFonts);
-    if (destination === 'printer') {
-      pdf.print();
-      return;
-    }
     await this.pdfPreview.show(pdf, 'Ticket de abono', `Ticket_Cobranza_${payment.id}.pdf`);
   }
 
