@@ -11349,3 +11349,21 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND title = N'Impresora física individual con guardado explícito' AND isActive = 1;
 GO
 -- END COBRANZA_LOCAL_PRINTER_PER_COLLECTOR_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Impresoras por cobrador
+-- Repositorio de origen: Smp25
+-- Ruta de origen: .github/workflows/deploy.yml
+-- Confirmación de despliegue: GitHub Actions 50544919145, commit 08228ec94.
+-- Ejecutar únicamente este bloque.
+-- BEGIN COBRANZA_LOCAL_PRINTER_PRODUCTION_20261219
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION', updatedAtUtc = SYSUTCDATETIME()
+WHERE id = 387 AND version = N'5.00.813' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 387;
+GO
+-- END COBRANZA_LOCAL_PRINTER_PRODUCTION_20261219
