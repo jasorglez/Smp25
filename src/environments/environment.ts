@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.802 (18 Dic 26 20:22) Identificacion de trabajos en SUNMI',
+  version: '5.00.803 (19 Dic 26 07:49) Icono app bi2 ERP azul',
 };
