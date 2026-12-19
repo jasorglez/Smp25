@@ -22,6 +22,7 @@ import { RootService } from 'app/services/root.service';
 import { Base64EncodeService } from 'app/services/base64encode.service';
 import { ConsecutivosService, ConsecutivoConfig } from 'app/services/consecutivos.service';
 import { CobranzaOfflineService } from 'app/services/cobranza-offline.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-clientes-cobranzas-pagos',
@@ -938,7 +939,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       const collector = this.users.find(user => Number(user.id) === Number(paymentForm.idUsuarioCobrador));
       const selectedCollectorId = Number(paymentForm.idUsuarioCobrador || 0);
       const collectorName = collector?.displayName || ((!selectedCollectorId || selectedCollectorId === Number(this.signalsService.getIdUSer()())) ? this.signalsService.getDisplayName()() : '') || collector?.usersmall || 'COBRADOR';
-      await this.posTicket.printCobranza({
+      const receipt = {
         id: saved?.id, fecha: paymentForm.fechaPago, monto: amount,
         saldoInicial: this.payableTotal(loan), saldoAnterior: loanBalance,
         saldoPendiente: Math.max(0, loanBalance - amount),
@@ -948,10 +949,29 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         interesTotal: Number(loan.montoInteresTotal ?? loan.totalInteres ?? 0),
         cuota: installment.numeroCuota, numeroPagos: Number(loan.numeroCuotas || loan.cuotas?.length || 1),
         cobrador: collectorName, empresaId: this.paymentCompanyId,
+      };
+      alerts.showLoading('Preparando ticket', 'Cargando el logo y las opciones de impresión…');
+      await this.posTicket.prepareCobranzaLogo(this.paymentCompanyId);
+      alerts.closeLoading();
+      const destination = await Swal.fire({
+        title: 'Abono guardado',
+        text: 'Mini printer abre la impresión del equipo. También puedes consultar el comprobante en PDF.',
+        icon: 'success',
+        showCancelButton: true,
+        confirmButtonText: 'Mini printer',
+        cancelButtonText: 'Ver PDF',
+        confirmButtonColor: '#195793',
+        cancelButtonColor: '#64748b',
+        focusConfirm: true,
+        buttonsStyling: true,
+        customClass: { container: 'swal-over-modal' },
       });
+      if (destination.isConfirmed) await this.posTicket.printCobranza(receipt, 'printer');
+      else if (destination.dismiss === Swal.DismissReason.cancel) await this.posTicket.printCobranza(receipt, 'preview');
     } catch (error) {
-      console.error('El abono se guardó, pero no se pudo abrir el ticket:', error);
-      alerts.basicAlert('Abono guardado', 'El abono se guardó, pero no se pudo abrir el ticket.', 'warning');
+      alerts.closeLoading();
+      console.error('El abono se guardó, pero no se pudo preparar el ticket:', error);
+      alerts.basicAlert('Abono guardado', 'El abono quedó registrado, pero no se pudo abrir la impresión del ticket.', 'warning');
     }
   }
 

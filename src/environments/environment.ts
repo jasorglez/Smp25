@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.805 (19 Dic 26 13:32) Comprobantes web y asignación directa de equipos',
+  version: '5.00.806 (19 Dic 26 14:02) Impresión Mini printer al guardar abonos',
 };

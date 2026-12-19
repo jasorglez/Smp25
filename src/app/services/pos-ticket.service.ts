@@ -43,14 +43,40 @@ export class PosTicketService {
   private base64EncodeService = inject(Base64EncodeService);
   private trackingService = inject(TrackingService);
   private pdfPreview = inject(PdfPreviewService);
+  private cobranzaLogoCache = new Map<number, string | null>();
 
-  async printCobranza(payment: { id: number; fecha: string; hora?: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }): Promise<void> {
+  async prepareCobranzaLogo(companyId: number): Promise<void> {
+    if (this.cobranzaLogoCache.has(companyId)) return;
+    const cachedLogo = this.trackingService.getpictureComp();
+    if (/^data:image\/(png|jpeg);base64,/i.test(cachedLogo || '')) {
+      this.cobranzaLogoCache.set(companyId, cachedLogo);
+      return;
+    }
+    if (!cachedLogo) {
+      this.cobranzaLogoCache.set(companyId, null);
+      return;
+    }
+    try {
+      const image = await Promise.race([
+        this.base64EncodeService.convertImageToBase64(cachedLogo),
+        new Promise<string>((resolve) => setTimeout(() => resolve(''), 1200)),
+      ]);
+      this.cobranzaLogoCache.set(companyId, /^data:image\/(png|jpeg);base64,/i.test(image) ? image : null);
+    } catch (error) {
+      console.warn('No se pudo preparar el logo para el ticket de Cobranza:', error);
+      this.cobranzaLogoCache.set(companyId, null);
+    }
+  }
+
+  async printCobranza(payment: { id: number; fecha: string; hora?: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }, destination: 'preview' | 'printer' = 'preview'): Promise<void> {
     let logo: string | null = null;
     // El ticket se muestra inmediatamente usando la imagen ya cargada en la sesión.
     // Consultar de nuevo el negocio o descargar sus imágenes antes de crear el PDF
     // podía dejar el guardado esperando varios segundos cuando esos servicios iban lentos.
     const cachedLogo = this.trackingService.getpictureComp();
-    if (/^data:image\/(png|jpeg);base64,/i.test(cachedLogo || '')) {
+    if (this.cobranzaLogoCache.has(payment.empresaId)) {
+      logo = this.cobranzaLogoCache.get(payment.empresaId) || null;
+    } else if (/^data:image\/(png|jpeg);base64,/i.test(cachedLogo || '')) {
       logo = cachedLogo;
     } else if (cachedLogo) {
       try {
@@ -94,8 +120,13 @@ export class PosTicketService {
         { text: 'GRACIAS POR SU PAGO', alignment: 'center', italics: true, fontSize: 9, margin: [0, 3, 0, 0] },
       ],
     };
-    this.trackingService.addLog(this.trackingService.getnameComp(), 'Generó comprobante de abono', 'Cobranza', this.trackingService.getEmail());
-    await this.pdfPreview.show(pdfMake.createPdf(doc, undefined, undefined, ticketFonts), 'Ticket de abono', `Ticket_Cobranza_${payment.id}.pdf`);
+    this.trackingService.addLog(this.trackingService.getnameComp(), destination === 'printer' ? 'Envió ticket de abono a impresión' : 'Generó comprobante de abono', 'Cobranza', this.trackingService.getEmail());
+    const pdf = pdfMake.createPdf(doc, undefined, undefined, ticketFonts);
+    if (destination === 'printer') {
+      pdf.print();
+      return;
+    }
+    await this.pdfPreview.show(pdf, 'Ticket de abono', `Ticket_Cobranza_${payment.id}.pdf`);
   }
 
   async print(

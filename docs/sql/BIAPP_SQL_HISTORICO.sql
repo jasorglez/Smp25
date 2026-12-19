@@ -11077,3 +11077,51 @@ WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
   AND title = N'Comprobantes web y asignación directa de equipos';
 GO
 -- END COBRANZA_DIRECT_EQUIPMENT_ASSIGNMENT_UPDATE_20261219
+
+-- BEGIN COBRANZA_PAYMENT_RECEIPT_DESTINATION_20261219
+-- Fecha: 2026-12-19. Módulo: Cobranza / Comprobantes web.
+-- Repositorio: Smp25. Origen: docs/registro-actualizaciones.md.
+-- Publicación idempotente de la elección de impresión al guardar abonos.
+USE administration;
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+      AND module = N'Cobranza / Comprobantes web'
+      AND title = N'Impresión predeterminada Mini printer al guardar abonos'
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.806', N'Cobranza / Comprobantes web', 'IMPROVEMENT',
+        N'Impresión predeterminada Mini printer al guardar abonos',
+        N'Al terminar de registrar un abono, Mini printer aparece como acción principal y Ver PDF como alternativa. La impresión web abre el diálogo del equipo para usar la impresora configurada.',
+        N'Permite iniciar la impresión del comprobante desde la captura del abono y consultar el PDF si se necesita.',
+        N'Imprime tickets desde la captura y consulta el PDF cuando lo necesites.',
+        SYSUTCDATETIME(), N'America/Indiana/Indianapolis',
+        'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1
+    );
+END;
+UPDATE dbo.product_updates
+SET validationStatus = 'PASSED'
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Comprobantes web'
+  AND title = N'Impresión predeterminada Mini printer al guardar abonos';
+COMMIT TRANSACTION;
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL AND isActive = 1
+  AND module = N'Cobranza / Comprobantes web'
+  AND title = N'Impresión predeterminada Mini printer al guardar abonos';
+GO
+-- END COBRANZA_PAYMENT_RECEIPT_DESTINATION_20261219
