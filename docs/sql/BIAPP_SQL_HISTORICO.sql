@@ -11367,3 +11367,41 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 387;
 GO
 -- END COBRANZA_LOCAL_PRINTER_PRODUCTION_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Historial de cobradores
+-- Repositorios de origen: Smp25, MicroServicioAdministration y Sunmi
+-- Rutas de origen: src/app/domains/Cobranza/pages/cobradores-cobranza.component.ts;
+--                 Administration/Services/Fact/PrestamoCobranzaService.cs;
+--                 app/src/main/java/mx/biapp/cobranza/MainActivity.kt
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_COLLECTOR_HISTORY_SEARCH_20261219
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Historial de cobradores'
+      AND title = N'Historial por fechas con búsqueda y páginas' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.814', N'Cobranza / Historial de cobradores', 'IMPROVEMENT',
+     N'Historial por fechas con búsqueda y páginas',
+     N'La web y la app SUNMI permiten buscar abonos por folio o cliente en un rango de fechas y consultarlos en páginas de 25 registros.',
+     N'Permite encontrar comprobantes sin recorrer listas de cientos o miles de abonos.',
+     N'Encuentra los abonos de cada cobrador por fecha, folio o cliente.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Historial de cobradores'
+  AND title = N'Historial por fechas con búsqueda y páginas' AND isActive = 1;
+GO
+-- END COBRANZA_COLLECTOR_HISTORY_SEARCH_20261219

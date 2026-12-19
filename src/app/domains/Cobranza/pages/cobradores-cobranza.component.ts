@@ -47,19 +47,17 @@ export class CobradorEquipoAsignadoCellComponent implements ICellRendererAngular
   selector: 'app-cobrador-historial-cell',
   standalone: true,
   imports: [CommonModule],
-  template: `<button type="button" class="btn btn-sm btn-outline-primary" [disabled]="!count" [attr.aria-label]="'Ver historial de ' + count + ' cobros'" (click)="openHistory()"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>{{ count ? 'Ver historial (' + count + ')' : 'Sin abonos' }}</button>`,
+  template: `<button type="button" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Ver historial de ' + (user?.displayName || user?.usersmall || 'cobrador')" (click)="openHistory()"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Ver historial</button>`,
 })
 export class CobradorHistorialCellComponent implements ICellRendererAngularComp {
   parent: any;
   user: any;
-  count = 0;
   agInit(params: any): void { this.setParams(params); }
   refresh(params: any): boolean { this.setParams(params); return true; }
-  openHistory(): void { if (this.count) this.parent.openCollectorHistory(this.user); }
+  openHistory(): void { this.parent.openCollectorHistory(this.user); }
   private setParams(params: any): void {
     this.parent = params.context?.componentParent;
     this.user = params.data;
-    this.count = Number(this.user?.cobros?.length || 0);
   }
 }
 
@@ -117,22 +115,31 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
     <div *ngIf="historyCollector" class="history-modal-backdrop" (click)="closeCollectorHistory()" role="presentation">
       <section class="history-modal" role="dialog" aria-modal="true" aria-labelledby="collector-history-title" (click)="$event.stopPropagation()">
         <header class="history-modal-header">
-          <div><small class="text-primary fw-bold">COBRANZA · HISTORIAL</small><h5 id="collector-history-title" class="mb-1">{{ collectorName(historyCollector) }}</h5><small class="text-muted">{{ historyCollector.cobros.length }} abonos registrados</small></div>
+          <div><small class="text-primary fw-bold">COBRANZA · HISTORIAL</small><h5 id="collector-history-title" class="mb-1">{{ collectorName(historyCollector) }}</h5><small class="text-muted">{{ historyTotalCount }} abonos encontrados</small></div>
           <button type="button" class="btn-close" aria-label="Cerrar historial" (click)="closeCollectorHistory()"></button>
         </header>
         <div class="history-modal-body">
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="history-from">Desde</label><input id="history-from" type="date" class="form-control form-control-sm" [(ngModel)]="historyFrom"></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-1" for="history-to">Hasta</label><input id="history-to" type="date" class="form-control form-control-sm" [(ngModel)]="historyTo"></div>
+            <div class="col-12 col-md-5"><label class="form-label small mb-1" for="history-query">Folio o cliente</label><input id="history-query" class="form-control form-control-sm" [(ngModel)]="historyQuery" (keyup.enter)="searchHistory()" placeholder="Buscar en el período"></div>
+            <div class="col-12 col-md-3"><button type="button" class="btn btn-sm btn-primary w-100" (click)="searchHistory()" [disabled]="historyLoading">Buscar</button></div>
+          </div>
+          <div *ngIf="historyError" class="alert alert-warning py-2">{{ historyError }}</div>
+          <div *ngIf="historyLoading" class="small text-muted mb-2">Cargando abonos…</div>
           <div class="history-table-wrap">
             <table class="table table-sm table-hover align-middle mb-0">
               <thead><tr><th>Fecha</th><th>Cliente</th><th>Préstamo</th><th>Letra</th><th class="text-end">Monto</th><th>Forma de pago</th><th>Comprobante</th></tr></thead>
-              <tbody><tr *ngFor="let payment of historyCollector.cobros">
-                <td>{{ paymentDateLabel(payment.fechaPago) }}</td><td>{{ payment.cliente }}</td><td>#{{ payment.prestamo }}</td><td>{{ payment.cuota }}</td>
-                <td class="text-end fw-semibold">{{ payment.monto | currency:'MXN' }}</td><td>{{ payment.tipoPago }}</td>
+              <tbody><tr *ngFor="let payment of historyItems">
+                <td>{{ paymentDateLabel(payment.fechaPago) }}</td><td>{{ payment.cliente }}</td><td>#{{ payment.idPrestamo }}</td><td>{{ payment.numeroCuota }}</td>
+                <td class="text-end fw-semibold">{{ payment.monto | currency:'MXN' }}</td><td>{{ historyPaymentTypeName(payment) }}</td>
                 <td><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary" (click)="sendHistoryTicket(payment, 'preview')"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button><button type="button" class="btn btn-sm btn-outline-success" (click)="sendHistoryTicket(payment, 'printer')"><i class="bi bi-printer me-1"></i>Mini Printer</button></div></td>
               </tr></tbody>
             </table>
           </div>
+          <p *ngIf="!historyLoading && !historyError && !historyItems.length" class="text-muted small mt-3">No hay abonos en este rango de fechas.</p>
         </div>
-        <footer class="history-modal-footer"><span class="fw-semibold">Total: {{ historyTotal | currency:'MXN' }}</span><button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeCollectorHistory()">Cerrar</button></footer>
+        <footer class="history-modal-footer"><span class="small">Página {{ historyPage }} de {{ historyPages }} · Total: {{ historyTotalAmount | currency:'MXN' }}</span><div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-primary" (click)="loadHistoryPage(historyPage - 1)" [disabled]="historyLoading || historyPage <= 1">Anterior</button><button type="button" class="btn btn-sm btn-outline-primary" (click)="loadHistoryPage(historyPage + 1)" [disabled]="historyLoading || historyPage >= historyPages">Siguiente</button><button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeCollectorHistory()">Cerrar</button></div></footer>
       </section>
     </div>
 
@@ -171,6 +178,17 @@ export class CobradoresCobranzaComponent {
   private gridApi: any = null;
   assigningCollectorId: number | null = null;
   historyCollector: any = null;
+  historyFrom = this.localDate(new Date(Date.now() - 30 * 86400000));
+  historyTo = this.localDate(new Date());
+  historyQuery = '';
+  historyPage = 1;
+  historyTotalCount = 0;
+  historyTotalAmount = 0;
+  historyItems: any[] = [];
+  historyPaymentTypes = new Map<number, string>();
+  historyLoading = false;
+  historyError = '';
+  get historyPages(): number { return Math.max(1, Math.ceil(this.historyTotalCount / 25)); }
   companyId = 0;
   readonly localeText = AG_GRID_LOCALE_ES;
   readonly defaultColDef: ColDef = { sortable: true, filter: true, floatingFilter: false, resizable: true, flex: 1, minWidth: 180, suppressHeaderMenuButton: true };
@@ -181,7 +199,7 @@ export class CobradoresCobranzaComponent {
     { field: 'email', headerName: 'Correo', minWidth: 220 },
     { headerName: 'Equipo asignado', cellRenderer: CobradorEquipoAsignadoCellComponent, minWidth: 300, sortable: false, filter: false },
     { colId: 'detalleCobros', headerName: 'Historial', cellRenderer: CobradorHistorialCellComponent, minWidth: 175, maxWidth: 195, sortable: false, filter: false },
-    { headerName: 'Total cobrado', valueGetter: params => (params.data?.cobros || []).reduce((sum: number, payment: any) => sum + Number(payment.monto || 0), 0), valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)), minWidth: 150 }
+    { headerName: 'Total cobrado', field: 'totalCobrado', valueFormatter: params => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(params.value || 0)), minWidth: 150 }
   ];
 
   constructor() {
@@ -199,61 +217,22 @@ export class CobradoresCobranzaComponent {
       const canManagePrinters = this.hasPrinterPermission;
       const subscription = forkJoin({
         users: this.usersService.get2fieldsUsers(companyId),
-        loans: this.customersService.getCobranzaDashboard(companyId),
+        summary: this.customersService.getCollectorPaymentSummary(companyId),
         paymentTypes: this.catalogsService.getCatalogsFromAdmon(companyId, 'COBRO_PAGO').pipe(catchError(() => of([]))),
         printers: canManagePrinters ? this.printersService.getAssignments(companyId).pipe(catchError(error => { this.printerAccessError = true; console.warn('No se pudieron consultar terminales de Cobranza', error); return of([]); })) : of([]),
         models: canManagePrinters ? this.equiposService.getByCompany(companyId).pipe(catchError(error => { this.printerAccessError = true; console.warn('No se pudieron consultar modelos de impresión', error); return of([]); })) : of([])
       }).pipe(
-        switchMap(({ users, loans, paymentTypes, printers, models }: any) => users?.status === false || !Array.isArray(loans)
+        switchMap(({ users, summary, paymentTypes, printers, models }: any) => users?.status === false || !Array.isArray(summary)
           ? throwError(() => new Error('No se pudo consultar la lista de usuarios y cobros de la empresa.'))
-          : of({ users: Array.isArray(users?.data) ? users.data : [], loans, paymentTypes, printers, models }))
+          : of({ users: Array.isArray(users?.data) ? users.data : [], summary, paymentTypes, printers, models }))
       ).subscribe({
-        next: ({ users, loans, paymentTypes, printers, models }) => {
+        next: ({ users, summary, paymentTypes, printers, models }) => {
           this.printerModels = (models || []).filter((model: CobranzaEquipo) => model.active && model.permiteImpresion);
           const printersByUser = new Map<number, CobranzaImpresoraAsignada>((printers || []).map((printer: CobranzaImpresoraAsignada) => [Number(printer.collectorUserId), printer]));
           const paymentTypeNames = new Map<number, string>((paymentTypes || []).map((type: any) => [Number(type.id), type.description]));
-          const usersById = new Map<number, any>((users || []).map((user: any) => [Number(user.id), user]));
-          const paymentsByUser = new Map<number, any[]>();
-          for (const loan of loans) {
-            const installments = loan.cuotas || [];
-            const initialBalance = installments.reduce((sum: number, item: any) => sum + Number(item.montoProgramado || 0), 0);
-            const loanPayments = installments.flatMap((installment: any) => (installment.abonos || [])
-              .filter((payment: any) => payment.active !== false)
-              .map((payment: any) => ({ payment, installment })))
-              .sort((a: any, b: any) => String(a.payment.fechaPago || a.payment.inicio || '').localeCompare(String(b.payment.fechaPago || b.payment.inicio || ''))
-                || String(a.payment.inicio || '').localeCompare(String(b.payment.inicio || ''))
-                || Number(a.payment.id || 0) - Number(b.payment.id || 0));
-            let paidBefore = 0;
-            for (const { payment, installment } of loanPayments) {
-              const amount = Number(payment.monto || 0);
-              const userId = Number(payment.idUsuarioCobrador || 0);
-              if (userId) {
-                const user = usersById.get(userId);
-                const payments = paymentsByUser.get(userId) || [];
-                const saldoAnterior = Math.max(0, initialBalance - paidBefore);
-                payments.push({
-                  ...payment,
-                  cliente: loan.cliente || `Cliente #${loan.idCustomer}`,
-                  prestamo: loan.id,
-                  cuota: installment.numeroCuota,
-                  tipoPago: paymentTypeNames.get(Number(payment.idTipoPago)) || 'Pago',
-                  origen: payment.origenCobro === 'NEGOCIO' ? 'Caja del negocio' : 'Domicilio del cliente',
-                  saldoInicial: initialBalance,
-                  saldoAnterior,
-                  saldoPendiente: Math.max(0, saldoAnterior - amount),
-                  capitalPrestamo: Number(loan.montoTotal || 0),
-                  interesTotal: Number(loan.montoInteresTotal ?? loan.totalInteres ?? 0),
-                  numeroPagos: Number(loan.numeroCuotas || installments.length || 1),
-                  cobrador: user?.displayName || user?.usersmall || user?.email || 'COBRADOR',
-                  hora: this.receiptTime(payment.inicio || payment.fechaHoraPago || payment.createdAt || payment.created_at),
-                  empresaId: companyId,
-                });
-                paymentsByUser.set(userId, payments);
-              }
-              paidBefore += amount;
-            }
-          }
-          this.users = users.map((user: any) => ({ ...user, printer: printersByUser.get(Number(user.id)) || null, cobros: (paymentsByUser.get(Number(user.id)) || []).sort((a, b) => String(b.fechaPago).localeCompare(String(a.fechaPago))) }))
+          this.historyPaymentTypes = paymentTypeNames;
+          const summaryByUser = new Map<number, any>((summary || []).map((item: any) => [Number(item.collectorUserId), item]));
+          this.users = users.map((user: any) => ({ ...user, printer: printersByUser.get(Number(user.id)) || null, totalCobrado: Number(summaryByUser.get(Number(user.id))?.totalAmount || 0), numCobros: Number(summaryByUser.get(Number(user.id))?.count || 0) }))
             .sort((a: any, b: any) => String(a.displayName || a.usersmall || a.email || '').localeCompare(String(b.displayName || b.usersmall || b.email || ''), 'es'));
           this.loading = false;
         },
@@ -278,25 +257,60 @@ export class CobradoresCobranzaComponent {
     return localName ? `${printer ? `${printer.manufacturer} ${printer.model} · ` : ''}${localName}` : (printer ? `${printer.manufacturer} ${printer.model} · sin impresora física` : 'Sin impresora asignada');
   }
 
-  openCollectorHistory(user: any): void { if (user?.cobros?.length) this.historyCollector = user; }
+  openCollectorHistory(user: any): void {
+    this.historyCollector = user;
+    this.historyQuery = '';
+    this.historyFrom = this.localDate(new Date(Date.now() - 30 * 86400000));
+    this.historyTo = this.localDate(new Date());
+    this.searchHistory();
+  }
   closeCollectorHistory(): void { this.historyCollector = null; }
   collectorName(user: any): string { return user?.displayName || user?.usersmall || user?.email || `Cobrador #${user?.id || ''}`; }
-  get historyTotal(): number { return (this.historyCollector?.cobros || []).reduce((sum: number, payment: any) => sum + Number(payment.monto || 0), 0); }
+  searchHistory(): void { this.loadHistoryPage(1); }
+  async loadHistoryPage(page: number): Promise<void> {
+    if (!this.historyCollector || this.historyLoading || page < 1 || !this.historyFrom || !this.historyTo) return;
+    if (this.historyFrom > this.historyTo) { this.historyError = 'La fecha inicial no puede ser posterior a la final.'; return; }
+    this.historyLoading = true;
+    this.historyError = '';
+    try {
+      const result = await firstValueFrom(this.customersService.getCollectorPaymentHistory(
+        this.companyId, Number(this.historyCollector.id), this.historyFrom, this.historyTo, this.historyQuery.trim(), page));
+      this.historyItems = result.items || [];
+      this.historyTotalCount = Number(result.total || 0);
+      this.historyTotalAmount = Number(result.totalAmount || 0);
+      this.historyPage = page;
+    } catch (error) {
+      console.error('No se pudo consultar el historial del cobrador:', error);
+      this.historyError = 'No se pudo consultar el historial. Intenta otra vez.';
+    } finally { this.historyLoading = false; }
+  }
   paymentDateLabel(value: any): string {
     const date = this.paymentDate(value);
     return date ? new Date(`${date}T00:00:00`).toLocaleDateString('es-MX') : '—';
   }
+  historyPaymentTypeName(payment: any): string { return this.historyPaymentTypes.get(Number(payment.idTipoPago)) || 'Pago'; }
 
   async sendHistoryTicket(payment: any, destination: 'preview' | 'printer'): Promise<void> {
     try {
+      const loans = await firstValueFrom(this.customersService.getCobranzaLoans(Number(payment.idCustomer)));
+      const loan = (loans || []).find((item: any) => Number(item.id) === Number(payment.idPrestamo));
+      if (!loan) throw new Error('No se encontró el préstamo de este abono.');
+      const installments = loan.cuotas || [];
+      const payments = installments.flatMap((item: any) => item.abonos || []).filter((item: any) => item.active !== false)
+        .sort((a: any, b: any) => String(a.fechaPago || '').localeCompare(String(b.fechaPago || ''))
+          || String(a.inicio || '').localeCompare(String(b.inicio || '')) || Number(a.id) - Number(b.id));
+      const index = payments.findIndex((item: any) => Number(item.id) === Number(payment.id));
+      if (index < 0) throw new Error('No se encontró el abono en el préstamo.');
+      const saldoInicial = installments.reduce((sum: number, item: any) => sum + Number(item.montoProgramado || 0), 0);
+      const saldoAnterior = Math.max(0, saldoInicial - payments.slice(0, index).reduce((sum: number, item: any) => sum + Number(item.monto || 0), 0));
       await this.ticketService.printCobranza({
-        id: Number(payment.id), fecha: payment.fechaPago, hora: payment.hora, monto: Number(payment.monto || 0),
-        saldoInicial: Number(payment.saldoInicial || 0), saldoAnterior: Number(payment.saldoAnterior || 0),
-        saldoPendiente: Number(payment.saldoPendiente || 0), tipoPago: payment.tipoPago || 'Pago',
-        cliente: payment.cliente || 'Cliente', prestamo: Number(payment.prestamo || 0),
-        capitalPrestamo: Number(payment.capitalPrestamo || 0), interesTotal: Number(payment.interesTotal || 0),
-        cuota: Number(payment.cuota || 0), numeroPagos: Number(payment.numeroPagos || 1),
-        cobrador: payment.cobrador || 'COBRADOR', empresaId: Number(payment.empresaId || 0),
+        id: Number(payment.id), fecha: payment.fechaPago, hora: this.receiptTime(payment.inicio), monto: Number(payment.monto || 0),
+        saldoInicial, saldoAnterior,
+        saldoPendiente: Math.max(0, saldoAnterior - Number(payment.monto || 0)), tipoPago: this.historyPaymentTypeName(payment),
+        cliente: payment.cliente || 'Cliente', prestamo: Number(payment.idPrestamo || 0),
+        capitalPrestamo: Number(loan.montoTotal || 0), interesTotal: Number(loan.montoInteresTotal || 0),
+        cuota: Number(payment.numeroCuota || 0), numeroPagos: Number(loan.numeroCuotas || installments.length || 1),
+        cobrador: this.collectorName(this.historyCollector), empresaId: this.companyId,
       }, destination, Number(payment.idUsuarioCobrador || this.historyCollector?.id || 0));
     } catch (error: any) {
       console.error(destination === 'printer' ? 'No se pudo enviar el ticket de Cobranza a impresión:' : 'No se pudo preparar el comprobante de Cobranza:', error);
@@ -414,13 +428,25 @@ export class CobradoresCobranzaComponent {
       }
       if (!logo) throw new Error('No se pudo cargar el logo de la empresa.');
 
-      const groups = this.users.map(user => ({
-        name: user.displayName || user.usersmall || user.email || `Usuario #${user.id}`,
-        payments: (user.cobros || []).filter((payment: any) => {
-          const date = this.paymentDate(payment.fechaPago);
-          return date >= this.desde && date <= this.hasta;
-        })
-      })).filter(group => group.payments.length);
+      const groups: { name: string; payments: any[] }[] = [];
+      for (const user of this.users.filter(item => item.numCobros > 0)) {
+        const payments: any[] = [];
+        let page = 1;
+        let total = 0;
+        do {
+          const result = await firstValueFrom(this.customersService.getCollectorPaymentHistory(
+            companyId, Number(user.id), this.desde, this.hasta, '', page, 50));
+          total = Number(result.total || 0);
+          if (!result.items?.length && payments.length < total) throw new Error('No se pudieron cargar todos los cobros del reporte.');
+          payments.push(...(result.items || []).map(item => ({
+            ...item, prestamo: item.idPrestamo, cuota: item.numeroCuota,
+            tipoPago: this.historyPaymentTypeName(item),
+            origen: item.origenCobro === 'NEGOCIO' ? 'Caja del negocio' : 'Domicilio del cliente'
+          })));
+          page++;
+        } while (payments.length < total);
+        if (payments.length) groups.push({ name: this.collectorName(user), payments });
+      }
       const money = (value: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
       const date = (value: any) => this.paymentDate(value).split('-').reverse().join('/') || '—';
       const total = groups.reduce((sum, group) => sum + group.payments.reduce((amount: number, payment: any) => amount + Number(payment.monto || 0), 0), 0);

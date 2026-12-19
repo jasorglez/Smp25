@@ -157,6 +157,20 @@ export class CustomersService {
       this.http.get<any[]>(`${environment.urlAdministration}/PrestamosCobranza/dashboard/${rootId}`, { headers: this.trackingService.getHeaders() }));
   }
 
+  getCollectorPaymentHistory(rootId: number, collectorUserId: number, from: string, to: string,
+    search: string, page: number, pageSize = 25): Observable<{ items: any[]; total: number; totalAmount: number; page: number; pageSize: number }> {
+    const params = new URLSearchParams({ from, to, q: search, page: String(page), pageSize: String(pageSize) });
+    return this.http.get<{ items: any[]; total: number; totalAmount: number; page: number; pageSize: number }>(
+      `${environment.urlAdministration}/PrestamosCobranza/historial/${rootId}/${collectorUserId}?${params}`,
+      { headers: this.trackingService.getHeaders() });
+  }
+
+  getCollectorPaymentSummary(rootId: number): Observable<{ collectorUserId: number; count: number; totalAmount: number }[]> {
+    return this.http.get<{ collectorUserId: number; count: number; totalAmount: number }[]>(
+      `${environment.urlAdministration}/PrestamosCobranza/historial-resumen/${rootId}`,
+      { headers: this.trackingService.getHeaders() });
+  }
+
   createCobranzaLoan(data: any): Observable<any> {
     if (this.cobranzaOffline.isOffline) return from(this.createLocalCobranzaLoan(data));
     const request = { ...data };
