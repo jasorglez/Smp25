@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.814 (19 Dic 26 17:18) Historial de cobradores por fechas',
+  version: '5.00.815 (19 Dic 26 22:17) Fechas claras en Cobranza',
 };

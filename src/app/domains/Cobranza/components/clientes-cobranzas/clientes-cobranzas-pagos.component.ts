@@ -1,6 +1,7 @@
 import { navigateEditableCellOnEnter } from 'app/helpers/ag-grid-enter-navigation';
-import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDateAdapter, NgbDateParserFormatter, NgbDatepickerModule, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { LoanInstallmentsDetailComponent } from './loan-installments-detail.component';
+import { CobranzaDayFirstDateFormatter, CobranzaIsoDateAdapter } from './cobranza-date-format';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, TemplateRef, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,8 +28,13 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-clientes-cobranzas-pagos',
   standalone: true,
-  imports: [CommonModule, FormsModule, AgGridModule, NgSelectModule, ButtonCellRendererExpenditureComponent],
+  imports: [CommonModule, FormsModule, AgGridModule, NgSelectModule, NgbDatepickerModule, ButtonCellRendererExpenditureComponent],
+  providers: [
+    { provide: NgbDateAdapter, useClass: CobranzaIsoDateAdapter },
+    { provide: NgbDateParserFormatter, useClass: CobranzaDayFirstDateFormatter },
+  ],
   styles: [`
+    ::ng-deep .cobranza-loan-datepicker { z-index: 1100 !important; }
     :host ::ng-deep .ag-cell-focus { background-color: #fff3a3 !important; }
     .cobranza-loan-filter { width: 132px; min-width: 132px; }
     @media (max-width: 767.98px) { .cobranza-toolbar > div:first-child { width: 100%; } .cobranza-toolbar { align-items: flex-start !important; } }
@@ -129,13 +135,13 @@ import Swal from 'sweetalert2';
           <div class="col-12" *ngIf="loanForm.frecuenciaPago === 'MENSUAL'"><label class="form-check small mb-0"><input class="form-check-input" type="checkbox" [(ngModel)]="loanForm.omitirDomingos" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><span class="form-check-label">No considerar domingos en las fechas de pago</span></label></div>
           <div class="col-md-4"><label class="form-label small">Interés (%)</label><select class="form-select form-select-sm" [ngModel]="loanForm.porcentajeInteres" (ngModelChange)="onLoanInterestPercentageChange($event)" [disabled]="modalLoanHasPayments"><option *ngFor="let rate of loanInterestRateOptionsForForm" [ngValue]="rate">{{ rate }}%</option></select></div>
           <div class="col-md-4"><label class="form-label small">Interés total calculado</label><input class="form-control form-control-sm" type="number" min="0" step="0.01" [ngModel]="loanForm.montoInteresTotal" (ngModelChange)="onLoanInterestTotalChange($event)" [disabled]="modalLoanHasPayments"></div>
-          <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><input lang="es-MX" class="form-control form-control-sm" type="date" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
-          <div class="col-md-6"><label class="form-label small">Primer pago</label><input lang="es-MX" class="form-control form-control-sm" type="date" [(ngModel)]="loanForm.fechaPrimerPago" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
+          <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #loanStartPicker="ngbDatepicker" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="resetPreviewSchedule()" (click)="loanStartPicker.open()" [disabled]="modalLoanHasPayments" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha del préstamo" (click)="loanStartPicker.toggle()" [disabled]="modalLoanHasPayments"><i class="bi bi-calendar3"></i></button></div></div>
+          <div class="col-md-6"><label class="form-label small">Primer pago</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #firstPaymentPicker="ngbDatepicker" [(ngModel)]="loanForm.fechaPrimerPago" (ngModelChange)="resetPreviewSchedule()" (click)="firstPaymentPicker.open()" [disabled]="modalLoanHasPayments" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha del primer pago" (click)="firstPaymentPicker.toggle()" [disabled]="modalLoanHasPayments"><i class="bi bi-calendar3"></i></button></div></div>
           <div class="col-12"><label class="form-label small">Comentario</label><input class="form-control form-control-sm" maxlength="500" [(ngModel)]="loanForm.comentario"></div>
           <div class="col-12" *ngIf="loanPreviewRows.length">
             <div class="small mb-2">Capital: <strong>{{ money(loanCapital) }}</strong> · Interés total: <strong>{{ money(loanInterestTotal) }}</strong> ({{ loanInterestPercentage | number:'1.0-2' }}%) · Total a pagar: <strong>{{ money(loanCapital + loanInterestTotal) }}</strong></div>
             <div *ngIf="!loanEditId" class="small text-muted mb-2">Puedes ajustar cada fecha entre el inicio del préstamo y el término {{ loanScheduleTermDate | date:'dd/MM/yyyy' }}. Las fechas deben conservar su orden.</div>
-            <div class="table-responsive" style="max-height:220px"><table class="table table-sm table-bordered bg-white mb-0"><thead class="table-light"><tr><th>Pago</th><th>Fecha</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead><tbody><tr *ngFor="let row of loanPreviewRows; trackBy: trackLoanPreviewRow"><td>{{ row.numero }}</td><td><input *ngIf="!loanEditId; else readOnlyPreviewDate" lang="es-MX" class="form-control form-control-sm" type="date" [ngModel]="row.fecha" (ngModelChange)="changeLoanPreviewDate(row.numero, $event)" [min]="loanForm.fechaInicio" [max]="loanScheduleTermDate" [disabled]="saving" [attr.aria-label]="'Fecha del pago ' + row.numero"><ng-template #readOnlyPreviewDate>{{ row.fecha | date:'dd/MM/yyyy' }}</ng-template></td><td>{{ row.capital | currency:'MXN' }}</td><td>{{ row.interes | currency:'MXN' }}</td><td>{{ row.total | currency:'MXN' }}</td></tr></tbody></table></div>
+            <div class="table-responsive" style="max-height:220px"><table class="table table-sm table-bordered bg-white mb-0"><thead class="table-light"><tr><th>Pago</th><th>Fecha</th><th>Capital</th><th>Interés</th><th>Total</th></tr></thead><tbody><tr *ngFor="let row of loanPreviewRows; trackBy: trackLoanPreviewRow"><td>{{ row.numero }}</td><td><div *ngIf="!loanEditId; else readOnlyPreviewDate" class="input-group input-group-sm" style="min-width:155px"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #paymentDatePicker="ngbDatepicker" [ngModel]="row.fecha" (ngModelChange)="changeLoanPreviewDate(row.numero, $event)" (click)="paymentDatePicker.open()" [disabled]="saving" [attr.aria-label]="'Fecha del pago ' + row.numero" readonly><button type="button" class="btn btn-outline-secondary" [attr.aria-label]="'Elegir fecha del pago ' + row.numero" (click)="paymentDatePicker.toggle()" [disabled]="saving"><i class="bi bi-calendar3"></i></button></div><ng-template #readOnlyPreviewDate>{{ row.fecha | date:'dd/MM/yyyy' }}</ng-template></td><td>{{ row.capital | currency:'MXN' }}</td><td>{{ row.interes | currency:'MXN' }}</td><td>{{ row.total | currency:'MXN' }}</td></tr></tbody></table></div>
           </div>
           <div class="col-12 d-flex justify-content-end gap-2 mt-2"><button class="btn btn-sm btn-outline-secondary" (click)="closeLoanModal()" [disabled]="saving">Cancelar</button><button class="btn btn-sm btn-success" (click)="loanEditId ? updateLoanFromModal() : createLoan()" [disabled]="saving"><i class="bi bi-floppy"></i> {{ loanEditId ? 'Guardar cambios' : 'Crear préstamo y calendario' }}</button></div>
         </div>

@@ -11405,3 +11405,40 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND title = N'Historial por fechas con búsqueda y páginas' AND isActive = 1;
 GO
 -- END COBRANZA_COLLECTOR_HISTORY_SEARCH_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Fechas de préstamos e historial
+-- Repositorios de origen: Smp25 y Sunmi
+-- Rutas de origen: src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas-pagos.component.ts;
+--                 app/src/main/java/mx/biapp/cobranza/MainActivity.kt
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_DATE_PICKERS_20261219
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Fechas de préstamos e historial'
+      AND title = N'Calendarios y fechas en día/mes/año' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.815', N'Cobranza / Fechas de préstamos e historial', 'FIX',
+     N'Calendarios y fechas en día/mes/año',
+     N'La app SUNMI ofrece un calendario para filtrar el historial y la web muestra las fechas de los préstamos y pagos en formato dd/mm/aaaa.',
+     N'Evita confusiones al elegir fechas de búsqueda y de pago.',
+     N'Selecciona las fechas con claridad en Cobranza.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Fechas de préstamos e historial'
+  AND title = N'Calendarios y fechas en día/mes/año' AND isActive = 1;
+GO
+-- END COBRANZA_DATE_PICKERS_20261219
