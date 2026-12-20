@@ -11479,3 +11479,27 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND title = N'Avisos claros cuando no se imprime el abono' AND isActive = 1;
 GO
 -- END COBRANZA_PRINT_DIAGNOSTICS_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Impresión de abonos
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/services/local-printer.service.ts
+-- Evidencia de despliegue web: GitHub Actions Deploy 50578035522, commit cb15ed88a.
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_PRINT_DIAGNOSTICS_PRODUCTION_20261219
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 390 AND version = N'5.00.816'
+  AND module = N'Cobranza / Impresión de abonos'
+  AND title = N'Avisos claros cuando no se imprime el abono'
+  AND isActive = 1 AND releaseStatus <> 'PRODUCTION';
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 390;
+GO
+-- END COBRANZA_PRINT_DIAGNOSTICS_PRODUCTION_20261219
