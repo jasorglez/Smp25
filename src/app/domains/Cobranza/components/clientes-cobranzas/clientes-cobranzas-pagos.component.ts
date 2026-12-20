@@ -969,7 +969,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     } catch (error: any) {
       alerts.closeLoading();
       console.error('El abono se guardó, pero no se pudo preparar el ticket:', error);
-      alerts.basicAlert('Abono guardado', `El abono quedó registrado, pero no se pudo imprimir: ${error?.message || 'verifica QZ Tray y la impresora asignada.'}`, 'warning');
+      alerts.basicAlert('Abono guardado sin imprimir', `El abono ya quedó registrado. No lo captures otra vez. ${error?.message || 'No se pudo preparar el ticket. Revisa QZ Tray y la impresora asignada.'}`, 'warning');
     }
   }
 

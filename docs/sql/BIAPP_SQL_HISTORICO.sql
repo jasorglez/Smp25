@@ -11442,3 +11442,40 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND title = N'Calendarios y fechas en día/mes/año' AND isActive = 1;
 GO
 -- END COBRANZA_DATE_PICKERS_20261219
+
+-- ============================================================================
+-- Fecha: 19/12/2026
+-- Módulo: Cobranza / Impresión de abonos
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/services/local-printer.service.ts;
+--                 src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas-pagos.component.ts
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_PRINT_DIAGNOSTICS_20261219
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Impresión de abonos'
+      AND title = N'Avisos claros cuando no se imprime el abono' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.816', N'Cobranza / Impresión de abonos', 'FIX',
+     N'Avisos claros cuando no se imprime el abono',
+     N'La web identifica si falla la conexión con QZ Tray, si no hay impresoras, si falta elegir la del cobrador o si el ticket no se puede enviar.',
+     N'Ayuda a resolver la impresión sin volver a registrar el abono.',
+     N'Si un ticket no sale, Cobranza te dice qué revisar y conserva el abono.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Impresión de abonos'
+  AND title = N'Avisos claros cuando no se imprime el abono' AND isActive = 1;
+GO
+-- END COBRANZA_PRINT_DIAGNOSTICS_20261219
