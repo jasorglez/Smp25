@@ -7,7 +7,7 @@ Proyecto SwiftUI con dos destinos en `BICobranza.xcodeproj`: **BI Cobranza iOS**
 - Acceso con la cuenta BIAPP; la sesión se guarda en el llavero de Apple.
 - Búsqueda de clientes, préstamos y las próximas tres cuotas pendientes.
 - Registro de abonos con forma de pago, saldo y ubicación, con protección contra montos superiores al saldo de la cuota.
-- Historial del cobrador por rango de fechas, folio o cliente, paginado de 25 en 25.
+- Historial del cobrador por rango de fechas, folio o cliente, paginado de 25 en 25, con botón **Ver PDF** en cada abono.
 - Comprobante PDF de 58 mm con folio y código de barras Code 39; vista previa, compartir/guardar e imprimir.
 - Consulta del equipo asignado al cobrador.
 

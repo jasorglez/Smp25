@@ -270,6 +270,8 @@ struct HistoryView: View {
     @State private var types: [PaymentType] = []
     @State private var loading = false
     @State private var error: String?
+    @State private var openingPdfId: Int?
+    @State private var pdfPreview: HistoryPDFPreview?
 
     var body: some View {
         List {
@@ -285,11 +287,21 @@ struct HistoryView: View {
                 Section("\(result.total) abonos · \(result.totalAmount.money)") {
                     if result.items.isEmpty { Text("No hay abonos en este período.").foregroundColor(.secondary) }
                     ForEach(result.items) { item in
-                        NavigationLink { HistoryReceiptView(item: item, types: types) } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("COB-\(String(format: "%08d", item.id)) · \(item.customer)")
-                                Text("\(DateText.show(item.date)) · \(item.amount.money)")
-                                    .font(.caption).foregroundColor(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("COB-\(String(format: "%08d", item.id)) · \(item.customer)")
+                            Text("\(DateText.show(item.date)) · \(item.amount.money)")
+                                .font(.caption).foregroundColor(.secondary)
+                            HStack {
+                                Button {
+                                    Task { await openPDF(item) }
+                                } label: {
+                                    if openingPdfId == item.id { ProgressView() }
+                                    else { Label("Ver PDF", systemImage: "doc.richtext") }
+                                }
+                                .disabled(openingPdfId != nil)
+                                NavigationLink { HistoryReceiptView(item: item, types: types) } label: {
+                                    Label("Imprimir", systemImage: "printer")
+                                }
                             }
                         }
                     }
@@ -308,6 +320,12 @@ struct HistoryView: View {
             }
         }
         .navigationTitle("Mi historial")
+        .sheet(item: $pdfPreview) { preview in
+            NavigationView {
+                ReceiptPreview(url: preview.url)
+                    .toolbar { Button("Cerrar") { pdfPreview = nil } }
+            }
+        }
         .task {
             types = (try? await model.paymentTypes()) ?? []
             await load(1)
@@ -325,6 +343,23 @@ struct HistoryView: View {
             page = pageNumber
         } catch { self.error = error.localizedDescription }
     }
+
+    @MainActor
+    private func openPDF(_ item: HistoryItem) async {
+        openingPdfId = item.id
+        error = nil
+        defer { openingPdfId = nil }
+        do {
+            let receipt = try await model.receipt(for: item, paymentTypes: types)
+            let url = try ReceiptPDF.make(receipt, company: model.session?.companyName ?? "BIAPP")
+            pdfPreview = HistoryPDFPreview(id: item.id, url: url)
+        } catch { self.error = error.localizedDescription }
+    }
+}
+
+private struct HistoryPDFPreview: Identifiable {
+    let id: Int
+    let url: URL
 }
 
 struct HistoryReceiptView: View {
