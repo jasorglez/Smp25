@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import Security
 
 typealias JSONMap = [String: Any]
@@ -157,6 +158,7 @@ struct CollectorSession {
     let companyId: Int
     let collectorName: String
     let companyName: String
+    let companyLogo: Data?
 }
 
 struct HistoryItem: Identifiable {
@@ -304,12 +306,34 @@ final class AppModel: ObservableObject {
         if userId <= 0 || companyId <= 0 { throw APIError.server("La cuenta no tiene empresa o cobrador asociado.") }
         let collectorName = data.text("displayName", "usersmall").isEmpty ? email.components(separatedBy: "@")[0] : data.text("displayName", "usersmall")
         var companyName = "BIAPP"
+        var companyLogo: Data?
         if let root = try? await api.request(base: APIClient.smp, path: "Root/\(companyId)", token: token) as? JSONMap {
             let data = root.object("data").isEmpty ? root : root.object("data")
             companyName = data.text("name").isEmpty ? companyName : data.text("name")
+            companyLogo = await loadCompanyLogo(data)
         }
         return CollectorSession(token: token, email: email, userId: userId, companyId: companyId,
-                                collectorName: collectorName, companyName: companyName)
+                                collectorName: collectorName, companyName: companyName, companyLogo: companyLogo)
+    }
+
+    private func loadCompanyLogo(_ company: JSONMap) async -> Data? {
+        for key in ["picture", "picture2"] {
+            let source = company.text(key)
+            if source.hasPrefix("data:image/"), let comma = source.firstIndex(of: ","),
+               let data = Data(base64Encoded: String(source[source.index(after: comma)...])),
+               CGImageSourceCreateWithData(data as CFData, nil) != nil {
+                return data
+            }
+            guard let url = URL(string: source), url.scheme?.lowercased() == "https" else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 8
+            if let (data, response) = try? await URLSession.shared.data(for: request),
+               (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 4_000_000,
+               CGImageSourceCreateWithData(data as CFData, nil) != nil {
+                return data
+            }
+        }
+        return nil
     }
 
     func signOut() { TokenStore.clear(); session = nil; errorMessage = nil }

@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import ImageIO
 import PDFKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -12,7 +13,7 @@ import AppKit
 #endif
 
 enum ReceiptPDF {
-    static func make(_ receipt: Receipt, company: String) throws -> URL {
+    static func make(_ receipt: Receipt, company: String, logoData: Data?) throws -> URL {
         let width: CGFloat = 164.4 // 58 mm
         let height: CGFloat = 380
         var page = CGRect(x: 0, y: 0, width: width, height: height)
@@ -25,7 +26,15 @@ enum ReceiptPDF {
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(page)
         context.setFillColor(CGColor(gray: 0, alpha: 1))
-        var y = height - 17
+        var y = height - 12
+        if let logo = logoImage(logoData) {
+            let scale = min(70 / CGFloat(logo.width), 42 / CGFloat(logo.height))
+            let logoWidth = CGFloat(logo.width) * scale
+            let logoHeight = CGFloat(logo.height) * scale
+            context.draw(logo, in: CGRect(x: (width - logoWidth) / 2, y: y - logoHeight,
+                                          width: logoWidth, height: logoHeight))
+            y -= logoHeight + 8
+        }
         func text(_ value: String, size: CGFloat = 8, bold: Bool = false, center: Bool = false, gap: CGFloat = 5) {
             let name = bold ? "Helvetica-Bold" : "Helvetica"
             let font = CTFontCreateWithName(name as CFString, size, nil)
@@ -81,6 +90,17 @@ enum ReceiptPDF {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Cobranza_\(receipt.id).pdf")
         try (data as Data).write(to: url, options: .atomic)
         return url
+    }
+
+    private static func logoImage(_ companyData: Data?) -> CGImage? {
+        #if os(iOS)
+        let fallback = UIImage(named: "BrandIcon")?.pngData()
+        #elseif os(macOS)
+        let fallback = NSImage(named: "BrandIcon")?.tiffRepresentation
+        #endif
+        guard let data = companyData ?? fallback,
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
     private static func drawCode39(_ number: Int, context: CGContext, width: CGFloat, y: inout CGFloat) {

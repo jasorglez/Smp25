@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.817 (20 Dic 26 09:04) Inicio de BI Cobranza para Apple',
+  version: '5.00.818 (20 Dic 26 09:23) Logo de empresa en app Apple',
 };

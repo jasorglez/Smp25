@@ -57,6 +57,7 @@ for platform in ("iOS", "Mac"):
         settings = {
             "CODE_SIGN_STYLE": "Automatic",
             "CURRENT_PROJECT_VERSION": "1",
+            "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
             "GENERATE_INFOPLIST_FILE": "NO",
             "INFOPLIST_FILE": "BICobranza/Info.plist",
             "MARKETING_VERSION": "0.1.0",

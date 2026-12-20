@@ -1,4 +1,9 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
 
 private let brand = Color(red: 0.09, green: 0.36, blue: 0.66)
 
@@ -48,6 +53,8 @@ struct DashboardView: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 5) {
+                        CompanyLogoView(data: model.session?.companyLogo)
+                            .padding(.bottom, 8)
                         Text(model.session?.companyName ?? "BIAPP").font(.headline)
                         Text("Hola, \(model.session?.collectorName ?? "cobrador")")
                             .font(.title2.bold())
@@ -64,6 +71,30 @@ struct DashboardView: View {
             .navigationTitle("Cobranza")
             .toolbar { Button("Cerrar sesión") { model.signOut() } }
         }
+    }
+}
+
+private struct CompanyLogoView: View {
+    let data: Data?
+
+    var body: some View {
+        Group {
+            #if os(iOS)
+            if let data, let logo = UIImage(data: data) {
+                Image(uiImage: logo).resizable().scaledToFit()
+            } else {
+                Image("BrandIcon").resizable().scaledToFit()
+            }
+            #elseif os(macOS)
+            if let data, let logo = NSImage(data: data) {
+                Image(nsImage: logo).resizable().scaledToFit()
+            } else {
+                Image("BrandIcon").resizable().scaledToFit()
+            }
+            #endif
+        }
+        .frame(width: 96, height: 64)
+        .accessibilityLabel("Logo de la empresa")
     }
 }
 
@@ -268,57 +299,93 @@ struct HistoryView: View {
     @State private var page = 1
     @State private var result = HistoryPage(items: [], total: 0, totalAmount: 0)
     @State private var types: [PaymentType] = []
+    @State private var typesLoaded = false
     @State private var loading = false
     @State private var error: String?
     @State private var openingPdfId: Int?
     @State private var pdfPreview: HistoryPDFPreview?
+    @State private var hasSearched = false
+    @State private var firstVisibleIndex = 0
 
     var body: some View {
-        List {
-            Section("Buscar abonos") {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Buscar abonos").font(.headline)
                 DatePicker("Desde", selection: $from, displayedComponents: .date)
                 DatePicker("Hasta", selection: $to, displayedComponents: .date)
                 TextField("Folio o cliente", text: $search)
+                    .textFieldStyle(.roundedBorder)
                 Button("Buscar") { Task { await load(1) } }.disabled(loading)
+                    .buttonStyle(.borderedProminent)
             }
             if let error { ErrorBanner(message: error) }
-            if loading { ProgressView("Consultando historial…") }
-            else {
-                Section("\(result.total) abonos · \(result.totalAmount.money)") {
-                    if result.items.isEmpty { Text("No hay abonos en este período.").foregroundColor(.secondary) }
-                    ForEach(result.items) { item in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("COB-\(String(format: "%08d", item.id)) · \(item.customer)")
-                            Text("\(DateText.show(item.date)) · \(item.amount.money)")
-                                .font(.caption).foregroundColor(.secondary)
-                            HStack {
-                                Button {
-                                    Task { await openPDF(item) }
-                                } label: {
-                                    if openingPdfId == item.id { ProgressView() }
-                                    else { Label("Ver PDF", systemImage: "doc.richtext") }
-                                }
-                                .disabled(openingPdfId != nil)
-                                NavigationLink { HistoryReceiptView(item: item, types: types) } label: {
-                                    Label("Imprimir", systemImage: "printer")
-                                }
+            if hasSearched && loading { ProgressView("Consultando historial…").frame(maxWidth: .infinity) }
+            else if hasSearched {
+                ScrollViewReader { proxy in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text("\(result.total) abonos · \(result.totalAmount.money)").font(.headline)
+                            Spacer()
+                            if result.total > 25 {
+                                Button("Anterior") { Task { await load(page - 1) } }.disabled(page <= 1)
+                                Text("\(page)/\(max(1, (result.total + 24) / 25))").foregroundColor(.secondary)
+                                Button("Siguiente") { Task { await load(page + 1) } }.disabled(page * 25 >= result.total)
                             }
                         }
-                    }
-                }
-                if result.total > 25 {
-                    Section {
-                        HStack {
-                            Button("Anterior") { Task { await load(page - 1) } }.disabled(page <= 1)
-                            Spacer()
-                            Text("Página \(page) de \(max(1, (result.total + 24) / 25))").foregroundColor(.secondary)
-                            Spacer()
-                            Button("Siguiente") { Task { await load(page + 1) } }.disabled(page * 25 >= result.total)
+                        if result.items.count > 4 {
+                            HStack {
+                                Button("Subir") {
+                                    firstVisibleIndex = max(0, firstVisibleIndex - 4)
+                                    withAnimation { proxy.scrollTo(result.items[firstVisibleIndex].id, anchor: .top) }
+                                }.disabled(firstVisibleIndex == 0)
+                                Button("Bajar") {
+                                    firstVisibleIndex = min(result.items.count - 1, firstVisibleIndex + 4)
+                                    withAnimation { proxy.scrollTo(result.items[firstVisibleIndex].id, anchor: .top) }
+                                }.disabled(firstVisibleIndex >= result.items.count - 1)
+                                Text("Desliza o usa la barra para ver más").font(.caption).foregroundColor(.secondary)
+                            }
                         }
+                        ScrollView(.vertical, showsIndicators: true) {
+                            LazyVStack(alignment: .leading, spacing: 10) {
+                                #if os(macOS)
+                                VisibleHistoryScrollBar().frame(height: 1).opacity(0)
+                                #endif
+                                if result.items.isEmpty {
+                                    Text("No hay abonos en este período.").foregroundColor(.secondary)
+                                }
+                                ForEach(result.items) { item in
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text("COB-\(String(format: "%08d", item.id)) · \(item.customer)")
+                                        Text("\(DateText.show(item.date)) · \(item.amount.money)")
+                                            .font(.caption).foregroundColor(.secondary)
+                                        HStack {
+                                            Button {
+                                                Task { await openPDF(item) }
+                                            } label: {
+                                                if openingPdfId == item.id { ProgressView() }
+                                                else { Label("Ver PDF", systemImage: "doc.richtext") }
+                                            }
+                                            .disabled(openingPdfId != nil)
+                                            NavigationLink { HistoryReceiptView(item: item, types: types) } label: {
+                                                Label("Imprimir", systemImage: "printer")
+                                            }
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(12)
+                                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+                                    .id(item.id)
+                                }
+                            }
+                            .padding(.trailing, 14)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
         }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .navigationTitle("Mi historial")
         .sheet(item: $pdfPreview) { preview in
             NavigationView {
@@ -326,21 +393,24 @@ struct HistoryView: View {
                     .toolbar { Button("Cerrar") { pdfPreview = nil } }
             }
         }
-        .task {
-            types = (try? await model.paymentTypes()) ?? []
-            await load(1)
-        }
     }
 
     @MainActor
     private func load(_ pageNumber: Int) async {
+        hasSearched = true
         guard from <= to else { error = "La fecha inicial no puede ser posterior a la final."; return }
         loading = true
         error = nil
+        if pageNumber == 1 { result = HistoryPage(items: [], total: 0, totalAmount: 0); page = 1 }
         defer { loading = false }
         do {
+            if !typesLoaded {
+                types = (try? await model.paymentTypes()) ?? []
+                typesLoaded = true
+            }
             result = try await model.history(from: from, to: to, search: search.trimmingCharacters(in: .whitespacesAndNewlines), page: pageNumber)
             page = pageNumber
+            firstVisibleIndex = 0
         } catch { self.error = error.localizedDescription }
     }
 
@@ -351,11 +421,33 @@ struct HistoryView: View {
         defer { openingPdfId = nil }
         do {
             let receipt = try await model.receipt(for: item, paymentTypes: types)
-            let url = try ReceiptPDF.make(receipt, company: model.session?.companyName ?? "BIAPP")
+            let url = try ReceiptPDF.make(receipt, company: model.session?.companyName ?? "BIAPP",
+                                          logoData: model.session?.companyLogo)
             pdfPreview = HistoryPDFPreview(id: item.id, url: url)
         } catch { self.error = error.localizedDescription }
     }
 }
+
+#if os(macOS)
+private struct VisibleHistoryScrollBar: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            var parent = view.superview
+            while let current = parent {
+                if let scroll = current as? NSScrollView {
+                    scroll.hasVerticalScroller = true
+                    scroll.autohidesScrollers = false
+                    scroll.scrollerStyle = .legacy
+                    return
+                }
+                parent = current.superview
+            }
+        }
+    }
+}
+#endif
 
 private struct HistoryPDFPreview: Identifiable {
     let id: Int
@@ -416,7 +508,10 @@ struct ReceiptScreen: View {
             if let error { ErrorBanner(message: error) }
         }
         .task {
-            do { pdfURL = try ReceiptPDF.make(receipt, company: model.session?.companyName ?? "BIAPP") }
+            do {
+                pdfURL = try ReceiptPDF.make(receipt, company: model.session?.companyName ?? "BIAPP",
+                                             logoData: model.session?.companyLogo)
+            }
             catch { self.error = error.localizedDescription }
         }
     }

@@ -11541,3 +11541,31 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND title = N'Inicio de BI Cobranza para Apple' AND isActive = 1;
 GO
 -- END COBRANZA_APPLE_START_20261220
+
+-- ============================================================================
+-- Fecha: 20/12/2026
+-- Módulo: Cobranza / App Apple
+-- Repositorio de origen: Smp25
+-- Rutas de origen: apple/BICobranza/AppModel.swift;
+--                 apple/BICobranza/ReceiptPDF.swift;
+--                 apple/BICobranza/Screens.swift
+-- Ajusta el borrador de la misma entrega; no crea otro anuncio.
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_APPLE_LOGO_HISTORY_20261220
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+UPDATE dbo.product_updates
+SET version = N'5.00.818',
+    description = N'BI Cobranza para iPhone, iPad y Mac muestra el logo de la empresa en el menú y los PDF y el icono BIAPP en el dispositivo. El historial espera a que el cobrador pulse Buscar y presenta páginas de 25 abonos con barra y botones Subir/Bajar.',
+    userBenefit = N'El cobrador identifica su empresa y puede recorrer todos los comprobantes sin cargarlos al entrar.',
+    promoText = N'Tu empresa aparece en BI Cobranza y en cada comprobante.',
+    validationStatus = 'PASSED'
+WHERE id = 391 AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / App Apple' AND isActive = 1;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 391;
+GO
+-- END COBRANZA_APPLE_LOGO_HISTORY_20261220
