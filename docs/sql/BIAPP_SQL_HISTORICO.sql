@@ -11503,3 +11503,41 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 390;
 GO
 -- END COBRANZA_PRINT_DIAGNOSTICS_PRODUCTION_20261219
+
+-- ============================================================================
+-- Fecha: 20/12/2026
+-- Módulo: Cobranza / App Apple
+-- Repositorio de origen: Smp25
+-- Rutas de origen: apple/BICobranza.xcodeproj/project.pbxproj;
+--                 apple/BICobranza/AppModel.swift;
+--                 apple/BICobranza/Screens.swift
+-- Ejecutar únicamente este bloque, no el histórico completo.
+-- BEGIN COBRANZA_APPLE_START_20261220
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / App Apple'
+      AND title = N'Inicio de BI Cobranza para Apple' AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.817', N'Cobranza / App Apple', 'FEATURE',
+     N'Inicio de BI Cobranza para Apple',
+     N'Se inició un proyecto nativo para iPhone, iPad y Mac con acceso BIAPP, registro de abonos, historial por fechas y comprobantes PDF. Todavía requiere pruebas con usuarios y dispositivos físicos.',
+     N'Permitirá usar Cobranza desde dispositivos Apple.',
+     N'BI Cobranza se prepara para iPhone, iPad y Mac.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / App Apple'
+  AND title = N'Inicio de BI Cobranza para Apple' AND isActive = 1;
+GO
+-- END COBRANZA_APPLE_START_20261220

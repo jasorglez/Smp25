@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.816 (19 Dic 26 22:51) Avisos de impresión en Cobranza',
+  version: '5.00.817 (20 Dic 26 09:04) Inicio de BI Cobranza para Apple',
 };
