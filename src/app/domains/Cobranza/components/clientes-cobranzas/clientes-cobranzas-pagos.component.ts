@@ -137,7 +137,7 @@ import Swal from 'sweetalert2';
           <div class="col-12" *ngIf="loanForm.frecuenciaPago === 'MENSUAL'"><label class="form-check small mb-0"><input class="form-check-input" type="checkbox" [(ngModel)]="loanForm.omitirDomingos" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><span class="form-check-label">No considerar domingos en las fechas de pago</span></label></div>
           <div class="col-md-4"><label class="form-label small">Interés (%)</label><select class="form-select form-select-sm" [ngModel]="loanForm.porcentajeInteres" (ngModelChange)="onLoanInterestPercentageChange($event)" [disabled]="modalLoanHasPayments"><option *ngFor="let rate of loanInterestRateOptionsForForm" [ngValue]="rate">{{ rate }}%</option></select></div>
           <div class="col-md-4"><label class="form-label small">Interés total calculado</label><input class="form-control form-control-sm" type="number" min="0" step="0.01" [ngModel]="loanForm.montoInteresTotal" (ngModelChange)="onLoanInterestTotalChange($event)" [disabled]="modalLoanHasPayments"></div>
-          <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #loanStartPicker="ngbDatepicker" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="resetPreviewSchedule()" (click)="loanStartPicker.open()" [disabled]="modalLoanHasPayments" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha del préstamo" (click)="loanStartPicker.toggle()" [disabled]="modalLoanHasPayments"><i class="bi bi-calendar3"></i></button></div></div>
+          <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #loanStartPicker="ngbDatepicker" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="onLoanStartDateChange()" (click)="loanStartPicker.open()" [disabled]="modalLoanHasPayments" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha del préstamo" (click)="loanStartPicker.toggle()" [disabled]="modalLoanHasPayments"><i class="bi bi-calendar3"></i></button></div></div>
           <div class="col-md-6"><label class="form-label small">Primer pago</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #firstPaymentPicker="ngbDatepicker" [(ngModel)]="loanForm.fechaPrimerPago" (ngModelChange)="resetPreviewSchedule()" (click)="firstPaymentPicker.open()" [disabled]="modalLoanHasPayments" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha del primer pago" (click)="firstPaymentPicker.toggle()" [disabled]="modalLoanHasPayments"><i class="bi bi-calendar3"></i></button></div></div>
           <div class="col-12"><label class="form-label small">Comentario</label><input class="form-control form-control-sm" maxlength="500" [(ngModel)]="loanForm.comentario"></div>
           <div class="col-12" *ngIf="loanPreviewRows.length">
@@ -238,7 +238,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   private loanPreviewCacheRows: Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> = [];
   activeInstallmentId: number | null = null;
   editingScheduleLoanId: number | null = null;
-  loanForm: any = { numeroNotaVenta: '', idUsuarioCobrador: null, montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: this.nextMonth(), fechaPrimerPagoBase: this.nextMonth(), fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
+  loanForm: any = { numeroNotaVenta: '', idUsuarioCobrador: null, montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: this.firstPaymentFromStart(this.today()), fechaPrimerPagoBase: this.firstPaymentFromStart(this.today()), fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
   readonly loanInterestRateOptions = [10, 20, 30, 40, 50];
   get loanInterestRateOptionsForForm(): number[] { return [...new Set([...this.loanInterestRateOptions, Number(this.loanForm?.porcentajeInteres)])].filter(Number.isFinite).sort((a, b) => a - b); }
   abonoForm: any = { fechaPago: this.today(), monto: null, comentario: '' };
@@ -341,6 +341,16 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.loanForm.fechasProgramadas = [];
     this.loanForm.fechaPrimerPagoBase = this.loanForm.fechaPrimerPago;
   }
+  /** Al elegir la fecha del préstamo, el primer pago se propone un día después (si cae domingo, pasa al lunes). */
+  onLoanStartDateChange(): void {
+    this.loanForm.fechaPrimerPago = this.firstPaymentFromStart(this.loanForm.fechaInicio);
+    this.resetPreviewSchedule();
+  }
+  private firstPaymentFromStart(startDate: string): string {
+    const date = new Date(`${startDate}T12:00:00`);
+    date.setDate(date.getDate() + 1);
+    return this.formatDate(this.skipSunday(date));
+  }
   changeLoanPreviewDate(paymentNumber: number, value: string): void {
     const rows = this.loanPreviewRows;
     const index = Number(paymentNumber) - 1;
@@ -385,12 +395,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     });
   }
   private scheduledDateForIndex(index: number, firstPaymentDate: string): string {
-    // La fecha capturada (fechaPrimerPago) es solo la referencia; la primera
-    // cuota real del calendario cae al día siguiente, y si ese día siguiente
-    // es domingo se recorre un día más (al lunes).
-    const captured = new Date(`${firstPaymentDate}T12:00:00`);
-    captured.setDate(captured.getDate() + 1);
-    const first = this.skipSunday(captured);
+    const first = this.skipSunday(new Date(`${firstPaymentDate}T12:00:00`));
     const frequency = this.loanForm.frecuenciaPago || 'MENSUAL';
 
     if (frequency === 'DIARIO') {
@@ -569,7 +574,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       }
       this.loanConsecutivePrefix = config.consecutivoTexto;
       this.loanEditId = null;
-      const firstPaymentDate = this.nextMonth();
+      const firstPaymentDate = this.firstPaymentFromStart(this.today());
       this.loanForm = { numeroNotaVenta: folio, idUsuarioCobrador: null, montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: firstPaymentDate, fechaPrimerPagoBase: firstPaymentDate, fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
       if (this.destroyed) return;
       this.showLoanForm = true;
@@ -648,7 +653,6 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   }
   loadOpenCashTurns(): void { const rootId = this.paymentCompanyId; if (!rootId) { this.openCashTurns = []; return; } const cashier = 'COBRANZA: ' + Number(this.signalsService.getIdUSer()()); this.cajeroTurnoService.getByCompany(rootId).subscribe({ next: (items: any[]) => { this.openCashTurns = (items || []).filter(item => item.active && !item.fechaCierre && String(item.cajero || '') === cashier); if (this.abonoForm.origenCobro === 'NEGOCIO' && this.openCashTurns.length === 1) this.abonoForm.idCajeroTurno = this.openCashTurns[0].id; }, error: () => this.openCashTurns = [] }); }
   private today(): string { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
-  private nextMonth(): string { const date = new Date(); const day = date.getDate(); date.setDate(1); date.setMonth(date.getMonth() + 1); const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate(); date.setDate(Math.min(day, lastDay)); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
   private dateForInput(value: string | Date): string { if (!value) return ''; return typeof value === 'string' ? value.slice(0, 10) : this.formatDate(value); }
   private formatDate(value: Date): string { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`; }
   installmentPaid(item: any): number { return Number.isFinite(Number(item?.montoAplicado)) ? Number(item.montoAplicado) : (item.abonos || []).filter((p: any) => p.active !== false).reduce((sum: number, p: any) => sum + Number(p.monto || 0), 0); }
@@ -787,7 +791,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         scheduleWarning = true;
       }
       this.saving = false; this.closeLoanModal();
-      const nextFirstPayment = this.nextMonth();
+      const nextFirstPayment = this.firstPaymentFromStart(this.today());
       this.loanForm = { numeroNotaVenta: '', idUsuarioCobrador: null, montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: nextFirstPayment, fechaPrimerPagoBase: nextFirstPayment, fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
       this.balancesChanged.emit();
       let createdLoan = saved;

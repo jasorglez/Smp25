@@ -10243,58 +10243,11 @@ GO
 -- Orígenes: MicroServicioAdministration/Administration/Models/Customer.cs;
 --           MicroServicioAdministration/Administration/Models/View/CustomersByBranch.cs
 --           Smp25/src/app/domains/Cobranza/components/clientes-cobranzas/
--- Agrega el código externo del cliente y lo expone en la vista usada por Cobranza.
+-- Corrección: Codigo se expone como alias de Numcliente; no requiere DDL.
 -- BEGIN COBRANZA_CUSTOMER_CODE_20261210
-USE [administration];
-GO
-
-IF COL_LENGTH(N'dbo.customers', N'codigo') IS NULL
-    ALTER TABLE dbo.customers ADD codigo VARCHAR(50) NULL;
-GO
-
-SET ANSI_NULLS ON;
-GO
-SET QUOTED_IDENTIFIER ON;
-GO
-
-CREATE OR ALTER VIEW dbo.customersByBranch
-AS
-SELECT r.id AS idroot,
-       r.namesmall,
-       d.name AS nameBranch,
-       e.id,
-       e.id_typecop,
-       e.fieldBank,
-       e.fieldContact,
-       e.fieldCuenta,
-       e.id_branch,
-       e.namecontact,
-       e.company,
-       e.rfc,
-       e.city,
-       e.address,
-       e.neighborhood,
-       e.addressfiscal,
-       e.cp,
-       e.state,
-       e.totalcredit,
-       e.radio,
-       e.phone,
-       e.mobile,
-       e.email,
-       e.vigente,
-       e.Numcliente,
-       e.codigo,
-       e.latitud,
-       e.longitud,
-       e.typecustomer,
-       e.type,
-       e.type_int_or_ext,
-       e.active
-FROM dbo.customers AS e
-INNER JOIN smp.dbo.branchs AS d ON e.id_branch = d.id
-INNER JOIN smp.dbo.root AS r ON d.id_company = r.id;
-GO
+-- DEPRECATED before execution. The API exposes Codigo as an alias of the existing
+-- dbo.customers.Numcliente field, so no ALTER TABLE or ALTER VIEW is required.
+-- Do not execute the superseded schema-change draft.
 -- END COBRANZA_CUSTOMER_CODE_20261210
 
 -- ============================================================================
@@ -10365,6 +10318,75 @@ WHERE idRoot IS NULL AND idCompany IS NULL
   AND isActive = 1;
 GO
 -- END COBRANZA_CUSTOMER_CODE_UPDATE_20261210
+
+-- ============================================================================
+-- Fecha: 10/12/2026
+-- Módulo: Cobranza / Clientes
+-- Repositorios: MicroServicioAdministration y Smp25
+-- Orígenes: MicroServicioAdministration/Administration/Models/Customer.cs;
+--           Smp25/src/app/domains/Cobranza/components/clientes-cobranzas/
+-- Publicación idempotente de la entrega corregida. Ejecutar únicamente este bloque.
+-- BEGIN COBRANZA_CUSTOMER_CODE_ALIAS_20261210
+USE [administration];
+GO
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @nowUtc DATETIME2(0) = SYSUTCDATETIME();
+
+IF NOT EXISTS
+(
+    SELECT 1 FROM dbo.product_updates
+    WHERE idRoot IS NULL AND idCompany IS NULL
+      AND module = N'Cobranza / Clientes'
+      AND version = N'5.00.776'
+      AND isActive = 1
+)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (
+        idRoot, idCompany, version, module, changeType, title, description,
+        userBenefit, promoText, occurredAtUtc, displayTimeZone,
+        validationStatus, releaseStatus, publicationStatus, publishedAtUtc,
+        createdBy, isActive
+    )
+    VALUES
+    (
+        NULL, NULL, N'5.00.776', N'Cobranza / Clientes', 'IMPROVEMENT',
+        N'Código de padrón en la ficha del cliente',
+        N'Cobranza muestra y permite guardar el código numérico del padrón junto con los datos del cliente.',
+        N'Permite localizar e identificar clientes usando el número de referencia del padrón.',
+        N'Consulta el código del padrón junto a cada cliente en Cobranza.',
+        @nowUtc, N'America/Indiana/Indianapolis', 'PENDING', 'LOCAL', 'DRAFT', NULL,
+        NULL, 1
+    );
+END;
+
+UPDATE dbo.product_updates
+SET title = N'Código de padrón en la ficha del cliente',
+    description = N'Cobranza muestra y permite guardar el código numérico del padrón junto con los datos del cliente.',
+    userBenefit = N'Permite localizar e identificar clientes usando el número de referencia del padrón.',
+    promoText = N'Consulta el código del padrón junto a cada cliente en Cobranza.',
+    validationStatus = 'PENDING',
+    releaseStatus = 'LOCAL',
+    publicationStatus = 'DRAFT',
+    updatedAtUtc = @nowUtc
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.776'
+  AND isActive = 1;
+
+COMMIT TRANSACTION;
+
+SELECT id, version, module, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates
+WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Clientes'
+  AND version = N'5.00.776'
+  AND isActive = 1;
+GO
+-- END COBRANZA_CUSTOMER_CODE_ALIAS_20261210
 
 -- ============================================================================
 -- Fecha: 10/12/2026
@@ -10470,6 +10492,14 @@ IF EXISTS
       AND name = N'id_abono' AND is_nullable = 0
 )
     ALTER TABLE cobranzas.impresion_abono_jobs ALTER COLUMN id_abono INT NULL;
+
+COMMIT TRANSACTION;
+GO
+
+-- Compile constraints and indexes in a new batch after SQL Server can see the
+-- newly added id_visita_nopago column in the table metadata.
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
 
 IF NOT EXISTS
 (
@@ -11638,3 +11668,38 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Cobranza / Web y apps' AND title = N'Cobrador independiente para cada préstamo' AND isActive = 1;
 GO
 -- END COBRANZA_COLLECTOR_PER_LOAN_UPDATE_20261221
+
+-- ============================================================================
+-- Fecha: 21/12/2026
+-- Módulo: Cobranza / Tickets web
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/services/pos-ticket.service.ts;
+--                 src/app/domains/Cobranza/components/clientes-cobranzas/clientes-cobranzas-pagos.component.ts;
+--                 src/app/domains/Cobranza/pages/cobradores-cobranza.component.ts
+-- Ejecutar solo este bloque para registrar la novedad en borrador.
+-- BEGIN COBRANZA_WEB_TICKET_PDF_PREVIEW_20261221
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Tickets web'
+      AND title = N'Vista previa PDF antes de imprimir tickets' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.820', N'Cobranza / Tickets web', 'FIX',
+     N'Vista previa PDF antes de imprimir tickets',
+     N'Al registrar un abono o abrirlo desde el historial, la web muestra la vista previa del ticket PDF y permite imprimir desde el visor.',
+     N'El usuario revisa el comprobante y elige su impresora desde el diálogo de impresión.',
+     N'Revisa el ticket en PDF antes de imprimirlo.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Tickets web' AND title = N'Vista previa PDF antes de imprimir tickets' AND isActive = 1;
+GO
+-- END COBRANZA_WEB_TICKET_PDF_PREVIEW_20261221

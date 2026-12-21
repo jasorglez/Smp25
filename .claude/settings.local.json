@@ -185,7 +185,8 @@
       "Skill(run)",
       "Skill(artifact-design)",
       "Artifact",
-      "Skill(fewer-permission-prompts)"
+      "Skill(fewer-permission-prompts)",
+      "WebFetch(domain:developers.conekta.com)"
     ],
     "deny": [],
     "ask": [],

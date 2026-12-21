@@ -1,3 +1,3 @@
-use smp; 
+use administration;
 
-select * from td.ot ORDER BY id_project
+select * from cobranzas.prestamos_cobranza

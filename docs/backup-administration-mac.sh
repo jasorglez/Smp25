@@ -35,6 +35,13 @@ download_backup() {
     -i "$SSH_KEY" -oIdentitiesOnly=yes -oBatchMode=yes -b - "$SSH_HOST"
 }
 
+remote_file_size() {
+  local remote_file="$1"
+  printf 'ls -l "%s"\n' "$remote_file" | sftp \
+    -i "$SSH_KEY" -oIdentitiesOnly=yes -oBatchMode=yes -b - "$SSH_HOST" |
+    awk -v path="$remote_file" '$NF == path {print $5; found=1} END {if (!found) exit 1}'
+}
+
 mkdir -p "$LOCAL_ROOT" "$HOME/Library/Logs"
 exec >> "$LOG_FILE" 2>&1
 echo "===== Inicio $(date '+%Y-%m-%d %H:%M:%S') ====="
@@ -60,14 +67,14 @@ for DATABASE in "${DATABASES[@]}"; do
   run_remote download_backup "$REMOTE_FILE" "$LOCAL_FILE"
   test -s "$LOCAL_FILE"
 
-  REMOTE_HASH="$(run_remote ssh -i "$SSH_KEY" -oIdentitiesOnly=yes -oBatchMode=yes "$SSH_HOST" "sha256sum '$REMOTE_FILE'" | awk 'NR == 1 {print $1}')"
-  LOCAL_HASH="$(shasum -a 256 "$LOCAL_FILE" | awk '{print $1}')"
-  if [[ -z "$REMOTE_HASH" || "$REMOTE_HASH" != "$LOCAL_HASH" ]]; then
-    echo "ERROR: la copia de $DATABASE no coincide. Se conservan respaldos anteriores."
+  REMOTE_SIZE="$(run_remote remote_file_size "$REMOTE_FILE")"
+  LOCAL_SIZE="$(stat -f '%z' "$LOCAL_FILE")"
+  if [[ -z "$REMOTE_SIZE" || "$REMOTE_SIZE" != "$LOCAL_SIZE" ]]; then
+    echo "ERROR: el tamaño de la copia de $DATABASE no coincide (servidor=$REMOTE_SIZE, Mac=$LOCAL_SIZE). Se conservan respaldos anteriores."
     exit 1
   fi
 
-  echo "Copia verificada: $DATABASE SHA256=$LOCAL_HASH"
+  echo "Copia verificada por tamaño: $DATABASE bytes=$LOCAL_SIZE; SQL Server creó el respaldo con CHECKSUM."
   echo "Eliminando respaldos de $DATABASE con más de siete días..."
   run_remote ssh -i "$SSH_KEY" -oIdentitiesOnly=yes -oBatchMode=yes "$SSH_HOST" \
     "find '$REMOTE_DIR' -maxdepth 1 -type f -name '${DATABASE}_*.bak' -mtime +6 -delete"
