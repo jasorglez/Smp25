@@ -133,7 +133,7 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
               <tbody><tr *ngFor="let payment of historyItems">
                 <td>{{ paymentDateLabel(payment.fechaPago) }}</td><td>{{ payment.cliente }}</td><td>#{{ payment.idPrestamo }}</td><td>{{ payment.numeroCuota }}</td>
                 <td class="text-end fw-semibold">{{ payment.monto | currency:'MXN' }}</td><td>{{ historyPaymentTypeName(payment) }}</td>
-                <td><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary" (click)="sendHistoryTicket(payment, 'preview')"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button><button type="button" class="btn btn-sm btn-outline-success" (click)="sendHistoryTicket(payment, 'printer')"><i class="bi bi-printer me-1"></i>Mini Printer</button></div></td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" (click)="sendHistoryTicket(payment)"><i class="bi bi-file-earmark-pdf me-1"></i>Vista previa PDF</button></td>
               </tr></tbody>
             </table>
           </div>
@@ -290,7 +290,7 @@ export class CobradoresCobranzaComponent {
   }
   historyPaymentTypeName(payment: any): string { return this.historyPaymentTypes.get(Number(payment.idTipoPago)) || 'Pago'; }
 
-  async sendHistoryTicket(payment: any, destination: 'preview' | 'printer'): Promise<void> {
+  async sendHistoryTicket(payment: any): Promise<void> {
     try {
       const loans = await firstValueFrom(this.customersService.getCobranzaLoans(Number(payment.idCustomer)));
       const loan = (loans || []).find((item: any) => Number(item.id) === Number(payment.idPrestamo));
@@ -311,10 +311,10 @@ export class CobradoresCobranzaComponent {
         capitalPrestamo: Number(loan.montoTotal || 0), interesTotal: Number(loan.montoInteresTotal || 0),
         cuota: Number(payment.numeroCuota || 0), numeroPagos: Number(loan.numeroCuotas || installments.length || 1),
         cobrador: this.collectorName(this.historyCollector), empresaId: this.companyId,
-      }, destination, Number(payment.idUsuarioCobrador || this.historyCollector?.id || 0));
+      });
     } catch (error: any) {
-      console.error(destination === 'printer' ? 'No se pudo enviar el ticket de Cobranza a impresión:' : 'No se pudo preparar el comprobante de Cobranza:', error);
-      alerts.basicAlert(destination === 'printer' ? 'No se pudo imprimir' : 'No se pudo abrir', destination === 'printer' ? (error?.message || 'Verifica QZ Tray y la impresora asignada.') : 'No se pudo preparar la vista previa del ticket PDF.', 'error');
+      console.error('No se pudo preparar el comprobante de Cobranza:', error);
+      alerts.basicAlert('No se pudo abrir', error?.message || 'No se pudo preparar la vista previa del ticket PDF.', 'error');
     }
   }
 

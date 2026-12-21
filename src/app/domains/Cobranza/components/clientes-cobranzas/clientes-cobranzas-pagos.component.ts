@@ -970,13 +970,10 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         cuota: installment.numeroCuota, numeroPagos: Number(loan.numeroCuotas || loan.cuotas?.length || 1),
         cobrador: collectorName, empresaId: this.paymentCompanyId,
       };
-      alerts.showLoading('Enviando ticket', 'Preparando el comprobante y enviándolo al equipo asignado…');
-      await this.posTicket.printCobranza(receipt, 'printer', selectedCollectorId);
-      alerts.closeLoading();
+      await this.posTicket.printCobranza(receipt);
     } catch (error: any) {
-      alerts.closeLoading();
       console.error('El abono se guardó, pero no se pudo preparar el ticket:', error);
-      alerts.basicAlert('Abono guardado sin imprimir', `El abono ya quedó registrado. No lo captures otra vez. ${error?.message || 'No se pudo preparar el ticket. Revisa QZ Tray y la impresora asignada.'}`, 'warning');
+      alerts.basicAlert('Abono guardado sin vista previa', `El abono ya quedó registrado. No lo captures otra vez. ${error?.message || 'No se pudo preparar el PDF. Puedes abrirlo desde el historial.'}`, 'warning');
     }
   }
 

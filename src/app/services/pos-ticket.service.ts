@@ -4,8 +4,6 @@ import { Base64EncodeService } from 'app/services/base64encode.service';
 import { TrackingService } from 'app/services/tracking.service';
 import { PdfPreviewService } from 'app/services/pdf-preview.service';
 import { lastValueFrom, timeout } from 'rxjs';
-import { LocalPrinterService } from './local-printer.service';
-import { alerts } from 'app/helpers/alerts';
 import pdfMake from 'pdfmake/build/pdfmake';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 
@@ -45,7 +43,6 @@ export class PosTicketService {
   private base64EncodeService = inject(Base64EncodeService);
   private trackingService = inject(TrackingService);
   private pdfPreview = inject(PdfPreviewService);
-  private localPrinter = inject(LocalPrinterService);
   private cobranzaLogoCache = new Map<number, string | null>();
 
   async prepareCobranzaLogo(companyId: number): Promise<void> {
@@ -82,7 +79,7 @@ export class PosTicketService {
     this.cobranzaLogoCache.set(companyId, null);
   }
 
-  async printCobranza(payment: { id: number; fecha: string; hora?: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }, destination: 'preview' | 'printer' = 'preview', printerUserId = 0): Promise<void> {
+  async printCobranza(payment: { id: number; fecha: string; hora?: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }): Promise<void> {
     await this.prepareCobranzaLogo(payment.empresaId);
     const logo = this.cobranzaLogoCache.get(payment.empresaId) || null;
     const money = (amount: number) => '$' + new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
@@ -91,7 +88,7 @@ export class PosTicketService {
     const receiptNumber = `COB-${String(payment.id).padStart(8, '0')}`;
     const paymentDate = String(payment.fecha || '').slice(0, 10).split('-').reverse().join('/');
     const receiptTime = payment.hora || new Date().toLocaleTimeString('es-MX', { hour12: false });
-    this.trackingService.addLog(this.trackingService.getnameComp(), destination === 'printer' ? 'Envió ticket de abono a impresión' : 'Generó comprobante de abono', 'Cobranza', this.trackingService.getEmail());
+    this.trackingService.addLog(this.trackingService.getnameComp(), 'Abrió vista previa del ticket de abono', 'Cobranza', this.trackingService.getEmail());
     const doc: any = {
       pageSize: { width: COBRANZA_TICKET_WIDTH, height: 'auto' }, pageMargins: [7, 7, 7, 6],
       defaultStyle: { fontSize: 9 },
@@ -118,17 +115,6 @@ export class PosTicketService {
       ],
     };
     const pdf = pdfMake.createPdf(doc, undefined, undefined, ticketFonts);
-    if (destination === 'printer') {
-      const assignedPrinterName = printerUserId > 0
-        ? this.localPrinter.getAssignedPrinterName(payment.empresaId, printerUserId)
-        : null;
-      const pdfBase64 = await new Promise<string>((resolve, reject) => {
-        try { pdf.getBase64(resolve); } catch (error) { reject(error); }
-      });
-      const printerName = await this.localPrinter.printPdf(pdfBase64, assignedPrinterName);
-      alerts.basicAlert('Ticket enviado', `El comprobante se envió a ${printerName}.`, 'success');
-      return;
-    }
     await this.pdfPreview.show(pdf, 'Ticket de abono', `Ticket_Cobranza_${payment.id}.pdf`);
   }
 

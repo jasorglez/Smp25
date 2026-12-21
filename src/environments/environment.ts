@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.819 (21 Dic 26 17:30) Cobrador por préstamo',
+  version: '5.00.820 (21 Dic 26 18:00) Vista previa del ticket PDF',
 };
