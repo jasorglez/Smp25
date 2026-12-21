@@ -555,29 +555,6 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         },
       },
       {
-        field: 'idUsuarioCobrador',
-        headerName: 'Cobrador / vendedor',
-        hide: this.type !== 'CUSTOMERS',
-        editable: this.type === 'CUSTOMERS',
-        filter: true,
-        width: 190,
-        cellEditor: 'agRichSelectCellEditor',
-        cellEditorParams: () => ({
-          values: this.collectors.map(user => Number(user.id)),
-          formatValue: (value: number) => this.collectorName(value),
-          searchType: 'matchAny',
-          allowTyping: true,
-          filterList: true,
-        }),
-        valueFormatter: (params) => this.collectorName(params.value),
-        valueSetter: (params) => {
-          const id = Number(params.newValue);
-          if (!this.collectors.some(user => Number(user.id) === id)) return false;
-          params.data.idUsuarioCobrador = id;
-          return true;
-        },
-      },
-      {
         field: 'nameContact',
         headerName: 'Nombre Contacto',
         hide: true,
@@ -1130,15 +1107,16 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     if (!this.idRoot || this.generatingCollectorsReport) return;
     this.generatingCollectorsReport = true;
     try {
-      const [customers, root]: [any[], any] = await Promise.all([
+      const [customers, loans, root]: [any[], any[], any] = await Promise.all([
         lastValueFrom(this.customerService.getCustomersByCompany(Number(this.idRoot), 'CUSTOMERS')) as Promise<any[]>,
+        lastValueFrom(this.customerService.getCobranzaDashboard(Number(this.idRoot))) as Promise<any[]>,
         lastValueFrom(this.rootService.getRootbyId(Number(this.idRoot))) as Promise<any>,
       ]);
-      const activeCustomers = (Array.isArray(customers) ? customers : []).filter(customer => customer?.active !== false);
+      const customersById = new Map((Array.isArray(customers) ? customers : []).map(customer => [Number(customer.id), customer]));
       const groups = new Map<number | null, any[]>();
-      for (const customer of activeCustomers) {
-        const collectorId = customer?.idUsuarioCobrador ? Number(customer.idUsuarioCobrador) : null;
-        groups.set(collectorId, [...(groups.get(collectorId) || []), customer]);
+      for (const loan of (Array.isArray(loans) ? loans : []).filter(item => item?.active !== false)) {
+        const collectorId = loan.idUsuarioCobrador ? Number(loan.idUsuarioCobrador) : null;
+        groups.set(collectorId, [...(groups.get(collectorId) || []), { loan, customer: customersById.get(Number(loan.idCustomer)) }]);
       }
       const pdfMake = (await import('pdfmake/build/pdfmake')).default;
       const pdfFonts = await import('pdfmake/build/vfs_fonts');
@@ -1147,26 +1125,27 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       const logo2 = root?.picture2 ? await this.base64EncodeService.convertImageToBase64(root.picture2) : null;
       const content: any[] = [
         { columns: [logo ? { image: logo, fit: [70, 60] } : { text: '' }, { text: root?.name || '', alignment: 'center', bold: true, fontSize: 12, margin: [0, 15, 0, 0] }, logo2 ? { image: logo2, fit: [70, 60], alignment: 'right' } : { text: '' }], margin: [0, 0, 0, 12] },
-        { text: 'CLIENTES POR COBRADOR', bold: true, fontSize: 15, margin: [0, 0, 0, 4] },
-        { text: `Fecha de emisión: ${new Date().toLocaleDateString('es-MX')}   ·   Clientes: ${activeCustomers.length}`, margin: [0, 0, 0, 12] },
+        { text: 'PRÉSTAMOS POR COBRADOR', bold: true, fontSize: 15, margin: [0, 0, 0, 4] },
+        { text: `Fecha de emisión: ${new Date().toLocaleDateString('es-MX')}   ·   Préstamos: ${(loans || []).length}`, margin: [0, 0, 0, 12] },
       ];
       const sortedGroups = [...groups.entries()].sort(([a], [b]) => this.collectorName(a).localeCompare(this.collectorName(b), 'es'));
-      if (!sortedGroups.length) content.push({ text: 'No hay clientes activos registrados para esta empresa.' });
-      for (const [collectorId, assignedCustomers] of sortedGroups) {
-        const customersSorted = assignedCustomers.slice().sort((a, b) => String(a.nameContact || a.company || '').localeCompare(String(b.nameContact || b.company || ''), 'es'));
-        content.push({ text: `${this.collectorName(collectorId)}  ·  ${customersSorted.length} cliente(s)`, bold: true, fontSize: 11, margin: [0, 9, 0, 4], headlineLevel: 1 });
-        const rows: any[][] = [[{ text: 'Cliente', bold: true }, { text: 'Sucursal', bold: true }, { text: 'Teléfono', bold: true }, { text: 'Dirección', bold: true }]];
-        for (const customer of customersSorted) {
-          const branch = this.branchs.find(item => Number(item.id) === Number(customer.idBranch));
-          rows.push([customer.nameContact || customer.company || `Cliente #${customer.id}`, branch?.name || '', customer.phone || customer.mobile || '', [customer.address, customer.neighborhood, customer.city, customer.state, customer.cp].filter(Boolean).join(', ')]);
-        }
-        content.push({ table: { headerRows: 1, widths: [120, 75, 75, '*'], body: rows }, layout: 'lightHorizontalLines', fontSize: 8, margin: [0, 0, 0, 5] });
+      if (!sortedGroups.length) content.push({ text: 'No hay préstamos activos registrados para esta empresa.' });
+      for (const [collectorId, entries] of sortedGroups) {
+        content.push({ text: `${this.collectorName(collectorId)}  ·  ${entries.length} préstamo(s)`, bold: true, fontSize: 11, margin: [0, 9, 0, 4], headlineLevel: 1 });
+        const rows: any[][] = [[{ text: 'Préstamo', bold: true }, { text: 'Cliente', bold: true }, { text: 'Teléfono', bold: true }, { text: 'Dirección', bold: true }]];
+        for (const { loan, customer } of entries) rows.push([
+          loan.numeroNotaVenta || `#${loan.id}`,
+          customer?.nameContact || customer?.company || loan.cliente || `Cliente #${loan.idCustomer}`,
+          customer?.phone || customer?.mobile || '',
+          [customer?.address, customer?.neighborhood, customer?.city, customer?.state, customer?.cp].filter(Boolean).join(', '),
+        ]);
+        content.push({ table: { headerRows: 1, widths: [90, 130, 90, '*'], body: rows }, layout: 'lightHorizontalLines', fontSize: 8, margin: [0, 0, 0, 5] });
       }
       const safeDate = new Date().toISOString().slice(0, 10);
-      await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageOrientation: 'landscape', pageMargins: [30, 30, 30, 30], content }), 'Clientes por cobrador', `Clientes_por_cobrador_${safeDate}.pdf`);
+      await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageOrientation: 'landscape', pageMargins: [30, 30, 30, 30], content }), 'Préstamos por cobrador', `Prestamos_por_cobrador_${safeDate}.pdf`);
     } catch (error) {
-      console.error('Error al generar reporte de clientes por cobrador:', error);
-      alerts.basicAlert('Reporte de clientes', 'No se pudo generar el reporte por cobrador.', 'error');
+      console.error('Error al generar reporte de préstamos por cobrador:', error);
+      alerts.basicAlert('Reporte de préstamos', 'No se pudo generar el reporte por cobrador.', 'error');
     } finally {
       this.generatingCollectorsReport = false;
     }
@@ -1240,7 +1219,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       const collectorGroups = new Map<number | null, any[]>();
       for (const loan of activeLoans) {
         const customer = customersById.get(Number(loan.idCustomer));
-        const collectorId = customer?.idUsuarioCobrador ? Number(customer.idUsuarioCobrador) : null;
+        const collectorId = loan?.idUsuarioCobrador ? Number(loan.idUsuarioCobrador) : null;
         const installments = (loan.cuotas || []).filter((item: any) => item.active !== false);
         const installmentRows = installments.map((item: any) => {
           const payments = (item.abonos || []).filter((payment: any) => payment.active !== false);
@@ -1444,7 +1423,6 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         this.collectors = (Array.isArray(result) ? result : Array.isArray(result?.data) ? result.data : Array.isArray(result?.items) ? result.items : [])
           .slice()
           .sort((a: any, b: any) => this.collectorNameFromUser(a).localeCompare(this.collectorNameFromUser(b), 'es'));
-        this.gridApi?.refreshCells({ columns: ['idUsuarioCobrador'], force: true });
       },
       error: (error) => {
         if (requestId !== this.collectorsRequestId) return;
@@ -1866,13 +1844,8 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     }
 
     const name = this.normalizeCustomerName(this.newCustomer.nameContact);
-    if (!name || !this.newCustomer.idBranch || !this.newCustomer.idUsuarioCobrador) {
-      alerts.basicAlert('Campos requeridos', 'Captura el nombre y selecciona una sucursal y un cobrador.', 'error');
-      return;
-    }
-
-    if (!this.collectors.some(user => Number(user.id) === Number(this.newCustomer.idUsuarioCobrador))) {
-      alerts.basicAlert('Cobrador inválido', 'Selecciona un cobrador de la empresa actual.', 'error');
+    if (!name || !this.newCustomer.idBranch) {
+      alerts.basicAlert('Campos requeridos', 'Captura el nombre y selecciona una sucursal.', 'error');
       return;
     }
 

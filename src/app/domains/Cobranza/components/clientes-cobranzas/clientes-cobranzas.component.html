@@ -74,8 +74,8 @@
         <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="!selectedRowData" (click)="generatePaymentsPdf(selectedRowData)" title="Estado de cuenta PDF del cliente seleccionado">
           <i class="bi bi-file-earmark-pdf-fill me-1"></i> Estado de cuenta PDF
         </button>
-        <button *ngIf="type === 'CUSTOMERS'" type="button" class="btn btn-sm btn-outline-primary" [disabled]="!idRoot || collectorsLoading || generatingCollectorsReport" (click)="generateCustomersByCollectorPdf()" title="Reporte de clientes asignados a cada cobrador">
-          <i class="bi bi-people-fill me-1"></i> {{ generatingCollectorsReport ? 'Generando…' : 'Clientes por cobrador' }}
+        <button *ngIf="type === 'CUSTOMERS'" type="button" class="btn btn-sm btn-outline-primary" [disabled]="!idRoot || collectorsLoading || generatingCollectorsReport" (click)="generateCustomersByCollectorPdf()" title="Reporte de préstamos asignados a cada cobrador">
+          <i class="bi bi-people-fill me-1"></i> {{ generatingCollectorsReport ? 'Generando…' : 'Préstamos por cobrador' }}
         </button>
         <button *ngIf="type === 'CUSTOMERS'" type="button" class="btn btn-sm btn-danger" [disabled]="!idRoot || generatingPortfolioReport" (click)="generateGeneralLoanPortfolioPdf()" title="Reporte general de préstamos, saldos y fechas por cobrador">
           <i class="bi bi-file-earmark-pdf-fill me-1"></i> {{ generatingPortfolioReport ? 'Generando…' : 'Cartera general PDF' }}
@@ -136,15 +136,6 @@
               <option *ngFor="let branch of branchs" [ngValue]="branch.id">{{ branch.name }}</option>
             </select>
             <div class="invalid-feedback">Selecciona una sucursal.</div>
-          </div>
-          <div class="col-md-6 col-lg-4">
-            <label for="new-customer-collector" class="form-label">Cobrador / vendedor <span class="text-danger">*</span></label>
-            <select id="new-customer-collector" name="idUsuarioCobrador" class="form-select" [(ngModel)]="newCustomer.idUsuarioCobrador" required [disabled]="collectorsLoading" [class.is-invalid]="newCustomerForm.submitted && !newCustomer.idUsuarioCobrador">
-              <option [ngValue]="null">{{ collectorsLoading ? 'Cargando cobradores…' : 'Seleccionar cobrador' }}</option>
-              <option *ngFor="let user of collectors" [ngValue]="user.id">{{ collectorName(user.id) }}</option>
-            </select>
-            <div class="invalid-feedback">Selecciona el responsable de este cliente.</div>
-            <div class="form-text" *ngIf="!collectorsLoading && !collectors.length">No hay cobradores disponibles para la empresa.</div>
           </div>
           <div class="col-md-6 col-lg-4">
             <label for="new-customer-phone" class="form-label">Teléfono</label>

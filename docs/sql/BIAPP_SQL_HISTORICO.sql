@@ -11569,3 +11569,72 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 391;
 GO
 -- END COBRANZA_APPLE_LOGO_HISTORY_20261220
+
+-- ============================================================================
+-- Fecha: 21/12/2026
+-- Módulo: Cobranza / Asignación por préstamo
+-- Repositorio de origen: Smp25, MicroServicioAdministration, BI-Cobranza-Android, BI-Cobranza-Apple, ChatbotTelegram
+-- Rutas de origen: Administration/Models/Fact/PrestamoCobranza.cs;
+--                 src/app/domains/Cobranza/components/clientes-cobranzas/
+-- Ejecutar solo este bloque antes de publicar el nuevo microservicio.
+-- BEGIN COBRANZA_COLLECTOR_PER_LOAN_20261221
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DECLARE @column_added BIT = 0;
+IF COL_LENGTH(N'cobranzas.prestamos_cobranza', N'id_usuario_cobrador') IS NULL
+BEGIN
+    ALTER TABLE cobranzas.prestamos_cobranza ADD id_usuario_cobrador INT NULL;
+    SET @column_added = 1;
+END;
+
+IF @column_added = 1
+    EXEC sys.sp_executesql N'UPDATE loan SET id_usuario_cobrador = customer.id_usuario_cobrador
+FROM cobranzas.prestamos_cobranza AS loan
+JOIN dbo.customers AS customer ON customer.id = loan.id_customer
+WHERE loan.id_usuario_cobrador IS NULL AND customer.id_usuario_cobrador IS NOT NULL;';
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'cobranzas.prestamos_cobranza')
+    AND name = N'IX_prestamos_cobranza_cobrador_cliente')
+    EXEC sys.sp_executesql N'CREATE INDEX IX_prestamos_cobranza_cobrador_cliente
+        ON cobranzas.prestamos_cobranza(id_usuario_cobrador, id_customer) INCLUDE (active);';
+COMMIT TRANSACTION;
+EXEC sys.sp_executesql N'SELECT COUNT(*) AS prestamos_sin_cobrador FROM cobranzas.prestamos_cobranza
+WHERE active = 1 AND id_usuario_cobrador IS NULL;';
+GO
+-- END COBRANZA_COLLECTOR_PER_LOAN_20261221
+
+-- ============================================================================
+-- Fecha: 21/12/2026
+-- Módulo: Cobranza / Web y apps
+-- Repositorio de origen: Smp25, MicroServicioAdministration, BI-Cobranza-Android, BI-Cobranza-Apple, ChatbotTelegram
+-- Rutas de origen: src/app/domains/Cobranza/components/clientes-cobranzas/;
+--                 Administration/Services/Fact/PrestamoCobranzaService.cs
+-- Ejecutar solo este bloque para publicar el anuncio en borrador.
+-- BEGIN COBRANZA_COLLECTOR_PER_LOAN_UPDATE_20261221
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Cobranza / Web y apps'
+      AND title = N'Cobrador independiente para cada préstamo' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.819', N'Cobranza / Web y apps', 'FIX',
+     N'Cobrador independiente para cada préstamo',
+     N'Cada préstamo permite asignar un cobrador propio desde la web. Android y Apple consultan solo la cartera asignada; los recordatorios de Telegram usan el cobrador del préstamo y el historial de abonos conserva quién recibió cada pago.',
+     N'Un cliente puede tener préstamos atendidos por cobradores distintos sin mezclar sus carteras.',
+     N'Asigna cada préstamo al cobrador correcto, aunque el cliente tenga varios.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Cobranza / Web y apps' AND title = N'Cobrador independiente para cada préstamo' AND isActive = 1;
+GO
+-- END COBRANZA_COLLECTOR_PER_LOAN_UPDATE_20261221

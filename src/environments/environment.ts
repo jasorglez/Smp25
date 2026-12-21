@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.818 (20 Dic 26 09:23) Logo de empresa en app Apple',
+  version: '5.00.819 (21 Dic 26 17:30) Cobrador por préstamo',
 };
