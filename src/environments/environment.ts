@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.826 (22 Dic 26 12:00) Cobranza captura rapida de abonos',
+  version: '5.00.827 (22 Dic 26 12:15) Captura rapida con check por fila',
 };

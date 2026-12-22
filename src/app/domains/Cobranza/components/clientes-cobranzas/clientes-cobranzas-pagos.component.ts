@@ -35,6 +35,10 @@ import Swal from 'sweetalert2';
   ],
   styles: [`
     ::ng-deep .cobranza-loan-datepicker { z-index: 1100 !important; }
+    .cobranza-quick-capture { font-size: 0.72rem; }
+    .cobranza-quick-capture th, .cobranza-quick-capture td { padding: 0.15rem 0.3rem; vertical-align: middle; }
+    .cobranza-quick-capture .form-control { font-size: 0.72rem; padding: 0.1rem 0.3rem; min-height: 22px; height: 22px; }
+    .cobranza-quick-capture .form-check-input { width: 1rem; height: 1rem; }
     :host ::ng-deep .ag-cell-focus { background-color: #fff3a3 !important; }
     .cobranza-loan-filter { width: 132px; min-width: 132px; }
     @media (max-width: 767.98px) { .cobranza-toolbar > div:first-child { width: 100%; } .cobranza-toolbar { align-items: flex-start !important; } }
@@ -115,17 +119,18 @@ import Swal from 'sweetalert2';
         </div>
         <div class="p-2" *ngIf="isQuickCapture(loan); else normalInstallmentGrid">
           <div class="alert alert-success py-2 mb-2 small"><i class="bi bi-info-circle me-1"></i>Escribe fecha y monto solo en las cuotas que ya se pagaron (como al tachar la tarjeta de papel). Las filas en blanco se ignoran al guardar.</div>
-          <div class="table-responsive" style="max-height:400px">
+          <div class="table-responsive cobranza-quick-capture" style="max-height:560px">
             <table class="table table-sm table-bordered bg-white mb-0">
-              <thead class="table-light"><tr><th>No.</th><th>Fecha programada</th><th>Fecha de pago</th><th>Monto</th></tr></thead>
+              <thead class="table-light"><tr><th>✓</th><th>No.</th><th>Fecha programada</th><th>Fecha de pago</th><th>Monto</th></tr></thead>
               <tbody>
                 <tr *ngFor="let row of quickCaptureRows(loan)">
+                  <td class="text-center"><input class="form-check-input" type="checkbox" [(ngModel)]="row.__quickInclude" [disabled]="saving" title="Incluir este pago al guardar"></td>
                   <td>{{ row.numeroCuota }}</td>
                   <td>{{ row.fechaProgramada | date:'dd/MM/yyyy' }}</td>
                   <td><input class="form-control form-control-sm" type="date" [(ngModel)]="row.__quickFecha" [disabled]="saving"></td>
                   <td><input class="form-control form-control-sm" type="number" min="0.01" step="0.01" [(ngModel)]="row.__quickMonto" [disabled]="saving" placeholder="0.00"></td>
                 </tr>
-                <tr *ngIf="!quickCaptureRows(loan).length"><td colspan="4" class="text-center text-muted">Esta letra ya no tiene cuotas pendientes.</td></tr>
+                <tr *ngIf="!quickCaptureRows(loan).length"><td colspan="5" class="text-center text-muted">Esta letra ya no tiene cuotas pendientes.</td></tr>
               </tbody>
             </table>
           </div>
@@ -509,7 +514,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   }
   isQuickCapture(loan: any): boolean { return this.quickCaptureLoanId === Number(loan?.id); }
   quickCaptureRows(loan: any): any[] { return (loan?.cuotas || []).filter((item: any) => item.active !== false && this.installmentBalance(item) > 0).sort((a: any, b: any) => Number(a.numeroCuota) - Number(b.numeroCuota)); }
-  quickCaptureDirtyCount(loan: any): number { return this.quickCaptureRows(loan).filter((item: any) => item.__quickFecha && Number(item.__quickMonto) > 0).length; }
+  quickCaptureDirtyCount(loan: any): number { return this.quickCaptureRows(loan).filter((item: any) => item.__quickInclude && item.__quickFecha && Number(item.__quickMonto) > 0).length; }
   toggleQuickCapture(loan: any): void {
     const loanId = Number(loan?.id);
     if (this.quickCaptureLoanId === loanId) { this.quickCaptureLoanId = null; return; }
@@ -517,10 +522,10 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.discardQuickCapture(loan);
     this.quickCaptureLoanId = loanId;
   }
-  discardQuickCapture(loan: any): void { (loan?.cuotas || []).forEach((item: any) => { item.__quickFecha = ''; item.__quickMonto = this.installmentBalance(item) || null; }); }
+  discardQuickCapture(loan: any): void { (loan?.cuotas || []).forEach((item: any) => { item.__quickInclude = false; item.__quickFecha = this.dateForInput(item.fechaProgramada); item.__quickMonto = this.installmentBalance(item) || null; }); }
   async saveQuickCapture(loan: any): Promise<void> {
     if (this.saving) return;
-    const rows = this.quickCaptureRows(loan).filter((item: any) => item.__quickFecha && Number(item.__quickMonto) > 0);
+    const rows = this.quickCaptureRows(loan).filter((item: any) => item.__quickInclude && item.__quickFecha && Number(item.__quickMonto) > 0);
     if (!rows.length) return;
     this.saving = true;
     let saved = 0;
