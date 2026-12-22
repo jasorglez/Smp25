@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.824 (22 Dic 26) Cobranza fechas dd/mm/aaaa',
+  version: '5.00.825 (22 Dic 26 11:00) Cobranza editar fecha de abono',
 };
