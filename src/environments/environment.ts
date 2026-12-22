@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.822 (21 Dic 26 20:00) Ticket cobranza letra doble',
+  version: '5.00.823 (21 Dic 26 22:30) Cobranza horario de cobro',
 };

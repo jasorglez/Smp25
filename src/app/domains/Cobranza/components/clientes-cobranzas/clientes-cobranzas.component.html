@@ -186,6 +186,10 @@
             <label for="new-customer-address-references" class="form-label">Referencias de la dirección</label>
             <textarea id="new-customer-address-references" name="addressReferences" class="form-control" [(ngModel)]="newCustomer.addressReferences" maxlength="500" rows="2" placeholder="Entre calles, color de fachada o punto de referencia"></textarea>
           </div>
+          <div class="col-12">
+            <label for="new-customer-horario-cobro" class="form-label">Horario de cobro a domicilio</label>
+            <input id="new-customer-horario-cobro" name="horarioCobro" class="form-control" [(ngModel)]="newCustomer.horarioCobro" maxlength="200" placeholder="Ej. Lunes a viernes de 10am a 2pm">
+          </div>
         </div>
       </section>
     </div>
