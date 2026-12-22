@@ -105,13 +105,36 @@ import Swal from 'sweetalert2';
           <div class="d-flex align-items-center flex-wrap gap-2"><span class="badge" [class.bg-success]="loanBalance(loan) <= 0" [class.bg-warning]="loanBalance(loan) > 0">Saldo {{ loanBalance(loan) | currency:'MXN' }}</span>
 
             <ng-container>
-            <button class="btn btn-sm" [class.btn-warning]="isScheduleEditing(loan)" [class.btn-outline-primary]="!isScheduleEditing(loan)" (click)="toggleScheduleEditing(loan)" [disabled]="saving"><i class="bi" [class.bi-calendar2-check]="isScheduleEditing(loan)" [class.bi-calendar2-date]="!isScheduleEditing(loan)"></i> {{ isScheduleEditing(loan) ? 'Dejar de editar fechas' : 'Modificar fechas' }}</button>
+            <button class="btn btn-sm" [class.btn-warning]="isScheduleEditing(loan)" [class.btn-outline-primary]="!isScheduleEditing(loan)" (click)="toggleScheduleEditing(loan)" [disabled]="saving || isQuickCapture(loan)"><i class="bi" [class.bi-calendar2-check]="isScheduleEditing(loan)" [class.bi-calendar2-date]="!isScheduleEditing(loan)"></i> {{ isScheduleEditing(loan) ? 'Dejar de editar fechas' : 'Modificar fechas' }}</button>
+            <button class="btn btn-sm" [class.btn-warning]="isQuickCapture(loan)" [class.btn-outline-success]="!isQuickCapture(loan)" (click)="toggleQuickCapture(loan)" [disabled]="saving || isScheduleEditing(loan)" title="Captura varias fechas de pago a la vez, sin abrir el formulario de cada abono"><i class="bi" [class.bi-table]="isQuickCapture(loan)" [class.bi-lightning-charge]="!isQuickCapture(loan)"></i> {{ isQuickCapture(loan) ? 'Cerrar captura rápida' : 'Captura rápida' }}</button>
             <button class="btn btn-sm btn-outline-danger" (click)="generatePromissoryNote(loan)" [disabled]="saving" title="Ver pagaré PDF"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
             <button class="btn btn-sm btn-primary position-relative" (click)="saveSchedule(loan)" [disabled]="saving || (!hasChanges(loan) && !hasActiveEditor(loan))"><i class="bi bi-floppy"></i> Guardar<span *ngIf="hasChanges(loan)" class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle"></span></button>
             <button class="btn btn-sm btn-warning" (click)="revertChanges(loan)" [disabled]="saving || !hasChanges(loan)"><i class="bi bi-arrow-clockwise"></i> Deshacer</button>
             </ng-container>
           </div>
         </div>
+        <div class="p-2" *ngIf="isQuickCapture(loan); else normalInstallmentGrid">
+          <div class="alert alert-success py-2 mb-2 small"><i class="bi bi-info-circle me-1"></i>Escribe fecha y monto solo en las cuotas que ya se pagaron (como al tachar la tarjeta de papel). Las filas en blanco se ignoran al guardar.</div>
+          <div class="table-responsive" style="max-height:400px">
+            <table class="table table-sm table-bordered bg-white mb-0">
+              <thead class="table-light"><tr><th>No.</th><th>Fecha programada</th><th>Fecha de pago</th><th>Monto</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let row of quickCaptureRows(loan)">
+                  <td>{{ row.numeroCuota }}</td>
+                  <td>{{ row.fechaProgramada | date:'dd/MM/yyyy' }}</td>
+                  <td><input class="form-control form-control-sm" type="date" [(ngModel)]="row.__quickFecha" [disabled]="saving"></td>
+                  <td><input class="form-control form-control-sm" type="number" min="0.01" step="0.01" [(ngModel)]="row.__quickMonto" [disabled]="saving" placeholder="0.00"></td>
+                </tr>
+                <tr *ngIf="!quickCaptureRows(loan).length"><td colspan="4" class="text-center text-muted">Esta letra ya no tiene cuotas pendientes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-2">
+            <button class="btn btn-sm btn-outline-secondary" (click)="discardQuickCapture(loan)" [disabled]="saving">Limpiar</button>
+            <button class="btn btn-sm btn-success" (click)="saveQuickCapture(loan)" [disabled]="saving || !quickCaptureDirtyCount(loan)"><i class="bi bi-floppy me-1"></i>{{ saving ? 'Guardando…' : 'Guardar abonos (' + quickCaptureDirtyCount(loan) + ')' }}</button>
+          </div>
+        </div>
+        <ng-template #normalInstallmentGrid>
         <div class="p-2">
           <ng-container>
           <div *ngIf="isScheduleEditing(loan)" class="alert alert-warning py-2 mb-2 small"><i class="bi bi-info-circle me-1"></i>Haz clic en una fecha programada para cambiarla. El calendario permanecerá abierto mientras eliges el día. Después selecciona <strong>Guardar</strong> para aplicar los cambios o <strong>Deshacer</strong> para restaurarlos.</div>
@@ -119,6 +142,7 @@ import Swal from 'sweetalert2';
           </ng-container>
 
         </div>
+        </ng-template>
       </ng-template>
       <ng-template #newLoanTemplate>
         <div class="modal-header"><h5 class="modal-title fs-6"><i class="bi bi-cash-stack me-2"></i>{{ loanEditId ? 'Editar préstamo' : 'Nuevo préstamo' }} <small class="fw-normal text-muted">· {{ customer?.nameContact || customer?.company }}</small></h5><button type="button" class="btn-close" aria-label="Cerrar" (click)="closeLoanModal()" [disabled]="saving"></button></div>
@@ -238,6 +262,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   private loanPreviewCacheRows: Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> = [];
   activeInstallmentId: number | null = null;
   editingScheduleLoanId: number | null = null;
+  quickCaptureLoanId: number | null = null;
   loanForm: any = { numeroNotaVenta: '', idUsuarioCobrador: null, montoTotal: null, porcentajeInteres: 20, montoInteresTotal: 0, frecuenciaPago: 'DIARIO', fechaInicio: this.today(), fechaPrimerPago: this.firstPaymentFromStart(this.today()), fechaPrimerPagoBase: this.firstPaymentFromStart(this.today()), fechasProgramadas: [], numeroCuotas: 15, comentario: '' };
   readonly loanInterestRateOptions = [10, 20, 30, 40, 50];
   get loanInterestRateOptionsForForm(): number[] { return [...new Set([...this.loanInterestRateOptions, Number(this.loanForm?.porcentajeInteres)])].filter(Number.isFinite).sort((a, b) => a - b); }
@@ -481,6 +506,41 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       return;
     }
     this.editingScheduleLoanId = loanId;
+  }
+  isQuickCapture(loan: any): boolean { return this.quickCaptureLoanId === Number(loan?.id); }
+  quickCaptureRows(loan: any): any[] { return (loan?.cuotas || []).filter((item: any) => item.active !== false && this.installmentBalance(item) > 0).sort((a: any, b: any) => Number(a.numeroCuota) - Number(b.numeroCuota)); }
+  quickCaptureDirtyCount(loan: any): number { return this.quickCaptureRows(loan).filter((item: any) => item.__quickFecha && Number(item.__quickMonto) > 0).length; }
+  toggleQuickCapture(loan: any): void {
+    const loanId = Number(loan?.id);
+    if (this.quickCaptureLoanId === loanId) { this.quickCaptureLoanId = null; return; }
+    if (this.hasPendingEdits) { alerts.basicAlert('Cambios pendientes', 'Guarda o deshaz los cambios del préstamo antes de usar la captura rápida.', 'info'); return; }
+    this.discardQuickCapture(loan);
+    this.quickCaptureLoanId = loanId;
+  }
+  discardQuickCapture(loan: any): void { (loan?.cuotas || []).forEach((item: any) => { item.__quickFecha = ''; item.__quickMonto = this.installmentBalance(item) || null; }); }
+  async saveQuickCapture(loan: any): Promise<void> {
+    if (this.saving) return;
+    const rows = this.quickCaptureRows(loan).filter((item: any) => item.__quickFecha && Number(item.__quickMonto) > 0);
+    if (!rows.length) return;
+    this.saving = true;
+    let saved = 0;
+    try {
+      for (const item of rows) {
+        await firstValueFrom(this.customersService.addCobranzaInstallmentPayment(item.id, {
+          fechaPago: item.__quickFecha, monto: Number(item.__quickMonto),
+          idTipoPago: this.paymentTypes[0]?.id ?? null, idUsuarioCobrador: loan.idUsuarioCobrador ?? null,
+          origenCobro: 'DOMICILIO', idCajeroTurno: null, comentario: '',
+        }));
+        saved++;
+      }
+      this.quickCaptureLoanId = null;
+      await this.loadLoans();
+      this.balancesChanged.emit();
+      alerts.basicAlert('Abonos guardados', `Se registraron ${saved} abono(s).`, 'success');
+    } catch (error: any) {
+      await this.loadLoans();
+      alerts.basicAlert('Guardado parcial', `Se registraron ${saved} de ${rows.length} abono(s) antes del error: ${error?.error?.error || error?.error?.message || error?.message || 'verifica la conexión.'} Revisa el historial antes de reintentar las filas restantes.`, 'warning');
+    } finally { this.saving = false; }
   }
   saveSchedule(loan: any): void {
     this.installmentGridApis.get(Number(loan?.id))?.stopEditing();
