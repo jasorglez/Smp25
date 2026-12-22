@@ -123,7 +123,7 @@ import Swal from 'sweetalert2';
         </div>
         <div class="p-2" *ngIf="isQuickCapture(loan); else normalInstallmentGrid">
           <div class="alert alert-success py-2 mb-2 small"><i class="bi bi-info-circle me-1"></i>Escribe fecha y monto solo en las cuotas que ya se pagaron (como al tachar la tarjeta de papel). Las filas en blanco se ignoran al guardar.</div>
-          <div class="table-responsive cobranza-quick-capture" style="max-height:560px">
+          <div class="table-responsive cobranza-quick-capture" style="max-height:78vh">
             <table class="table table-sm table-bordered bg-white mb-0">
               <thead class="table-light"><tr><th>✓</th><th>No.</th><th>Fecha programada</th><th>Fecha de pago</th><th>Monto</th></tr></thead>
               <tbody>
