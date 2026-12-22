@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.828 (22 Dic 26 12:30) Fechas de abono siempre dd/mm/aaaa',
+  version: '5.00.829 (22 Dic 26 12:45) Lista de abonos mas compacta',
 };

@@ -39,6 +39,10 @@ import Swal from 'sweetalert2';
     .cobranza-quick-capture th, .cobranza-quick-capture td { padding: 0.15rem 0.3rem; vertical-align: middle; }
     .cobranza-quick-capture .form-control { font-size: 0.72rem; padding: 0.1rem 0.3rem; min-height: 22px; height: 22px; }
     .cobranza-quick-capture .form-check-input { width: 1rem; height: 1rem; }
+    .cobranza-abonos-list { max-height: 420px; overflow-y: auto; font-size: 0.72rem; }
+    .cobranza-abonos-list span.d-block { padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }
+    .cobranza-abonos-list .btn-link { font-size: 0.72rem; }
+    .cobranza-abonos-list .bi { font-size: 0.8rem; }
     :host ::ng-deep .ag-cell-focus { background-color: #fff3a3 !important; }
     .cobranza-loan-filter { width: 132px; min-width: 132px; }
     @media (max-width: 767.98px) { .cobranza-toolbar > div:first-child { width: 100%; } .cobranza-toolbar { align-items: flex-start !important; } }
@@ -192,7 +196,7 @@ import Swal from 'sweetalert2';
               <div class="col-md-3" *ngIf="abonoForm.origenCobro === 'NEGOCIO' && !openCashTurns.length"><label class="form-label small">Caja abierta</label><div class="form-control form-control-sm text-danger">No tienes cajas abiertas</div></div>
               <div class="col-md-2"><label class="form-label small">Comentario</label><input class="form-control form-control-sm" maxlength="500" [(ngModel)]="abonoForm.comentario"></div>
               <div class="col-md-6"><button class="btn btn-success w-100" (click)="paymentEditId ? updatePayment(installment) : recordPayment(installment)" [disabled]="saving || loading || (!paymentEditId && loanBalance(loan) <= 0)"><i class="bi bi-floppy me-1"></i>{{ saving ? 'Guardando…' : (paymentEditId ? 'Guardar cambios' : 'Guardar abono') }}</button></div>
-            </div><div *ngIf="activePayments(installment).length" class="mt-2 pt-2 border-top"><div class="small fw-semibold text-primary mb-1">Abonos registrados</div><span *ngFor="let payment of activePayments(installment)" class="d-block border-bottom py-2" (dblclick)="editPayment(payment, installment, loan)" title="Doble clic para editar">{{ payment.fechaPago | date:'dd/MM/yyyy' }} — {{ payment.monto | currency:'MXN' }}<button class="btn btn-link btn-sm p-0 ms-2" (click)="editPayment(payment, installment, loan)" [disabled]="saving" title="Editar fecha, monto u otros datos de este abono"><i class="bi bi-pencil-square"></i></button><button class="btn btn-link btn-sm text-danger p-0 ms-1" (click)="deactivatePayment(payment)" [disabled]="saving" title="Quitar abono"><i class="bi bi-x-circle"></i></button><span *ngIf="payment.comentario"> ({{ payment.comentario }})</span></span></div></div></div>      </ng-template>
+            </div><div *ngIf="activePayments(installment).length" class="mt-2 pt-2 border-top"><div class="small fw-semibold text-primary mb-1">Abonos registrados</div><div class="cobranza-abonos-list"><span *ngFor="let payment of activePayments(installment)" class="d-block border-bottom py-1" (dblclick)="editPayment(payment, installment, loan)" title="Doble clic para editar">{{ payment.fechaPago | date:'dd/MM/yyyy' }} — {{ payment.monto | currency:'MXN' }}<button class="btn btn-link btn-sm p-0 ms-2" (click)="editPayment(payment, installment, loan)" [disabled]="saving" title="Editar fecha, monto u otros datos de este abono"><i class="bi bi-pencil-square"></i></button><button class="btn btn-link btn-sm text-danger p-0 ms-1" (click)="deactivatePayment(payment)" [disabled]="saving" title="Quitar abono"><i class="bi bi-x-circle"></i></button><span *ngIf="payment.comentario"> ({{ payment.comentario }})</span></span></div></div></div>      </ng-template>
 
       <div *ngIf="!loading && !loans.length" class="text-center text-muted py-3">Sin préstamos registrados. Usa “Nuevo préstamo” para definir la frecuencia y el número de pagos.</div>
     </section>
