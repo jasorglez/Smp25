@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.829 (22 Dic 26 12:45) Lista de abonos mas compacta',
+  version: '5.00.830 (22 Dic 26 12:55) Fix div sin cerrar en lista de abonos',
 };
