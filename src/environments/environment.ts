@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.821 (21 Dic 26 19:00) Fix fecha primer pago prestamo',
+  version: '5.00.822 (21 Dic 26 20:00) Ticket cobranza letra doble',
 };
