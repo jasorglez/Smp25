@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.831 (22 Dic 26 13:20) Captura rapida aprovecha alto de pantalla',
+  version: '5.00.832 (22 Dic 26 23:30) Ticket solo destaca abono y saldo actual',
 };
