@@ -247,7 +247,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   defaultColDef: ColDef = { sortable: true, filter: true, resizable: true, flex: 1 };
   installmentColumns: ColDef[] = [
     { field: 'numeroCuota', headerName: '#', width: 70, flex: 0, editable: false },
-    { field: 'fechaProgramada', headerName: 'Fecha programada', editable: params => this.editingScheduleLoanId === Number(params.data?.idPrestamo), cellEditor: 'agDateStringCellEditor', cellDataType: 'dateString', minWidth: 170 },
+    { field: 'fechaProgramada', headerName: 'Fecha programada', editable: params => this.editingScheduleLoanId === Number(params.data?.idPrestamo), cellEditor: 'agDateStringCellEditor', cellDataType: 'dateString', minWidth: 170, valueFormatter: p => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(p.value || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : (p.value || ''); } },
     { field: 'montoCapital', headerName: 'Capital', editable: false, valueFormatter: p => this.money(p.value) },
     { field: 'montoInteres', headerName: 'Interés', editable: false, valueFormatter: p => this.money(p.value) },
     { field: 'montoProgramado', headerName: 'Pago total', editable: false, valueFormatter: p => this.money(p.value) },

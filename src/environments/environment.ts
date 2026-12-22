@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.823 (21 Dic 26 22:30) Cobranza horario de cobro',
+  version: '5.00.824 (22 Dic 26) Cobranza fechas dd/mm/aaaa',
 };
