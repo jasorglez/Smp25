@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.827 (22 Dic 26 12:15) Captura rapida con check por fila',
+  version: '5.00.828 (22 Dic 26 12:30) Fechas de abono siempre dd/mm/aaaa',
 };
