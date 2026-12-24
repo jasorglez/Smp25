@@ -93,6 +93,7 @@ export class ApiMonitorComponent implements OnInit, OnDestroy {
   usuariosGridApi!: GridApi;
   chartUsuariosOpts: any = { series: [], chart: { type: 'donut', height: 260 }, labels: [] };
   usuariosColDefs: ColDef[] = [
+    { headerName: '#',     width: 55, cellStyle: { textAlign: 'center' }, valueGetter: p => (p.node?.rowIndex ?? 0) + 1 },
     { field: 'email',      headerName: 'Usuario',     flex: 1,   minWidth: 180 },
     { field: 'idCompany',  headerName: 'Empresa',     width: 90,  cellStyle: { textAlign: 'center' } },
     { field: 'total',      headerName: 'Total',       width: 90,  sort: 'desc',

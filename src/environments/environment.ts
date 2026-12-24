@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.834 (23 Dic 26) Ningun periodo de cobranza cae en domingo, sin excepcion',
+  version: '5.00.835 (24 Dic 26) Ranking de usuarios API con columna de consecutivo',
 };
