@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.835 (24 Dic 26) Ranking de usuarios API con columna de consecutivo',
+  version: '5.00.836 (24 Dic 26) Consecutivo en todos los grids del monitor de API',
 };

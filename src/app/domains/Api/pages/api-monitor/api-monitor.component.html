@@ -220,19 +220,21 @@
         <table class="table table-sm table-hover mb-0">
           <thead class="table-light">
             <tr>
+              <th style="width:40px" class="text-center">#</th>
               <th>Email</th>
               <th class="text-center">Solicitudes</th>
               <th>Última actividad</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let u of usuariosActivos">
+            <tr *ngFor="let u of usuariosActivos; let i = index">
+              <td class="text-center text-muted">{{ i + 1 }}</td>
               <td>{{ u.email }}</td>
               <td class="text-center fw-bold">{{ u.solicitudes }}</td>
               <td class="small text-muted">{{ u.ultimaVez | date:'dd/MM/yyyy HH:mm' }}</td>
             </tr>
             <tr *ngIf="!usuariosActivos.length">
-              <td colspan="3" class="text-center text-muted py-3">Sin actividad registrada</td>
+              <td colspan="4" class="text-center text-muted py-3">Sin actividad registrada</td>
             </tr>
           </tbody>
         </table>
@@ -536,6 +538,7 @@
           <table class="table table-sm mb-0">
             <thead class="table-light">
               <tr>
+                <th style="width:40px" class="text-center">#</th>
                 <th>Dispositivo</th>
                 <th>Mount</th>
                 <th class="text-end">Total GB</th>
@@ -545,7 +548,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let d of serverMetrics.disks">
+              <tr *ngFor="let d of serverMetrics.disks; let i = index">
+                <td class="text-center text-muted">{{ i + 1 }}</td>
                 <td class="small text-muted">{{ d.dev }}</td>
                 <td class="fw-semibold">{{ d.mount }}</td>
                 <td class="text-end">{{ d.totalGb }}</td>
@@ -574,10 +578,11 @@
         <div class="card-body p-0">
           <table class="table table-sm mb-0">
             <thead class="table-light">
-              <tr><th>Interfaz</th><th class="text-end">RX MB</th><th class="text-end">TX MB</th></tr>
+              <tr><th style="width:40px" class="text-center">#</th><th>Interfaz</th><th class="text-end">RX MB</th><th class="text-end">TX MB</th></tr>
             </thead>
             <tbody>
-              <tr *ngFor="let n of serverMetrics.network">
+              <tr *ngFor="let n of serverMetrics.network; let i = index">
+                <td class="text-center text-muted">{{ i + 1 }}</td>
                 <td class="fw-semibold">{{ n.name }}</td>
                 <td class="text-end">{{ n.rxMb | number }}</td>
                 <td class="text-end">{{ n.txMb | number }}</td>
@@ -602,6 +607,7 @@
         <table class="table table-sm table-hover mb-0">
           <thead class="table-light">
             <tr>
+              <th style="width:40px" class="text-center">#</th>
               <th>Nombre</th>
               <th>Email</th>
               <th class="text-center">Empresa</th>
@@ -610,7 +616,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let l of loginsRecientes">
+            <tr *ngFor="let l of loginsRecientes; let i = index">
+              <td class="text-center text-muted">{{ i + 1 }}</td>
               <td class="fw-semibold">{{ l.displayName || '—' }}</td>
               <td class="small text-muted">{{ l.email }}</td>
               <td class="text-center">
@@ -620,7 +627,7 @@
               <td class="small text-muted">{{ l.fechaLogin | date:'dd/MM/yyyy HH:mm' }}</td>
             </tr>
             <tr *ngIf="!loginsRecientes.length">
-              <td colspan="5" class="text-center text-muted py-3">
+              <td colspan="6" class="text-center text-muted py-3">
                 <i class="bi bi-inbox me-1"></i>Sin logins en el período seleccionado
               </td>
             </tr>

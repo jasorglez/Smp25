@@ -45,6 +45,7 @@ export class ApiMonitorComponent implements OnInit, OnDestroy {
   // ── Top endpoints (AG Grid) ───────────────────────────────────────────────
   topData: ApiTopEndpoint[] = [];
   topColDefs: ColDef[] = [
+    { headerName: '#',        width: 55, cellStyle: { textAlign: 'center' }, valueGetter: p => (p.node?.rowIndex ?? 0) + 1 },
     { field: 'method',        headerName: 'Método',    width: 90,  cellStyle: p => this.methodStyle(p.value) },
     { field: 'endpoint',      headerName: 'Endpoint',  flex: 1,    minWidth: 200 },
     { field: 'totalLlamadas', headerName: 'Llamadas',  width: 100, sort: 'desc' },
@@ -69,6 +70,8 @@ export class ApiMonitorComponent implements OnInit, OnDestroy {
   logsFilterMethod   = '';
 
   logsColDefs: ColDef[] = [
+    { headerName: '#',      width: 65, cellStyle: { textAlign: 'center' },
+      valueGetter: p => (this.logsPage - 1) * this.logsPageSize + (p.node?.rowIndex ?? 0) + 1 },
     { field: 'fechaHora',   headerName: 'Fecha/Hora',  width: 165,
       valueFormatter: p => p.value ? new Date(p.value).toLocaleString('es-MX') : '' },
     { field: 'method',      headerName: 'Método',      width: 80,  cellStyle: p => this.methodStyle(p.value) },
