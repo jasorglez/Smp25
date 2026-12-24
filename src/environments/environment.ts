@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.832 (22 Dic 26 23:30) Ticket solo destaca abono y saldo actual',
+  version: '5.00.833 (23 Dic 26) Logo de la empresa como marca de agua en el ticket de abono',
 };
