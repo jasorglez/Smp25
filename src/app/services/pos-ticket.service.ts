@@ -92,7 +92,7 @@ export class PosTicketService {
     const doc: any = {
       pageSize: { width: COBRANZA_TICKET_WIDTH, height: 'auto' }, pageMargins: [7, 7, 7, 6],
       defaultStyle: { fontSize: 9 },
-      // Marca de agua: el logo va de fondo, tenue, detrás de todo el ticket, no como bloque sólido arriba.
+      // Marca de agua: el logo también va de fondo, tenue, detrás de todo el ticket (además del logo de cabecera de abajo, no en su lugar).
       background: (_currentPage: number, pageSize: { width: number; height: number }) => {
         if (!logo) return null;
         const boxWidth = pageSize.width * 0.62;
@@ -105,6 +105,7 @@ export class PosTicketService {
         };
       },
       content: [
+        ...(logo ? [{ image: logo, fit: [65, 37], alignment: 'center', margin: [0, 0, 0, 4] }] : []),
         { text: upper(this.trackingService.getnameComp()), bold: true, fontSize: 11, alignment: 'center', margin: [0, 0, 0, 3] },
         { text: 'COMPROBANTE DE ABONO A CRÉDITO', bold: true, fontSize: 10, alignment: 'center' },
         { text: 'VER 3.2', fontSize: 8, alignment: 'center', margin: [0, 0, 0, 4] },
