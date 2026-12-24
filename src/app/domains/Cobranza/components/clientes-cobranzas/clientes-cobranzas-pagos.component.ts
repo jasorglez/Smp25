@@ -166,8 +166,7 @@ import Swal from 'sweetalert2';
           <div class="col-md-4"><label class="form-label small">Monto del préstamo</label><input class="form-control form-control-sm" type="number" min="0.01" step="0.01" [ngModel]="loanForm.montoTotal" (ngModelChange)="onLoanCapitalChange($event)" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-4"><label class="form-label small">{{ loanForm.frecuenciaPago === 'DIARIO' ? 'Días de pago' : 'Número de pagos' }}</label><input class="form-control form-control-sm" type="number" min="1" step="1" [(ngModel)]="loanForm.numeroCuotas" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-4"><label class="form-label small">Periodo</label><select class="form-select form-select-sm" [(ngModel)]="loanForm.frecuenciaPago" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><option value="DIARIO">Diario</option><option value="SEMANAL">Semanal</option><option value="QUINCENAL">Quincenal</option><option value="MENSUAL">Mensual</option></select></div>
-          <div class="col-12" *ngIf="['DIARIO', 'SEMANAL', 'QUINCENAL'].includes(loanForm.frecuenciaPago)"><small class="text-muted"><i class="bi bi-info-circle me-1"></i>Las fechas de pago omiten automáticamente los domingos.</small></div>
-          <div class="col-12" *ngIf="loanForm.frecuenciaPago === 'MENSUAL'"><label class="form-check small mb-0"><input class="form-check-input" type="checkbox" [(ngModel)]="loanForm.omitirDomingos" (ngModelChange)="resetPreviewSchedule()" [disabled]="modalLoanHasPayments"><span class="form-check-label">No considerar domingos en las fechas de pago</span></label></div>
+          <div class="col-12"><small class="text-muted"><i class="bi bi-info-circle me-1"></i>Las fechas de pago omiten automáticamente los domingos.</small></div>
           <div class="col-md-4"><label class="form-label small">Interés (%)</label><select class="form-select form-select-sm" [ngModel]="loanForm.porcentajeInteres" (ngModelChange)="onLoanInterestPercentageChange($event)" [disabled]="modalLoanHasPayments"><option *ngFor="let rate of loanInterestRateOptionsForForm" [ngValue]="rate">{{ rate }}%</option></select></div>
           <div class="col-md-4"><label class="form-label small">Interés total calculado</label><input class="form-control form-control-sm" type="number" min="0" step="0.01" [ngModel]="loanForm.montoInteresTotal" (ngModelChange)="onLoanInterestTotalChange($event)" [disabled]="modalLoanHasPayments"></div>
           <div class="col-md-6"><label class="form-label small">Fecha del préstamo</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #loanStartPicker="ngbDatepicker" [(ngModel)]="loanForm.fechaInicio" (ngModelChange)="onLoanStartDateChange()" (click)="loanStartPicker.open()" [disabled]="modalLoanHasPayments" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha del préstamo" (click)="loanStartPicker.toggle()" [disabled]="modalLoanHasPayments"><i class="bi bi-calendar3"></i></button></div></div>
@@ -411,7 +410,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   }
   trackLoanPreviewRow(_index: number, row: { numero: number }): number { return row.numero; }
   get loanPreviewRows(): Array<{ numero: number; fecha: string; capital: number; interes: number; total: number }> {
-    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.montoInteresTotal, this.loanForm.frecuenciaPago, this.loanForm.omitirDomingos, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
+    const key = JSON.stringify([this.loanForm.montoTotal, this.loanForm.numeroCuotas, this.loanForm.porcentajeInteres, this.loanForm.montoInteresTotal, this.loanForm.frecuenciaPago, this.loanForm.fechaPrimerPago, this.loanForm.fechasProgramadas]);
     if (key === this.loanPreviewCacheKey) return this.loanPreviewCacheRows;
     this.loanPreviewCacheKey = key;
     const capital = this.loanCapital, count = Number(this.loanForm.numeroCuotas), totalInterest = this.loanInterestTotal;
@@ -472,10 +471,8 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     }
     return date;
   }
+  /** Ningún periodo de pago cae en domingo (regla sin excepciones, igual que en el backend). */
   private withoutSunday(value: string): string {
-    const frequency = this.loanForm.frecuenciaPago;
-    const alwaysOmit = frequency === 'SEMANAL' || frequency === 'QUINCENAL';
-    if (!alwaysOmit && !(frequency === 'MENSUAL' && this.loanForm.omitirDomingos)) return value;
     const date = new Date(`${value}T12:00:00`);
     if (date.getDay() === 0) date.setDate(date.getDate() + 1);
     return this.formatDate(date);
