@@ -2321,23 +2321,44 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
         { text: `$${this.formatCurrencyE(reportTotals.total)}`, style: 'subtotalValue', alignment: 'right' }
       ]);
 
-      // Grafica de barras (mayor a menor importe), dibujada con primitivas de
-      // pdfMake para no depender de renderizar una imagen aparte.
-      const chartBarMaxWidth = 300;
+      // Grafica de pastel (SVG, se ve nitido a cualquier zoom) + leyenda,
+      // mayor a menor importe.
+      const pieColors = ['#1a5276', '#2e86c1', '#48c9b0', '#f4d03f', '#e67e22', '#c0392b', '#8e44ad', '#16a085', '#7f8c8d', '#2c3e50'];
       const rankedProviders = [...providerGroups].sort((a, b) => b.total - a.total);
-      const maxProviderTotal = Math.max(...rankedProviders.map((group) => group.total), 1);
-      const chartRows = rankedProviders.map((group) => {
-        const barWidth = Math.max(3, Math.round((group.total / maxProviderTotal) * chartBarMaxWidth));
-        return {
-          columns: [
-            { text: group.name, width: 160, fontSize: 7, margin: [0, 4, 0, 0] },
-            { canvas: [{ type: 'rect', x: 0, y: 2, w: barWidth, h: 10, color: '#1a5276' }], width: chartBarMaxWidth },
-            { text: `$${this.formatCurrencyE(group.total)}`, width: 90, fontSize: 7, margin: [6, 4, 0, 0] }
-          ],
-          columnGap: 6,
-          margin: [0, 2, 0, 2]
-        };
-      });
+      const pieTotal = rankedProviders.reduce((sum, group) => sum + group.total, 0) || 1;
+      const pieRadius = 110;
+      const pieCenter = pieRadius + 10;
+      const pieSize = pieCenter * 2;
+      let currentAngle = -Math.PI / 2;
+      const pieSlicesSvg = rankedProviders.map((group, index) => {
+        const color = pieColors[index % pieColors.length];
+        const fraction = group.total / pieTotal;
+        if (fraction >= 0.9999) {
+          return `<circle cx="${pieCenter}" cy="${pieCenter}" r="${pieRadius}" fill="${color}" stroke="#ffffff" stroke-width="1" />`;
+        }
+        const angle = fraction * Math.PI * 2;
+        const startAngle = currentAngle;
+        const endAngle = currentAngle + angle;
+        currentAngle = endAngle;
+        const x1 = (pieCenter + pieRadius * Math.cos(startAngle)).toFixed(2);
+        const y1 = (pieCenter + pieRadius * Math.sin(startAngle)).toFixed(2);
+        const x2 = (pieCenter + pieRadius * Math.cos(endAngle)).toFixed(2);
+        const y2 = (pieCenter + pieRadius * Math.sin(endAngle)).toFixed(2);
+        const largeArc = angle > Math.PI ? 1 : 0;
+        return `<path d="M ${pieCenter},${pieCenter} L ${x1},${y1} A ${pieRadius},${pieRadius} 0 ${largeArc} 1 ${x2},${y2} Z" fill="${color}" stroke="#ffffff" stroke-width="1" />`;
+      }).join('');
+      const pieSvg = `<svg width="${pieSize}" height="${pieSize}" viewBox="0 0 ${pieSize} ${pieSize}">${pieSlicesSvg}</svg>`;
+
+      const pieLegend = rankedProviders.map((group, index) => ({
+        columns: [
+          { canvas: [{ type: 'rect', x: 0, y: 2, w: 10, h: 10, color: pieColors[index % pieColors.length] }], width: 14 },
+          { text: group.name, fontSize: 8, width: 190 },
+          { text: `$${this.formatCurrencyE(group.total)}`, fontSize: 8, width: 90, alignment: 'right' },
+          { text: `${((group.total / pieTotal) * 100).toFixed(1)}%`, fontSize: 8, width: 45, alignment: 'right' }
+        ],
+        columnGap: 6,
+        margin: [0, 2, 0, 2]
+      }));
 
       const logoCell = logoBase64
         ? { image: logoBase64, width: 55, alignment: 'left' }
@@ -2395,7 +2416,13 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
             style: 'summaryTitle',
             pageBreak: 'before'
           },
-          { stack: chartRows }
+          {
+            columns: [
+              { svg: pieSvg, width: pieSize },
+              { width: 20, text: '' },
+              { stack: pieLegend, width: '*' }
+            ]
+          }
         ],
         styles: {
           reportTitle: { fontSize: 12, bold: true, color: '#1a5276' },

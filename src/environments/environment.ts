@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.840 (25 Dic 26) Grafica de proveedores al final del reporte agrupado por proveedor',
+  version: '5.00.841 (25 Dic 26) Grafica de pastel por proveedor en el reporte de egresos',
 };
