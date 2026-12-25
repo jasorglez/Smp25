@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.837 (25 Dic 26) Badge de hoja correcto al crear cuenta contable con padre',
+  version: '5.00.838 (25 Dic 26) Evita renglones duplicados al copiar concepto de egreso',
 };

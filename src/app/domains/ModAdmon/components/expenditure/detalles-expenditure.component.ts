@@ -1078,9 +1078,14 @@ export class DetallesExpenditureComponent implements OnInit, OnDestroy {
   }
 
   confirmCopyConcept(): void {
+    // Evita el doble clic: sin esto, dos clics casi simultáneos corren esta
+    // función dos veces y agregan el mismo renglón copiado por duplicado.
+    if (this.copySaving) return;
+    this.copySaving = true;
     const price = Number(this.copyPrice);
     if (!this.copySourceConcept || !this.copyDate || !Number.isFinite(price) || price < 0) {
       alerts.basicAlert('Datos incompletos', 'Indica una fecha y un precio válidos.', 'warning');
+      this.copySaving = false;
       return;
     }
     const source = this.copySourceConcept;
