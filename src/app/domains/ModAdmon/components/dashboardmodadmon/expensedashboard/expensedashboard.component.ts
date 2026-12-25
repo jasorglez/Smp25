@@ -117,7 +117,9 @@ export class ExpensedashboardComponent {
     }
 
     // 2. Calcular y actualizar cada parte del dashboard con los datos filtrados
-    this.totalExpensesKpi = filteredData.reduce((sum, expense) => sum + expense.total, 0);
+    // expensexroot trae una fila por concepto con el total del maestro repetido en
+    // cada una; hay que sumar totalconcepto (el de la linea), nunca total.
+    this.totalExpensesKpi = filteredData.reduce((sum, expense) => sum + (Number(expense.totalconcepto) || 0), 0);
     this.providerList = this.calculateTopProviders(filteredData);
 
     // 3. Preparar cada una de las gráficas
@@ -152,7 +154,7 @@ export class ExpensedashboardComponent {
       const year = date.getFullYear();
       const month = date.getMonth();
       if (!acc[year]) acc[year] = Array(12).fill(0);
-      acc[year][month] += expense.total;
+      acc[year][month] += Number(expense.totalconcepto) || 0;
       return acc;
     }, {});
 
@@ -204,7 +206,7 @@ export class ExpensedashboardComponent {
 
     const expensesByMonth = currentYearData.reduce((acc, expense) => {
       const month = new Date(expense.date).getMonth();
-      acc[month] += expense.total;
+      acc[month] += Number(expense.totalconcepto) || 0;
       return acc;
     }, Array(12).fill(0));
 
@@ -254,7 +256,7 @@ export class ExpensedashboardComponent {
     const expensesByProvider = data.reduce((acc, expense) => {
       const provider = expense.company || 'SIN PROVEEDOR';
       if (!acc[provider]) acc[provider] = 0;
-      acc[provider] += expense.total;
+      acc[provider] += Number(expense.totalconcepto) || 0;
       return acc;
     }, {});
 
@@ -352,7 +354,7 @@ export class ExpensedashboardComponent {
     const expensesByProvider = data.reduce((acc, expense) => {
       const provider = expense.company || 'SIN PROVEEDOR';
       if (!acc[provider]) acc[provider] = 0;
-      acc[provider] += expense.total;
+      acc[provider] += Number(expense.totalconcepto) || 0;
       return acc;
     }, {});
 

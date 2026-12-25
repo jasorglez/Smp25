@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.838 (25 Dic 26) Evita renglones duplicados al copiar concepto de egreso',
+  version: '5.00.839 (25 Dic 26) Dashboard de egresos ya no multiplica el total por sus conceptos',
 };
