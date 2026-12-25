@@ -2321,6 +2321,24 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
         { text: `$${this.formatCurrencyE(reportTotals.total)}`, style: 'subtotalValue', alignment: 'right' }
       ]);
 
+      // Grafica de barras (mayor a menor importe), dibujada con primitivas de
+      // pdfMake para no depender de renderizar una imagen aparte.
+      const chartBarMaxWidth = 300;
+      const rankedProviders = [...providerGroups].sort((a, b) => b.total - a.total);
+      const maxProviderTotal = Math.max(...rankedProviders.map((group) => group.total), 1);
+      const chartRows = rankedProviders.map((group) => {
+        const barWidth = Math.max(3, Math.round((group.total / maxProviderTotal) * chartBarMaxWidth));
+        return {
+          columns: [
+            { text: group.name, width: 160, fontSize: 7, margin: [0, 4, 0, 0] },
+            { canvas: [{ type: 'rect', x: 0, y: 2, w: barWidth, h: 10, color: '#1a5276' }], width: chartBarMaxWidth },
+            { text: `$${this.formatCurrencyE(group.total)}`, width: 90, fontSize: 7, margin: [6, 4, 0, 0] }
+          ],
+          columnGap: 6,
+          margin: [0, 2, 0, 2]
+        };
+      });
+
       const logoCell = logoBase64
         ? { image: logoBase64, width: 55, alignment: 'left' }
         : { text: companyName, bold: true, fontSize: 10, alignment: 'left' };
@@ -2371,7 +2389,13 @@ export class ExpenditureComponent implements OnDestroy, OnChanges {
           {
             table: { headerRows: 1, widths: ['*', 100, 80, 110], body: summaryBody },
             layout: 'lightHorizontalLines'
-          }
+          },
+          {
+            text: 'Gráfica de Proveedores',
+            style: 'summaryTitle',
+            pageBreak: 'before'
+          },
+          { stack: chartRows }
         ],
         styles: {
           reportTitle: { fontSize: 12, bold: true, color: '#1a5276' },
