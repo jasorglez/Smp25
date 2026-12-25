@@ -59,17 +59,19 @@ export class ModalCuentaContableComponent implements OnInit {
         idCompany: this.cuenta.idCompany
       };
     } else if (this.parentCuenta) {
-      // Modo creación con padre
+      // Modo creación con padre. El backend siempre marca la cuenta nueva como
+      // hoja (todavía no tiene hijos) sin importar el nivel, y le quita "hoja"
+      // al padre porque le acaba de nacer un hijo.
       this.formData.nivel = this.parentCuenta.nivel + 1;
       this.formData.idPadre = this.parentCuenta.id;
       this.formData.idCompany = this.idCompany;
-      this.formData.esHoja = this.formData.nivel === 3; // Nivel 3 siempre es hoja
+      this.formData.esHoja = true;
       this.generarCodigoSugerido();
     } else {
-      // Modo creación nivel 1
+      // Modo creación nivel 1: tampoco tiene hijos todavía, también nace hoja.
       this.formData.nivel = 1;
       this.formData.idCompany = this.idCompany;
-      this.formData.esHoja = false;
+      this.formData.esHoja = true;
       this.generarCodigoSugerido();
     }
   }
