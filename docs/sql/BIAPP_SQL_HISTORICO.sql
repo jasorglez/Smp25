@@ -11987,3 +11987,24 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / Prospectos y CRM Dashboard' AND title = N'Agendados del historial visibles en el dashboard' AND isActive = 1;
 GO
 -- END SALES_CRM_HISTORY_SCHEDULED_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / Prospectos y CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/services/prospectos.service.ts;
+--                 src/app/domains/ModSales/components/prospectos/;
+--                 src/app/domains/ModSales/components/crm-dashboard/
+-- Evidencia: GitHub Actions 51892645495, commit 68f8c9e7d, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_HISTORY_SCHEDULED_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 396 AND version = N'5.00.847'
+  AND module = N'Ventas / Prospectos y CRM Dashboard' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 396;
+GO
+-- END SALES_CRM_HISTORY_SCHEDULED_PRODUCTION_20261225
