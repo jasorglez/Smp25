@@ -85,6 +85,7 @@ export class ProspectosComponent implements OnInit {
   originalData:     any[]    = [];
   selectedItem:     any      = null;
   hasUnsavedChanges = false;
+  saving = false;
   loading           = false;
   infoCp:           any;
 
@@ -181,10 +182,6 @@ export class ProspectosComponent implements OnInit {
   };
 
   onCellEditingStopped(event: any) {
-    if (!event.data.__isNew) {
-      event.data.__modified = true;
-      this.hasUnsavedChanges = true;
-    }
     if (!this.enterPressed) return;
     this.enterPressed = false;
     const idx = this.editableColumnOrder.indexOf(event.column.getColId());
@@ -213,6 +210,10 @@ export class ProspectosComponent implements OnInit {
       'row-perdido':       (p: any) => !p.data?.__isNew && p.data?.estado === 'perdido',
     },
     onCellValueChanged: (event: any) => {
+      if (!event.data.__isNew) {
+        event.data.__modified = true;
+        this.hasUnsavedChanges = true;
+      }
       if (event.colDef.field === 'cp' && event.newValue) {
         this.getZipCodeData(event.newValue).then((data: any) => {
           if (data && data.length > 0) {
@@ -703,66 +704,84 @@ export class ProspectosComponent implements OnInit {
   }
 
   async saveChanges() {
+    if (this.saving) return;
     this.gridApi?.stopEditing();
 
     const toSave = this.rowData.filter(p => p.__isNew || p.__modified);
-    if (toSave.length) {
-      const newCount  = toSave.filter(p => p.__isNew).length;
-      const editCount = toSave.filter(p => !p.__isNew && p.__modified).length;
-      const desc = [newCount  ? `Creó ${newCount} prospecto(s)`  : '', editCount ? `Editó ${editCount} prospecto(s)` : ''].filter(Boolean).join(' | ');
-      this.trackingService.addLog(this.trackingService.getnameComp(), desc, 'Ventas', this.trackingService.getEmail());
-    }
     if (!toSave.length) return;
 
     const nuevos: any[] = [];
     const errores: string[] = [];
-    for (const p of toSave) {
-      const empresa = p.empresa?.trim() ?? '';
-      const nombre  = p.nombre?.trim()  ?? '';
-      const correo  = p.correo?.trim()  ?? '';
+    let nuevosGuardados = 0;
+    let editadosGuardados = 0;
+    this.saving = true;
+    try {
+      for (const p of toSave) {
+        const empresa = p.empresa?.trim() ?? '';
+        const nombre  = p.nombre?.trim()  ?? '';
+        const correo  = p.correo?.trim()  ?? '';
 
-      if (!empresa || !nombre) {
-        const camposFaltantes = [
-          !empresa ? 'Empresa' : null,
-          !nombre  ? 'Nombre'  : null,
-        ].filter(Boolean).join('/');
-        errores.push(`Sin ${camposFaltantes}: "${empresa || nombre || '(vacío)'}"`);
-        continue;
-      }
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-      if (correo && !emailRegex.test(correo)) {
-        errores.push(`Correo inválido en "${empresa}": ${correo}`);
-        continue;
-      }
-      try {
-        if (p.__isNew) {
-          const newId = await this.svc.crearProspecto(p);
-          p.id = newId;
-          nuevos.push(p);
-        } else {
-          await this.svc.actualizarProspecto(p.id!, {
-            nombre:                 p.nombre,
-            telefono:               p.telefono,
-            empresa:                p.empresa,
-            puesto:                 p.puesto,
-            domicilio:              p.domicilio,
-            estado:                 p.estado,
-            idVendedorActual:       p.idVendedorActual,
-            nombreVendedorActual:   p.nombreVendedorActual,
-            correo:                 p.correo ?? '',
-            giro:                   p.giro ?? '',
-            fuente:                 p.fuente ?? '',
-            competidor:             p.competidor ?? '',
-            cp:                     p.cp ?? '',
-            estadoRepublica:        p.estadoRepublica ?? '',
-            municipio:              p.municipio ?? '',
-            fechaProximoSeguimiento: p.fechaProximoSeguimiento ?? null,
-          });
+        if (!empresa || !nombre) {
+          const camposFaltantes = [
+            !empresa ? 'Empresa' : null,
+            !nombre  ? 'Nombre'  : null,
+          ].filter(Boolean).join('/');
+          errores.push(`Sin ${camposFaltantes}: "${empresa || nombre || '(vacío)'}"`);
+          continue;
         }
-      } catch {
-        errores.push(`Error al guardar: ${p.nombre}`);
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        if (correo && !emailRegex.test(correo)) {
+          errores.push(`Correo inválido en "${empresa}": ${correo}`);
+          continue;
+        }
+        try {
+          if (p.__isNew) {
+            const newId = await this.svc.crearProspecto(p);
+            p.id = newId;
+            nuevos.push(p);
+            nuevosGuardados++;
+          } else {
+            await this.svc.actualizarProspecto(p.id!, {
+              nombre:                 p.nombre,
+              telefono:               p.telefono,
+              empresa:                p.empresa,
+              puesto:                 p.puesto,
+              domicilio:              p.domicilio,
+              estado:                 p.estado,
+              idVendedorActual:       p.idVendedorActual,
+              nombreVendedorActual:   p.nombreVendedorActual,
+              correo:                 p.correo ?? '',
+              giro:                   p.giro ?? '',
+              fuente:                 p.fuente ?? '',
+              competidor:             p.competidor ?? '',
+              cp:                     p.cp ?? '',
+              estadoRepublica:        p.estadoRepublica ?? '',
+              municipio:              p.municipio ?? '',
+              fechaProximoSeguimiento: p.fechaProximoSeguimiento ?? null,
+            });
+            editadosGuardados++;
+          }
+          p.__isNew = false;
+          p.__modified = false;
+          const guardado = JSON.parse(JSON.stringify(p));
+          const indiceOriginal = this.originalData.findIndex(original => original.id === p.id);
+          if (indiceOriginal === -1) this.originalData.push(guardado);
+          else this.originalData[indiceOriginal] = guardado;
+        } catch {
+          errores.push(`Error al guardar: ${p.nombre}`);
+        }
       }
+    } finally {
+      this.hasUnsavedChanges = this.rowData.some(p => p.__isNew || p.__modified);
+      this.rowData = this.ordenarProspectos(this.rowData);
+      this.gridApi?.setGridOption('rowData', this.rowData);
+      this.saving = false;
+    }
+
+    if (nuevosGuardados || editadosGuardados) {
+      const desc = [nuevosGuardados ? `Creó ${nuevosGuardados} prospecto(s)` : '', editadosGuardados ? `Editó ${editadosGuardados} prospecto(s)` : ''].filter(Boolean).join(' | ');
+      this.trackingService.addLog(this.trackingService.getnameComp(), desc, 'Ventas', this.trackingService.getEmail());
     }
 
     if (errores.length) {
@@ -795,12 +814,14 @@ export class ProspectosComponent implements OnInit {
   }
 
   revertChanges() {
+    if (this.saving) return;
     this.rowData = JSON.parse(JSON.stringify(this.originalData));
     this.hasUnsavedChanges = false;
     this.gridApi.setGridOption('rowData', this.rowData);
   }
 
   async deleteSelected() {
+    if (this.saving) return;
     if (!this.selectedItem) return;
     const res = await Swal.fire({
       title: '¿Eliminar prospecto?', text: this.selectedItem.nombre,

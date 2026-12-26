@@ -60,11 +60,11 @@
   <div class="sales-mod-body" *ngIf="activeTab === 'prospectos'">
     <aside class="sales-mod-aside sales-mod-reveal-delay">
       <div class="sales-mod-aside-inner">
-        <button type="button" class="btn btn-success" (click)="add()" [disabled]="!gridApi" title="Agregar prospecto">
+        <button type="button" class="btn btn-success" (click)="add()" [disabled]="!gridApi || saving" title="Agregar prospecto">
           <i class="bi bi-plus-lg"></i>
         </button>
 
-        <button type="button" class="btn btn-primary position-relative" (click)="saveChanges()" [disabled]="!hasUnsavedChanges" title="Guardar cambios">
+        <button type="button" class="btn btn-primary position-relative" (click)="saveChanges()" [disabled]="!hasUnsavedChanges || saving" title="Guardar cambios">
           <i class="bi bi-floppy"></i>
           <span class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle"
                 *ngIf="hasUnsavedChanges">
@@ -72,11 +72,11 @@
           </span>
         </button>
 
-        <button type="button" class="btn btn-warning" (click)="revertChanges()" title="Deshacer cambios">
+        <button type="button" class="btn btn-warning" (click)="revertChanges()" [disabled]="saving" title="Deshacer cambios">
           <i class="bi bi-arrow-clockwise"></i>
         </button>
 
-        <button type="button" class="btn btn-danger" (click)="deleteSelected()" [disabled]="!selectedItem" title="Eliminar prospecto">
+        <button type="button" class="btn btn-danger" (click)="deleteSelected()" [disabled]="!selectedItem || saving" title="Eliminar prospecto">
           <i class="bi bi-trash"></i>
         </button>
       </div>

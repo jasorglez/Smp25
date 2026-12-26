@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.843 (25 Dic 26 21:22) CRM incluye prospectos antiguos en los agendados',
+  version: '5.00.844 (25 Dic 26 21:33) Prospectos confirma guardado sin duplicados',
 };

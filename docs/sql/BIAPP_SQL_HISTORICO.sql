@@ -11803,3 +11803,36 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 393;
 GO
 -- END SALES_CRM_AGENDADOS_LEGACY_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/prospectos/
+-- Ejecutar solo este bloque para registrar la corrección en borrador.
+-- BEGIN SALES_PROSPECTOS_SAVE_STATE_20261225
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / Prospectos'
+      AND title = N'Guardado de prospectos sin duplicados' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.844', N'Ventas / Prospectos', 'FIX',
+     N'Guardado de prospectos sin duplicados',
+     N'Al guardar, el indicador rojo desaparece y el botón Guardar queda inactivo hasta que se realice otro cambio. Las filas guardadas correctamente dejan de estar pendientes aunque otras fallen.',
+     N'Evita guardar dos veces el mismo prospecto y aclara cuáles cambios siguen pendientes.',
+     N'Guarda prospectos con confianza: el indicador se apaga al terminar.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos' AND title = N'Guardado de prospectos sin duplicados' AND isActive = 1;
+GO
+-- END SALES_PROSPECTOS_SAVE_STATE_20261225
