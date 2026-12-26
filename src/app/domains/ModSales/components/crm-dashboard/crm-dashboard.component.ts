@@ -49,8 +49,8 @@ export class CrmDashboardComponent {
   atencionChart: any = null;
   temperaturaChart: any = null;
   etapasChart: any = null;
-  ganadosFacturados: any[] = [];
-  facturacionIncompleta = false;
+  ganadosCobrados: any[] = [];
+  ingresosIncompletos = false;
 
   constructor() {
     effect(() => {
@@ -65,7 +65,7 @@ export class CrmDashboardComponent {
     this.cargando = true;
     this.errorCarga = false;
     this.historialIncompleto = false;
-    this.facturacionIncompleta = false;
+    this.ingresosIncompletos = false;
     this.prospectosSvc.getProspectosByCompany(this.idCompany).subscribe({
       next: async (prospectos) => {
         try {
@@ -78,19 +78,22 @@ export class CrmDashboardComponent {
           ]);
           if (carga !== this.cargaActual) return;
           this.historialIncompleto = historial.status === 'fulfilled' ? historial.value.incompleto : true;
-          this.facturacionIncompleta = ingresosResult.status === 'rejected';
+          this.ingresosIncompletos = ingresosResult.status === 'rejected';
           const fechas = historial.status === 'fulfilled' ? historial.value.fechas : new Map<string, Date>();
           const respuestaIngresos: any = ingresosResult.status === 'fulfilled' ? ingresosResult.value : [];
           const ingresos = Array.isArray(respuestaIngresos) ? respuestaIngresos : respuestaIngresos?.data ?? [];
-          const facturadoPorCliente = new Map<number, number>();
-          ingresos.filter((i: any) => String(i?.type ?? '').toUpperCase() === 'DEPOSITO' && Number(i?.idCustomer) > 0)
+          const cobradoPorCliente = new Map<number, number>();
+          ingresos.filter((i: any) => String(i?.type ?? '').toUpperCase() === 'DEPOSITO'
+            && String(i?.status ?? '').toLowerCase() === 'pagada' && i?.active !== false && i?.active !== 0
+            && Number(i?.idCustomer) > 0)
             .forEach((i: any) => {
               const id = Number(i.idCustomer);
-              facturadoPorCliente.set(id, (facturadoPorCliente.get(id) ?? 0) + (Number(i.totalMxn ?? i.total) || 0));
+              const monto = Number(i.totalMxn) > 0 ? Number(i.totalMxn) : Number(i.total) || 0;
+              cobradoPorCliente.set(id, (cobradoPorCliente.get(id) ?? 0) + monto);
             });
-          this.ganadosFacturados = prospectos.filter(p => p.estado === 'ganado').map(p => ({
-            ...p, totalFacturado: facturadoPorCliente.get(Number(p.idCustomer)) ?? 0,
-          })).sort((a, b) => b.totalFacturado - a.totalFacturado);
+          this.ganadosCobrados = prospectos.filter(p => p.estado === 'ganado').map(p => ({
+            ...p, totalCobrado: cobradoPorCliente.get(Number(p.idCustomer)) ?? 0,
+          })).sort((a, b) => b.totalCobrado - a.totalCobrado);
           this.prepararResumen(prospectos, fechas);
           this.cargando = false;
         } catch (error) {

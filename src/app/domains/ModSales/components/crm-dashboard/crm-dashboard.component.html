@@ -100,16 +100,16 @@
         </div>
       </div>
 
-      <div class="card shadow-sm mb-3" *ngIf="ganadosFacturados.length">
-        <div class="card-header fw-bold"><i class="bi bi-cash-coin me-1 text-success"></i> Ganados y total facturado</div>
-        <div *ngIf="facturacionIncompleta" class="alert alert-warning m-2 py-2">No se pudo consultar toda la facturación de Administración.</div>
+      <div class="card shadow-sm mb-3" *ngIf="ganadosCobrados.length">
+        <div class="card-header fw-bold"><i class="bi bi-cash-coin me-1 text-success"></i> Ganados y total cobrado</div>
+        <div *ngIf="ingresosIncompletos" class="alert alert-warning m-2 py-2">No se pudieron consultar todos los ingresos de Administración.</div>
         <div class="table-responsive list-scroll">
           <table class="table table-sm table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th>Prospecto</th><th>Cliente vinculado</th><th class="text-end">Total facturado</th></tr></thead>
-            <tbody><tr *ngFor="let p of ganadosFacturados">
+            <thead class="table-light"><tr><th>Prospecto</th><th>Cliente vinculado</th><th class="text-end">Total cobrado</th></tr></thead>
+            <tbody><tr *ngFor="let p of ganadosCobrados">
               <td>{{ p.empresa || p.nombre }}</td>
               <td>{{ p.idCustomer ? p.idCustomer : 'Sin cliente vinculado' }}</td>
-              <td class="text-end fw-semibold">{{ p.totalFacturado | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
+              <td class="text-end fw-semibold">{{ p.totalCobrado | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
             </tr></tbody>
           </table>
         </div>

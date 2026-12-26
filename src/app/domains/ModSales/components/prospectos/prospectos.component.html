@@ -548,3 +548,89 @@
   </div>
 
 </section>
+
+<div class="modal fade show d-block" *ngIf="mostrarModalIngreso && ingresoForm as form"
+     tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modalIngresoProspectoTitulo">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title" id="modalIngresoProspectoTitulo">
+          <i class="bi bi-cash-coin me-2"></i>Registrar ingreso pagado
+        </h5>
+        <button type="button" class="btn-close btn-close-white" aria-label="Cerrar"
+                [disabled]="guardandoIngreso" (click)="cerrarModalIngreso()"></button>
+      </div>
+      <form (ngSubmit)="guardarIngresoProspecto()">
+        <div class="modal-body">
+          <div class="alert alert-info py-2 small">
+            Cliente: <strong>{{ form.nombreCliente }}</strong> (#{{ form.idCustomer }})
+            <div>Se registrará en Ingresos con estatus Pagada. No genera una factura.</div>
+          </div>
+          <div class="alert alert-warning py-2 small" *ngIf="form.idIncome">
+            El ingreso {{ form.folio }} ya se creó. Reintenta guardar para completar el registro.
+          </div>
+          <div class="alert alert-danger py-2 small" *ngIf="errorIngreso" role="alert">{{ errorIngreso }}</div>
+
+          <div class="mb-3">
+            <label class="form-label" for="prospectoIngresoCuenta">Cuenta donde recibiste el pago *</label>
+            <select id="prospectoIngresoCuenta" name="prospectoIngresoCuenta" class="form-select"
+                    [(ngModel)]="form.idAccount" [disabled]="cargandoCuentasIngreso || guardandoIngreso || !!form.idIncome">
+              <option [ngValue]="null">Selecciona una cuenta</option>
+              <option *ngFor="let cuenta of cuentasIngreso" [ngValue]="cuenta.id">
+                {{ cuenta.nameAccount }} - {{ cuenta.bankName }}
+              </option>
+            </select>
+            <div class="form-text" *ngIf="cargandoCuentasIngreso">Cargando cuentas...</div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="prospectoIngresoFecha">Fecha de pago *</label>
+              <input id="prospectoIngresoFecha" name="prospectoIngresoFecha" class="form-control" type="date"
+                     [(ngModel)]="form.fechaPago" [disabled]="guardandoIngreso || !!form.idIncome" required>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="prospectoIngresoImporte">Importe recibido (MXN) *</label>
+              <input id="prospectoIngresoImporte" name="prospectoIngresoImporte" class="form-control" type="number"
+                     min="0.01" step="0.01" [(ngModel)]="form.importe"
+                     [disabled]="guardandoIngreso || !!form.idIncome" required>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="form-label" for="prospectoIngresoConcepto">Concepto *</label>
+            <input id="prospectoIngresoConcepto" name="prospectoIngresoConcepto" class="form-control"
+                   type="text" maxlength="250" placeholder="¿Qué pagó el cliente?"
+                   [(ngModel)]="form.concepto" [disabled]="guardandoIngreso || !!form.idIncome" required>
+            <div class="form-text">Se registrará un concepto de cantidad 1 por el importe recibido, sin desglosar IVA.</div>
+          </div>
+
+          <div class="mt-3">
+            <label class="form-label" for="prospectoIngresoFormaPago">Forma de pago *</label>
+            <select id="prospectoIngresoFormaPago" name="prospectoIngresoFormaPago" class="form-select"
+                    [(ngModel)]="form.formaPago" [disabled]="guardandoIngreso || !!form.idIncome" required>
+              <option value="">Selecciona una forma de pago</option>
+              <option value="01">Efectivo</option>
+              <option value="03">Transferencia</option>
+              <option value="04">Tarjeta de crédito</option>
+              <option value="28">Tarjeta de débito</option>
+            </select>
+          </div>
+          <div class="mt-3 fw-semibold" *ngIf="form.importe && form.importe > 0">
+            Total: {{ form.importe | currency:'MXN':'symbol-narrow' }} · Estatus: Pagada
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="guardandoIngreso"
+                  (click)="cerrarModalIngreso()">Ahora no</button>
+          <button type="submit" class="btn btn-success"
+                  [disabled]="guardandoIngreso || cargandoCuentasIngreso || !form.idAccount || !form.fechaPago || !form.importe || form.importe <= 0 || !form.concepto.trim() || !form.formaPago">
+            <span *ngIf="guardandoIngreso" class="spinner-border spinner-border-sm me-1"></span>
+            {{ guardandoIngreso ? 'Guardando...' : 'Guardar ingreso Pagada' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop fade show" *ngIf="mostrarModalIngreso"></div>

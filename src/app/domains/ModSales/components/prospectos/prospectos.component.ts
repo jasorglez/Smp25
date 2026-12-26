@@ -16,6 +16,8 @@ import { ProspectosDetailWrapperComponent } from './prospectos-detail-wrapper.co
 import { ButtonCellRendererIncomeComponent } from 'app/domains/ModAdmon/components/income/button-cell-renderer-income.component';
 import { StoragesService } from 'app/services/storages.service';
 import { CustomersService } from 'app/services/customers.service';
+import { AdministrationService } from 'app/services/administration.service';
+import { IncomesAndExpensesService } from 'app/services/incomes-and-expenses.service';
 import { ESTADOS_MEXICO, getMunicipiosByEstado, normalizeEstadoMexicoName, normalizeMunicipioMexicoName } from 'app/shared/catalogs/municipios-mexico';
 import { TrackingService } from 'app/services/tracking.service';
 import Swal from 'sweetalert2';
@@ -34,6 +36,8 @@ export class ProspectosComponent implements OnInit {
   private usersSvc   = inject(UsersService);
   private storageSvc = inject(StoragesService);
   private customersSvc = inject(CustomersService);
+  private administrationSvc = inject(AdministrationService);
+  private incomesSvc = inject(IncomesAndExpensesService);
   private inegiSvc       = inject(InegiService);
   private trackingService = inject(TrackingService);
   private firestore      = inject(Firestore);
@@ -89,6 +93,16 @@ export class ProspectosComponent implements OnInit {
   hasUnsavedChanges = false;
   saving = false;
   private ganadosProcesando = new Set<string>();
+  mostrarModalIngreso = false;
+  cargandoCuentasIngreso = false;
+  guardandoIngreso = false;
+  errorIngreso = '';
+  cuentasIngreso: any[] = [];
+  ingresoForm: {
+    idRoot: number; idCustomer: number; nombreCliente: string; idAccount: number | null;
+    fechaPago: string; importe: number | null; concepto: string; formaPago: string;
+    idIncome: number | null; folio: string; consecutivo: number | null;
+  } | null = null;
   private nombresClientesVinculados = new Map<number, string>();
   loading           = false;
   infoCp:           any;
@@ -264,6 +278,7 @@ export class ProspectosComponent implements OnInit {
       this.hasUnsavedChanges = this.rowData.some(row => row.__isNew || row.__modified);
       this.gridApi?.refreshCells({ force: true });
       Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'Venta ganada y cliente vinculado', showConfirmButton: false, timer: 2600, timerProgressBar: true });
+      void this.abrirModalIngreso(prospecto);
     } catch (error: any) {
       prospecto.estado = estadoAnterior;
       prospecto.__modified = false;
@@ -292,12 +307,173 @@ export class ProspectosComponent implements OnInit {
       if (index >= 0) this.originalData[index] = JSON.parse(JSON.stringify(prospecto));
       this.hasUnsavedChanges = this.rowData.some(row => row.__isNew || row.__modified);
       this.gridApi?.refreshCells({ force: true });
-      Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'Cliente creado y prospecto marcado Ganado', showConfirmButton: false, timer: 2800, timerProgressBar: true });
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'Cliente vinculado y prospecto marcado Ganado', showConfirmButton: false, timer: 2800, timerProgressBar: true });
+      void this.abrirModalIngreso(prospecto);
     } catch (error: any) {
       console.error('Error al convertir prospecto en cliente:', error);
       Swal.fire({ toast: true, position: 'bottom-end', icon: 'error', title: error?.message || 'No se pudo convertir a cliente', showConfirmButton: false, timer: 4500, timerProgressBar: true });
     } finally {
       this.ganadosProcesando.delete(id);
+    }
+  }
+
+  async abrirModalIngreso(prospecto: any): Promise<void> {
+    const idCustomer = Number(prospecto?.idCustomer);
+    const idRoot = Number(prospecto?.idCompany || this.idRoot);
+    if (!idCustomer || !idRoot) return;
+    if (this.ingresoForm?.idIncome && this.ingresoForm.idCustomer !== idCustomer) {
+      this.mostrarModalIngreso = true;
+      this.errorIngreso = `Termina el ingreso ${this.ingresoForm.folio} antes de registrar otro.`;
+      return;
+    }
+    const ahora = new Date();
+    const fechaLocal = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+    if (this.ingresoForm?.idCustomer !== idCustomer || this.ingresoForm?.idRoot !== idRoot) {
+      this.ingresoForm = {
+        idRoot, idCustomer,
+        nombreCliente: this.nombresClientesVinculados.get(idCustomer) || prospecto.empresa || prospecto.nombre || `Cliente #${idCustomer}`,
+        idAccount: null, fechaPago: fechaLocal, importe: null, concepto: '', formaPago: '',
+        idIncome: null, folio: '', consecutivo: null,
+      };
+    }
+    this.errorIngreso = '';
+    this.mostrarModalIngreso = true;
+    this.cargandoCuentasIngreso = true;
+    try {
+      const cuentas: any = await lastValueFrom(this.administrationSvc.getAccountBanks(idRoot));
+      if (this.ingresoForm?.idRoot !== idRoot || !this.mostrarModalIngreso) return;
+      const disponibles: any[] = Array.isArray(cuentas) ? cuentas : cuentas?.data ?? [];
+      this.cuentasIngreso = disponibles.filter(c => c.active !== false && c.active !== 0
+        && !!c.maskin && Number(c.consecin) > 0);
+      if (this.cuentasIngreso.length === 1) this.ingresoForm.idAccount = Number(this.cuentasIngreso[0].id);
+      if (!this.cuentasIngreso.length) this.errorIngreso = 'No hay cuentas listas para ingresos. Configura Máscara IN y Consecutivo IN en Administración.';
+    } catch (error) {
+      console.error('Error al cargar las cuentas para el ingreso:', error);
+      this.errorIngreso = 'No se pudieron cargar las cuentas. Cierra y vuelve a abrir este formulario.';
+    } finally {
+      this.cargandoCuentasIngreso = false;
+    }
+  }
+
+  cerrarModalIngreso(): void {
+    if (this.guardandoIngreso) return;
+    this.mostrarModalIngreso = false;
+    if (this.ingresoForm?.idIncome) {
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'warning',
+        title: `El ingreso ${this.ingresoForm.folio} sigue incompleto. Puedes reabrirlo desde Prospectos.`,
+        showConfirmButton: false, timer: 5000, timerProgressBar: true });
+    } else {
+      this.ingresoForm = null;
+    }
+  }
+
+  private async buscarIngresoPorFolio(idRoot: number, idAccount: number, folio: string): Promise<any | null> {
+    const respuesta: any = await lastValueFrom(this.incomesSvc.getIncomesAndExpenses(idRoot));
+    const ingresos: any[] = Array.isArray(respuesta) ? respuesta : respuesta?.data ?? [];
+    return ingresos.find(i => Number(i.idAccount) === idAccount
+      && i.type === 'DEPOSITO' && i.numberDocument === folio) ?? null;
+  }
+
+  async guardarIngresoProspecto(): Promise<void> {
+    const form = this.ingresoForm;
+    if (!form || this.guardandoIngreso || this.cargandoCuentasIngreso) return;
+    const importe = Number(form.importe);
+    const concepto = form.concepto.trim();
+    const cuentaId = Number(form.idAccount);
+    if (!cuentaId || !form.fechaPago || !Number.isFinite(importe) || importe <= 0 || !concepto || !form.formaPago) {
+      this.errorIngreso = 'Completa cuenta, fecha de pago, importe, concepto y forma de pago.';
+      return;
+    }
+    if (Math.abs(importe * 100 - Math.round(importe * 100)) > 0.000001) {
+      this.errorIngreso = 'El importe debe tener como máximo dos decimales.';
+      return;
+    }
+    if (this.idRoot !== form.idRoot) {
+      this.errorIngreso = 'La empresa seleccionada cambió. Abre de nuevo el formulario.';
+      return;
+    }
+    this.errorIngreso = '';
+    this.guardandoIngreso = true;
+    try {
+      const cuentas: any = await lastValueFrom(this.administrationSvc.getAccountBanks(form.idRoot));
+      const listaCuentas: any[] = Array.isArray(cuentas) ? cuentas : cuentas?.data ?? [];
+      const cuenta = listaCuentas.find(c => Number(c.id) === cuentaId);
+      if (!cuenta) throw new Error('La cuenta ya no está disponible. Selecciona otra cuenta.');
+      if (!cuenta.maskin || !Number(cuenta.consecin)) {
+        throw new Error('La cuenta necesita Máscara IN y Consecutivo IN configurados en Administración.');
+      }
+
+      if (!form.idIncome) {
+        const consecutivo = Number(cuenta.consecin) + 1;
+        const folio = `${cuenta.maskin}${String(consecutivo).padStart(4, '0')}`;
+        if (await this.buscarIngresoPorFolio(form.idRoot, cuentaId, folio)) {
+          throw new Error(`El folio ${folio} ya existe. Actualiza la cuenta antes de registrar otro ingreso.`);
+        }
+        const fechaPago = new Date(`${form.fechaPago}T12:00:00`).toISOString();
+        const ahora = new Date().toISOString();
+        const cabecera = {
+          idAccount: cuentaId, numberDocument: folio,
+          idBusinnes: form.idRoot,
+          idBranch: Number(this.signalsSvc.getBranchSelectedBySidebar()()) || null,
+          idProject: null, paymentMonth: '', oc: '',
+          date: fechaPago, dateStamped: null,
+          idCustomer: form.idCustomer, idExpend: 0, uuid: 'NA',
+          description: concepto, type: 'DEPOSITO', subtotal: importe, tax: 0, total: importe,
+          countItems: 1, moneda: 'MXN', tipoCambio: null,
+          formaPago: form.formaPago, metodoPago: null,
+          createdBy: this.trackingService.getEmail() || 'WEB', createdAt: ahora,
+          modifiedBy: null, modifiedAt: ahora, status: 'Pagada', active: true,
+        };
+        let respuesta: any;
+        try {
+          respuesta = await lastValueFrom(this.incomesSvc.addIncomesAndExpenses(cabecera));
+        } catch (error) {
+          const existente = await this.buscarIngresoPorFolio(form.idRoot, cuentaId, folio);
+          if (!existente || Number(existente.idCustomer) !== form.idCustomer) throw error;
+          respuesta = existente;
+        }
+        const idIncome = Number(respuesta?.id ?? respuesta?.data?.id ?? respuesta?.result?.id ?? respuesta);
+        if (!Number.isInteger(idIncome) || idIncome <= 0) {
+          const existente = await this.buscarIngresoPorFolio(form.idRoot, cuentaId, folio);
+          if (!existente?.id || Number(existente.idCustomer) !== form.idCustomer) throw new Error(`El ingreso pudo guardarse con folio ${folio}, pero no se recibió su ID. Revísalo en Ingresos antes de reintentar.`);
+          form.idIncome = Number(existente.id);
+        } else {
+          form.idIncome = idIncome;
+        }
+        form.folio = folio;
+        form.consecutivo = consecutivo;
+      }
+
+      if (form.consecutivo && Number(cuenta.consecin) < form.consecutivo) {
+        await lastValueFrom(this.administrationSvc.updateAccountBanks(cuenta.id, {
+          ...cuenta, consecin: form.consecutivo,
+        }));
+      }
+
+      const conceptosRespuesta: any = await lastValueFrom(this.incomesSvc.getConceptsFromIncomesAndExpenses(form.idIncome));
+      const conceptos: any[] = Array.isArray(conceptosRespuesta) ? conceptosRespuesta : conceptosRespuesta?.data ?? [];
+      if (!conceptos.some(c => c.active !== false && c.active !== 0)) {
+        await lastValueFrom(this.incomesSvc.addConceptFromIncomesAndExpenses({
+          idIncorExp: form.idIncome, typeExpense: 'NA', idExpense: 0,
+          dateExpend: form.fechaPago, description: concepto,
+          quantity: 1, unit: 'Servicio', price: importe, total: importe,
+          iva: false, iva2: 0, comment: '', graficar: true, active: true,
+        }));
+      }
+      this.trackingService.addLog(this.trackingService.getnameComp(),
+        `Registró ingreso ${form.folio} para cliente #${form.idCustomer}`, 'Ventas', this.trackingService.getEmail());
+      this.signalsSvc.triggerUpdateIncAndExp();
+      this.ingresoForm = null;
+      this.mostrarModalIngreso = false;
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'success',
+        title: `Ingreso ${form.folio} registrado como Pagada`, showConfirmButton: false, timer: 3500, timerProgressBar: true });
+    } catch (error: any) {
+      console.error('Error al registrar el ingreso del prospecto:', error);
+      this.errorIngreso = form.idIncome
+        ? `El ingreso ${form.folio} ya se creó. Reintenta para completar el concepto o el consecutivo. ${error?.message || ''}`
+        : error?.error?.message || error?.message || 'No se pudo registrar el ingreso.';
+    } finally {
+      this.guardandoIngreso = false;
     }
   }
 
@@ -334,7 +510,10 @@ export class ProspectosComponent implements OnInit {
         if (this.idRoot !== idRoot) return;
         const cliente = response?.data ?? response;
         const nombre = String(cliente?.company || cliente?.nameContact || '').trim();
-        if (nombre) this.nombresClientesVinculados.set(idCustomer, nombre);
+        if (nombre) {
+          this.nombresClientesVinculados.set(idCustomer, nombre);
+          if (this.ingresoForm?.idCustomer === idCustomer) this.ingresoForm.nombreCliente = nombre;
+        }
         this.gridApi?.refreshCells({ columns: ['acciones'], force: true });
       },
       error: (error) => console.error('No se pudo consultar el cliente vinculado:', error),
@@ -376,7 +555,7 @@ export class ProspectosComponent implements OnInit {
         cellStyle: { backgroundColor: '#e8f0fb', cursor: 'pointer' },
       },
       {
-        colId: 'acciones', headerName: 'Acciones', width: 270, minWidth: 270,
+        colId: 'acciones', headerName: 'Acciones', width: 320, minWidth: 320,
         editable: false, sortable: false, resizable: false,
         cellRenderer: (p: any) => {
           const hasPhone = !!p.data?.telefono && p.data.telefono !== 'SIN NUMERO';
@@ -392,7 +571,7 @@ export class ProspectosComponent implements OnInit {
             <button type="button" class="prospecto-accion prospecto-accion-email" data-action="email" title="${hasEmail ? 'Enviar correo' : 'Sin correo registrado'}" aria-label="Enviar correo" ${hasEmail ? '' : 'disabled'}><i class="bi bi-envelope"></i></button>
             <button type="button" class="prospecto-accion prospecto-accion-agenda${agendaAbierta ? ' active' : ''}" data-action="agenda" title="Ver o agregar citas" aria-label="Ver o agregar citas"><i class="bi bi-calendar-plus"></i></button>
             ${idCustomer
-              ? `<span class="prospecto-vinculado" title="${this.escaparHtml(detalleCliente)}" aria-label="${this.escaparHtml(detalleCliente)}"><i class="bi bi-person-check"></i><span class="prospecto-vinculado-nombre">${this.escaparHtml(etiquetaCliente)}</span></span>`
+              ? `<span class="prospecto-vinculado" title="${this.escaparHtml(detalleCliente)}" aria-label="${this.escaparHtml(detalleCliente)}"><i class="bi bi-person-check"></i><span class="prospecto-vinculado-nombre">${this.escaparHtml(etiquetaCliente)}</span></span><button type="button" class="prospecto-accion prospecto-accion-ingreso" data-action="ingreso" title="Registrar ingreso Pagada" aria-label="Registrar ingreso Pagada"><i class="bi bi-cash-coin"></i></button>`
               : `<button type="button" class="prospecto-accion prospecto-accion-convertir" data-action="convertir" title="${sinGuardar ? 'Guarda el prospecto antes de convertirlo' : 'Convertir prospecto en cliente'}" aria-label="Convertir prospecto en cliente" ${sinGuardar ? 'disabled' : ''}><i class="bi bi-person-plus"></i> Convertir</button>`}
           </div>`;
         },
@@ -404,6 +583,7 @@ export class ProspectosComponent implements OnInit {
             case 'email': this.abrirEmailProspecto(p.data); break;
             case 'agenda': this.toggleAgenda(p.node); break;
             case 'convertir': void this.convertirProspectoACliente(p.data); break;
+            case 'ingreso': void this.abrirModalIngreso(p.data); break;
           }
         },
       },

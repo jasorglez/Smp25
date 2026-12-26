@@ -12202,3 +12202,36 @@ SELECT id, version, title, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 399;
 GO
 -- END SALES_CRM_LINKED_CUSTOMER_NAME_20261226
+
+-- ============================================================================
+-- Fecha: 26/12/2026
+-- Módulo: Ventas / Prospectos, Ingresos y CRM
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/prospectos/prospectos.component.ts
+-- Ejecutar solo este bloque para anunciar el registro de ingresos pagados desde Prospectos.
+-- BEGIN SALES_CRM_PAID_INCOME_MODAL_20261226
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / Prospectos, Ingresos y CRM'
+      AND title = N'Ingreso pagado desde Prospectos' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.854', N'Ventas / Prospectos, Ingresos y CRM', 'IMPROVEMENT',
+     N'Ingreso pagado desde Prospectos',
+     N'Al convertir un prospecto en cliente se abre un formulario para registrar un pago. Permite elegir cuenta y forma de pago, capturar fecha, importe y concepto, y guardar el ingreso como Pagada con un concepto por el total. También se puede abrir desde la fila vinculada. CRM suma solo ingresos Pagada como total cobrado.',
+     N'Registra el cobro desde Prospectos y consulta cuánto se ha recibido por cliente.',
+     N'Convierte un prospecto, registra su pago y consulta el total cobrado.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos, Ingresos y CRM' AND title = N'Ingreso pagado desde Prospectos' AND isActive = 1;
+GO
+-- END SALES_CRM_PAID_INCOME_MODAL_20261226
