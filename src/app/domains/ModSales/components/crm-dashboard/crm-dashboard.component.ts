@@ -1,9 +1,15 @@
 import { Component, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ProspectosService, ESTADOS_PROSPECTO, calcularScore } from 'app/services/prospectos.service';
+import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, calcularScore } from 'app/services/prospectos.service';
 import { SignalsService } from 'app/services/signals.service';
 import { PosDashboardComponent } from '../pos-dashboard/pos-dashboard.component';
 import { KanbanProspectosComponent } from '../kanban-prospectos/kanban-prospectos.component';
+
+interface ProspectoPrioridad extends Prospecto {
+  scoreCrm: number;
+  diasInactivo: number | null;
+  sinContacto: boolean;
+}
 
 @Component({
   selector: 'app-crm-dashboard',
@@ -29,6 +35,11 @@ export class CrmDashboardComponent {
 
   // Seguimientos programados desde hoy hasta el final del séptimo día.
   proximos7dias: any[] = [];
+  filtroTemperatura: 'todos' | 'caliente' | 'tibio' | 'frio' = 'todos';
+  prioridades: ProspectoPrioridad[] = [];
+  prioridadesVisibles: ProspectoPrioridad[] = [];
+  atencion = { sinContacto: 0, atrasados: 0, alDia: 0, total: 0 };
+  temperatura = { caliente: 0, tibio: 0, frio: 0 };
 
   constructor() {
     effect(() => {
@@ -85,6 +96,40 @@ export class CrmDashboardComponent {
       return (fa?.getTime() ?? 0) - (fb?.getTime() ?? 0);
     });
 
+    const ahora = Date.now();
+    const activos = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado));
+    this.atencion = { sinContacto: 0, atrasados: 0, alDia: 0, total: activos.length };
+    this.temperatura = { caliente: 0, tibio: 0, frio: 0 };
+    this.prioridades = activos.map(p => {
+      const scoreCrm = calcularScore(p);
+      const ultimaActividad = toDate(p.fechaUltimaInteraccion)?.getTime();
+      const diasInactivo = ultimaActividad == null ? null : Math.max(0, Math.floor((ahora - ultimaActividad) / 86_400_000));
+      const sinContacto = (p.countInteracciones ?? 0) === 0;
+      if (sinContacto) this.atencion.sinContacto++;
+      else if (diasInactivo == null || diasInactivo > 7) this.atencion.atrasados++;
+      else this.atencion.alDia++;
+
+      if (scoreCrm >= 70) this.temperatura.caliente++;
+      else if (scoreCrm >= 40) this.temperatura.tibio++;
+      else this.temperatura.frio++;
+      return { ...p, scoreCrm, diasInactivo, sinContacto } as ProspectoPrioridad;
+    }).filter(p => p.sinContacto || p.diasInactivo == null || p.diasInactivo > 7)
+      .sort((a, b) => b.scoreCrm - a.scoreCrm || (b.diasInactivo ?? 999) - (a.diasInactivo ?? 999));
+    this.filtrarPrioridades();
+
+  }
+
+  filtrarPrioridades() {
+    this.prioridadesVisibles = this.prioridades.filter(p =>
+      this.filtroTemperatura === 'todos' ||
+      (this.filtroTemperatura === 'caliente' && p.scoreCrm >= 70) ||
+      (this.filtroTemperatura === 'tibio' && p.scoreCrm >= 40 && p.scoreCrm < 70) ||
+      (this.filtroTemperatura === 'frio' && p.scoreCrm < 40)
+    );
+  }
+
+  porcentaje(cantidad: number, total = this.atencion.total): number {
+    return total ? Math.round(cantidad * 100 / total) : 0;
   }
 
   // ── Reportes CRM ──────────────────────────────────────────────────────────

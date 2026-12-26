@@ -47,6 +47,69 @@
         </div>
       </div>
 
+      <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold"><i class="bi bi-bell me-1"></i> Semáforo de atención</div>
+            <div class="card-body">
+              <div class="attention-bar mb-3" role="img" [attr.aria-label]="atencion.sinContacto + ' sin contacto registrado, ' + atencion.atrasados + ' con más de 7 días sin actividad, ' + atencion.alDia + ' al día'">
+                <span class="attention-segment bg-danger" [style.width.%]="porcentaje(atencion.sinContacto)"></span>
+                <span class="attention-segment bg-warning" [style.width.%]="porcentaje(atencion.atrasados)"></span>
+                <span class="attention-segment bg-success" [style.width.%]="porcentaje(atencion.alDia)"></span>
+              </div>
+              <div class="legend-grid">
+                <div><span class="legend-dot bg-danger"></span>Sin contacto registrado <strong>{{ atencion.sinContacto }}</strong></div>
+                <div><span class="legend-dot bg-warning"></span>Más de 7 días sin actividad <strong>{{ atencion.atrasados }}</strong></div>
+                <div><span class="legend-dot bg-success"></span>Al día <strong>{{ atencion.alDia }}</strong></div>
+              </div>
+              <small class="text-muted d-block mt-2">Solo prospectos activos. El contacto se basa en las interacciones registradas.</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold"><i class="bi bi-thermometer-half me-1"></i> Temperatura comercial</div>
+            <div class="card-body">
+              <div class="temperature-row"><span>🔥 Calientes</span><div class="progress"><div class="progress-bar bg-danger" [style.width.%]="porcentaje(temperatura.caliente)"></div></div><strong>{{ temperatura.caliente }}</strong></div>
+              <div class="temperature-row"><span>👍 Tibios</span><div class="progress"><div class="progress-bar bg-warning" [style.width.%]="porcentaje(temperatura.tibio)"></div></div><strong>{{ temperatura.tibio }}</strong></div>
+              <div class="temperature-row"><span>❄️ Fríos</span><div class="progress"><div class="progress-bar bg-info" [style.width.%]="porcentaje(temperatura.frio)"></div></div><strong>{{ temperatura.frio }}</strong></div>
+              <small class="text-muted d-block mt-2">Según etapa, interacciones, actividad reciente y datos del prospecto.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+          <strong class="me-auto"><i class="bi bi-person-exclamation me-1"></i> A quién contactar primero <span class="badge bg-danger ms-1">{{ prioridades.length }}</span></strong>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar por temperatura">
+            <button type="button" class="btn" [class.btn-primary]="filtroTemperatura === 'todos'" [class.btn-outline-primary]="filtroTemperatura !== 'todos'" (click)="filtroTemperatura = 'todos'; filtrarPrioridades()">Todos</button>
+            <button type="button" class="btn" [class.btn-danger]="filtroTemperatura === 'caliente'" [class.btn-outline-danger]="filtroTemperatura !== 'caliente'" (click)="filtroTemperatura = 'caliente'; filtrarPrioridades()">Calientes</button>
+            <button type="button" class="btn" [class.btn-warning]="filtroTemperatura === 'tibio'" [class.btn-outline-warning]="filtroTemperatura !== 'tibio'" (click)="filtroTemperatura = 'tibio'; filtrarPrioridades()">Tibios</button>
+            <button type="button" class="btn" [class.btn-info]="filtroTemperatura === 'frio'" [class.btn-outline-info]="filtroTemperatura !== 'frio'" (click)="filtroTemperatura = 'frio'; filtrarPrioridades()">Fríos</button>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <p *ngIf="prioridadesVisibles.length === 0" class="text-muted text-center p-4 mb-0">No hay prospectos pendientes en este filtro.</p>
+          <div *ngIf="prioridadesVisibles.length" class="table-responsive list-scroll">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light"><tr><th>Prospecto</th><th>Estado</th><th>Temperatura</th><th>Atención</th><th>Responsable</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let p of prioridadesVisibles">
+                  <td><strong>{{ p.empresa || p.nombre }}</strong><small *ngIf="p.empresa && p.nombre" class="d-block text-muted">{{ p.nombre }}</small></td>
+                  <td>{{ getEtapa(p.estado)?.label || p.estado || 'Sin estado' }}</td>
+                  <td><span class="badge" [ngClass]="p.scoreCrm >= 70 ? 'bg-danger' : p.scoreCrm >= 40 ? 'bg-warning text-dark' : 'bg-info text-dark'">{{ p.scoreCrm >= 70 ? '🔥 Caliente' : p.scoreCrm >= 40 ? '👍 Tibio' : '❄️ Frío' }} · {{ p.scoreCrm }}</span></td>
+                  <td>{{ p.sinContacto ? 'Sin contacto registrado' : p.diasInactivo === null ? 'Sin fecha de actividad' : p.diasInactivo + ' días sin actividad' }}</td>
+                  <td>{{ p.nombreVendedorActual || 'Sin asignar' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-footer text-muted small">Ordenados por temperatura. Incluye prospectos sin interacciones o con más de 7 días sin actividad.</div>
+      </div>
+
       <div class="row g-3">
         <div class="col-xl-6">
           <div class="card shadow-sm h-100">

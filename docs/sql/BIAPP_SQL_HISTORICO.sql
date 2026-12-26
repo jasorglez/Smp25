@@ -11855,3 +11855,36 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 394;
 GO
 -- END SALES_PROSPECTOS_SAVE_STATE_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/crm-dashboard/
+-- Ejecutar solo este bloque para registrar la mejora en borrador.
+-- BEGIN SALES_CRM_ATTENTION_TEMPERATURE_20261225
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / CRM Dashboard'
+      AND title = N'Semáforo de atención y temperatura comercial' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.845', N'Ventas / CRM Dashboard', 'IMPROVEMENT',
+     N'Semáforo de atención y temperatura comercial',
+     N'El dashboard muestra un semáforo de atención, barras de temperatura y una lista filtrable de prospectos sin contacto registrado o con más de 7 días sin actividad, ordenada por prioridad.',
+     N'Permite decidir a quién contactar primero y distinguir oportunidades calientes, tibias y frías.',
+     N'Detecta prospectos desatendidos y prioriza las oportunidades más calientes.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / CRM Dashboard' AND title = N'Semáforo de atención y temperatura comercial' AND isActive = 1;
+GO
+-- END SALES_CRM_ATTENTION_TEMPERATURE_20261225
