@@ -11784,3 +11784,22 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 393;
 GO
 -- END SALES_CRM_AGENDADOS_LEGACY_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/services/prospectos.service.ts
+-- Evidencia: GitHub Actions 51883796144, commit a6808be61, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_AGENDADOS_LEGACY_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 393 AND version = N'5.00.843'
+  AND module = N'Ventas / CRM Dashboard' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 393;
+GO
+-- END SALES_CRM_AGENDADOS_LEGACY_PRODUCTION_20261225
