@@ -11952,3 +11952,38 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 395;
 GO
 -- END SALES_CRM_ATTENTION_CHARTS_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / Prospectos y CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/services/prospectos.service.ts;
+--                 src/app/domains/ModSales/components/prospectos/;
+--                 src/app/domains/ModSales/components/crm-dashboard/
+-- Ejecutar solo este bloque para registrar la corrección en borrador.
+-- BEGIN SALES_CRM_HISTORY_SCHEDULED_20261225
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / Prospectos y CRM Dashboard'
+      AND title = N'Agendados del historial visibles en el dashboard' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.847', N'Ventas / Prospectos y CRM Dashboard', 'FIX',
+     N'Agendados del historial visibles en el dashboard',
+     N'El dashboard incluye fechas futuras registradas en el Historial del prospecto y en Próx. Seguimiento, sin duplicar al mismo prospecto. El registro de interacciones avisa con un mensaje discreto y evita dobles envíos.',
+     N'Permite ver compromisos de la semana y registrar seguimientos sin interrupciones.',
+     N'Consulta tus agendados de la semana y registra seguimientos sin interrupciones.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos y CRM Dashboard' AND title = N'Agendados del historial visibles en el dashboard' AND isActive = 1;
+GO
+-- END SALES_CRM_HISTORY_SCHEDULED_20261225

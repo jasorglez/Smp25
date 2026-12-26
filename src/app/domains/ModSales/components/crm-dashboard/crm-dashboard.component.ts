@@ -1,7 +1,7 @@
 import { Component, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NgApexchartsModule } from 'ng-apexcharts';
-import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, calcularScore } from 'app/services/prospectos.service';
+import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, calcularScore, fechaProspecto } from 'app/services/prospectos.service';
 import { SignalsService } from 'app/services/signals.service';
 import { PosDashboardComponent } from '../pos-dashboard/pos-dashboard.component';
 import { KanbanProspectosComponent } from '../kanban-prospectos/kanban-prospectos.component';
@@ -30,6 +30,8 @@ export class CrmDashboardComponent {
   prospectos: any[] = [];
   prospectosRecientes: any[] = [];
   errorCarga = false;
+  historialIncompleto = false;
+  private cargaActual = 0;
 
   etapas = ESTADOS_PROSPECTO;
   conteoPorEtapa: Record<string, number> = {};
@@ -53,14 +55,30 @@ export class CrmDashboardComponent {
 
   cargarCrm() {
     if (!this.idCompany) return;
+    const carga = ++this.cargaActual;
     this.cargando = true;
     this.errorCarga = false;
+    this.historialIncompleto = false;
     this.prospectosSvc.getProspectosByCompany(this.idCompany).subscribe({
-      next: (prospectos) => {
-        this.prepararResumen(prospectos);
-        this.cargando = false;
+      next: async (prospectos) => {
+        try {
+          const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+          const fin = new Date(hoy); fin.setDate(fin.getDate() + 7);
+          const activos = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado));
+          const historial = await this.prospectosSvc.getAgendadosHistorial(activos, hoy, fin);
+          if (carga !== this.cargaActual) return;
+          this.historialIncompleto = historial.incompleto;
+          this.prepararResumen(prospectos, historial.fechas);
+          this.cargando = false;
+        } catch (error) {
+          if (carga !== this.cargaActual) return;
+          console.error('Error al cargar agendados del historial:', error);
+          this.errorCarga = true;
+          this.cargando = false;
+        }
       },
       error: (error) => {
+        if (carga !== this.cargaActual) return;
         console.error('Error al cargar prospectos del dashboard:', error);
         this.errorCarga = true;
         this.cargando = false;
@@ -68,16 +86,12 @@ export class CrmDashboardComponent {
     });
   }
 
-  private prepararResumen(prospectos: any[]) {
+  private prepararResumen(prospectos: any[], fechasHistorial: Map<string, Date>) {
     this.prospectos = prospectos;
-    const hoy    = new Date(); hoy.setHours(0,0,0,0);
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const fin7dias = new Date(hoy); fin7dias.setDate(fin7dias.getDate() + 7);
-
-    const toDate = (v: any): Date | null => {
-      if (!v) return null;
-      const fecha = v?.toDate ? v.toDate() : new Date(v);
-      return Number.isNaN(fecha.getTime()) ? null : fecha;
-    };
+    const hoyClave = this.claveLocal(hoy);
+    const finClave = this.claveLocal(fin7dias);
 
     // Conteo por etapa
     this.conteoPorEtapa = {};
@@ -86,18 +100,23 @@ export class CrmDashboardComponent {
       if (this.conteoPorEtapa[p.estado] !== undefined) this.conteoPorEtapa[p.estado]++;
     });
     this.prospectosRecientes = [...prospectos].sort((a, b) =>
-      (toDate(b.fechaCreacion)?.getTime() ?? 0) - (toDate(a.fechaCreacion)?.getTime() ?? 0)
+      (fechaProspecto(b.fechaCreacion)?.getTime() ?? 0) - (fechaProspecto(a.fechaCreacion)?.getTime() ?? 0)
     ).slice(0, 20);
 
     // El límite exclusivo incluye hoy y los seis días siguientes completos.
-    this.proximos7dias = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado)).filter(p => {
-      const f = toDate(p.fechaProximoSeguimiento);
-      return f && f >= hoy && f < fin7dias;
-    }).sort((a, b) => {
-      const fa = toDate(a.fechaProximoSeguimiento);
-      const fb = toDate(b.fechaProximoSeguimiento);
-      return (fa?.getTime() ?? 0) - (fb?.getTime() ?? 0);
-    });
+    this.proximos7dias = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado))
+      .map(p => {
+        const seguimiento = this.claveSeguimiento(p.fechaProximoSeguimiento);
+        const fechaHistorial = fechasHistorial.get(p.id);
+        const historial = fechaHistorial ? this.claveLocal(fechaHistorial) : '';
+        const fechas = [
+          seguimiento >= hoyClave && seguimiento < finClave ? { clave: seguimiento, origen: 'Seguimiento' } : null,
+          historial >= hoyClave && historial < finClave ? { clave: historial, origen: 'Historial' } : null,
+        ].filter(Boolean).sort((a, b) => a.clave.localeCompare(b.clave));
+        return fechas.length ? { ...p, fechaAgendadaDashboard: fechas[0].clave, origenAgendaDashboard: fechas[0].origen } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.fechaAgendadaDashboard.localeCompare(b.fechaAgendadaDashboard));
 
     const ahora = Date.now();
     const activos = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado));
@@ -105,7 +124,7 @@ export class CrmDashboardComponent {
     this.temperatura = { caliente: 0, tibio: 0, frio: 0 };
     this.prioridades = activos.map(p => {
       const scoreCrm = calcularScore(p);
-      const ultimaActividad = toDate(p.fechaUltimaInteraccion)?.getTime();
+      const ultimaActividad = fechaProspecto(p.fechaUltimaInteraccion)?.getTime();
       const diasInactivo = ultimaActividad == null ? null : Math.max(0, Math.floor((ahora - ultimaActividad) / 86_400_000));
       const sinContacto = (p.countInteracciones ?? 0) === 0;
       if (sinContacto) this.atencion.sinContacto++;
@@ -229,7 +248,25 @@ export class CrmDashboardComponent {
 
   formatFecha(v: any): string {
     if (!v) return 'Sin fecha';
-    const d = v?.toDate ? v.toDate() : new Date(v);
+    const d = fechaProspecto(v);
+    if (!d) return 'Sin fecha';
     return Number.isNaN(d.getTime()) ? 'Sin fecha' : d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  claveSeguimiento(v: any): string {
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    return fechaProspecto(v)?.toISOString().substring(0, 10) ?? '';
+  }
+
+  formatFechaSeguimiento(v: any): string {
+    const clave = this.claveSeguimiento(v);
+    if (!clave) return 'Sin fecha';
+    return new Date(`${clave}T12:00:00Z`).toLocaleDateString('es-MX', {
+      day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
+    });
+  }
+
+  private claveLocal(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 }

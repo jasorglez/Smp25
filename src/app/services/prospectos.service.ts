@@ -53,6 +53,23 @@ export interface Prospecto {
   __modified?: boolean;
 }
 
+// Acepta tanto Timestamp de Firestore como fechas serializadas por cambios antiguos.
+export function fechaProspecto(value: any): Date | null {
+  if (!value) return null;
+  const seconds = value.seconds ?? value._seconds;
+  const date = typeof value.toDate === 'function' ? value.toDate()
+    : typeof seconds === 'number' ? new Date(seconds * 1000)
+    : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function fechaSeguimientoParaGuardar(value: any): Timestamp | null {
+  if (!value) return null;
+  const date = fechaProspecto(value);
+  if (!date) throw new Error('La fecha de próximo seguimiento no es válida.');
+  return Timestamp.fromDate(date);
+}
+
 export interface Interaccion {
   id?: string;
   tipo: string;
@@ -214,7 +231,7 @@ export class ProspectosService {
       fuente:                 p.fuente ?? '',
       tags:                   p.tags ?? [],
       competidor:             p.competidor ?? '',
-      fechaProximoSeguimiento: p.fechaProximoSeguimiento ?? null,
+      fechaProximoSeguimiento: fechaSeguimientoParaGuardar(p.fechaProximoSeguimiento),
       fechaCreacion:          now,
       fechaUltimaInteraccion: now,
     });
@@ -224,6 +241,9 @@ export class ProspectosService {
   async actualizarProspecto(id: string, campos: Partial<Prospecto>): Promise<void> {
     const { __isNew, __modified, ...data } = campos as any;
     const docRef = doc(this.firestore, this.COL, id);
+    if (Object.prototype.hasOwnProperty.call(data, 'fechaProximoSeguimiento')) {
+      data.fechaProximoSeguimiento = fechaSeguimientoParaGuardar(data.fechaProximoSeguimiento);
+    }
     await updateDoc(docRef, { ...data, fechaUltimaInteraccion: Timestamp.now() });
   }
 
@@ -243,6 +263,7 @@ export class ProspectosService {
 
   async registrarInteraccion(prospectoId: string, i: NuevaInteraccionPayload): Promise<{ saved: boolean; synced: boolean }> {
     const fechaInteraccion = i.fecha ? Timestamp.fromDate(new Date(i.fecha)) : Timestamp.now();
+    const esFutura = fechaInteraccion.toMillis() > Date.now();
     const { fecha, ...data } = i;
 
     await addDoc(collection(this.firestore, `${this.COL}/${prospectoId}/interacciones`), {
@@ -251,7 +272,8 @@ export class ProspectosService {
 
     try {
       await updateDoc(doc(this.firestore, this.COL, prospectoId), {
-        fechaUltimaInteraccion: fechaInteraccion,
+        fechaUltimaInteraccion: esFutura ? Timestamp.now() : fechaInteraccion,
+        ...(esFutura ? { fechaProximoSeguimiento: fechaInteraccion } : {}),
         countInteracciones: increment(1),
       });
       return { saved: true, synced: true };
@@ -285,6 +307,27 @@ export class ProspectosService {
       });
   }
 
+  async getAgendadosHistorial(prospectos: Prospecto[], inicio: Date, fin: Date): Promise<{ fechas: Map<string, Date>; incompleto: boolean }> {
+    const fechas = new Map<string, Date>();
+    let incompleto = false;
+    // Consultas acotadas en paralelo para no saturar Firestore en empresas grandes.
+    for (let i = 0; i < prospectos.length; i += 10) {
+      const grupo = prospectos.slice(i, i + 10);
+      const respuestas = await Promise.allSettled(grupo.map(p => p.id ? this.getInteracciones(p.id) : Promise.resolve([])));
+      respuestas.forEach((respuesta, index) => {
+        const id = grupo[index].id;
+        if (respuesta.status === 'rejected') { incompleto = true; return; }
+        if (!id) return;
+        const proxima = respuesta.value
+          .map(interaccion => fechaProspecto(interaccion.fecha))
+          .filter((fecha): fecha is Date => !!fecha && fecha >= inicio && fecha < fin)
+          .sort((a, b) => a.getTime() - b.getTime())[0];
+        if (proxima) fechas.set(id, proxima);
+      });
+    }
+    return { fechas, incompleto };
+  }
+
   private async syncProspectosWithInteracciones(prospectos: Prospecto[]): Promise<Prospecto[]> {
     return Promise.all(
       prospectos.map(async (prospecto) => {
@@ -297,7 +340,9 @@ export class ProspectosService {
 
         const interacciones = await this.getInteracciones(prospecto.id);
         const countInteracciones = interacciones.length;
-        const fechaUltimaInteraccion = interacciones[0]?.fecha ?? prospecto.fechaUltimaInteraccion;
+        const fechaUltimaInteraccion = interacciones.find(i =>
+          (fechaProspecto(i.fecha)?.getTime() ?? Infinity) <= Date.now()
+        )?.fecha ?? prospecto.fechaUltimaInteraccion;
 
         await this.syncProspectoStatsIfNeeded(prospecto.id, prospecto, countInteracciones, fechaUltimaInteraccion);
 

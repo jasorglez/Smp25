@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.846 (25 Dic 26 22:03) Graficas de atencion y temperatura comercial',
+  version: '5.00.847 (25 Dic 26 22:42) CRM cuenta agendados del historial',
 };

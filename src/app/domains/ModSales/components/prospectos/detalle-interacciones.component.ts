@@ -124,10 +124,10 @@ import Swal from 'sweetalert2';
                      placeholder="Descripción de la interacción..." />
             </div>
             <div class="col-md-2 d-flex gap-1">
-              <button class="btn btn-sm btn-primary" (click)="guardarInteraccion()">
+              <button class="btn btn-sm btn-primary" (click)="guardarInteraccion()" [disabled]="guardandoInteraccion">
                 <i class="bi bi-floppy"></i> Guardar
               </button>
-              <button class="btn btn-sm btn-warning" (click)="showForm = false">
+              <button class="btn btn-sm btn-warning" (click)="showForm = false" [disabled]="guardandoInteraccion">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
@@ -280,6 +280,7 @@ export class DetalleInteraccionesComponent implements OnInit {
 
   // ── Interacciones ─────────────────────────────────────────────────────────
   showForm       = false;
+  guardandoInteraccion = false;
   intTipo        = 'contacto';
   intResultado   = 'neutral';
   intFecha       = this.getCurrentDateTimeLocal();
@@ -501,10 +502,12 @@ export class DetalleInteraccionesComponent implements OnInit {
   }
 
   async guardarInteraccion() {
+    if (this.guardandoInteraccion) return;
     if (!this.intDescripcion.trim()) {
-      Swal.fire('Requerido', 'Escribe una descripción.', 'warning');
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'warning', title: 'Escribe una descripción', showConfirmButton: false, timer: 2200 });
       return;
     }
+    this.guardandoInteraccion = true;
     try {
       const result = await this.svc.registrarInteraccion(this.prospecto.id, {
         tipo:           this.intTipo,
@@ -517,15 +520,22 @@ export class DetalleInteraccionesComponent implements OnInit {
       this.intDescripcion = '';
       this.intFecha = this.getCurrentDateTimeLocal();
       this.showForm = false;
-      await this.cargarInteracciones();
+      let historialActualizado = true;
+      try { await this.cargarInteracciones(); }
+      catch (error) { historialActualizado = false; console.warn('Interacción guardada; el historial no se pudo recargar.', error); }
       Swal.fire({
-        icon: result.synced ? 'success' : 'warning',
-        title: result.synced ? 'Registrada' : 'Registrada con sincronizacion pendiente',
-        timer: 1400,
+        toast: true,
+        position: 'bottom-end',
+        icon: result.synced && historialActualizado ? 'success' : 'warning',
+        title: !result.synced ? 'Registrada; sincronización pendiente' : historialActualizado ? 'Interacción registrada' : 'Registrada; actualiza el historial',
+        timer: 2200,
         showConfirmButton: false,
+        timerProgressBar: true,
       });
     } catch {
-      Swal.fire('Error', 'No se pudo registrar.', 'error');
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'error', title: 'No se pudo registrar', showConfirmButton: false, timer: 2500 });
+    } finally {
+      this.guardandoInteraccion = false;
     }
   }
 

@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { AgGridModule } from 'ag-grid-angular';
 import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-enterprise';
 import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
-import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, GIROS_PROSPECTO, FUENTES_PROSPECTO, calcularScore, nivelScore } from 'app/services/prospectos.service';
+import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, GIROS_PROSPECTO, FUENTES_PROSPECTO, calcularScore, nivelScore, fechaProspecto } from 'app/services/prospectos.service';
 import { AgendaService, NotificationConfig } from 'app/services/agenda.service';
 import { Timestamp, Firestore, addDoc, collection } from '@angular/fire/firestore';
 import { SignalsService } from 'app/services/signals.service';
@@ -451,8 +451,7 @@ export class ProspectosComponent implements OnInit {
         valueGetter: (p: any) => {
           const v = p.data?.fechaProximoSeguimiento;
           if (!v) return '';
-          const d = v?.toDate ? v.toDate() : new Date(v);
-          return d.toISOString().substring(0, 10);
+          return fechaProspecto(v)?.toISOString().substring(0, 10) ?? '';
         },
         valueSetter: (p: any) => {
           p.data.fechaProximoSeguimiento = p.newValue
@@ -710,7 +709,6 @@ export class ProspectosComponent implements OnInit {
     const toSave = this.rowData.filter(p => p.__isNew || p.__modified);
     if (!toSave.length) return;
 
-    const nuevos: any[] = [];
     const errores: string[] = [];
     let nuevosGuardados = 0;
     let editadosGuardados = 0;
@@ -739,7 +737,6 @@ export class ProspectosComponent implements OnInit {
           if (p.__isNew) {
             const newId = await this.svc.crearProspecto(p);
             p.id = newId;
-            nuevos.push(p);
             nuevosGuardados++;
           } else {
             await this.svc.actualizarProspecto(p.id!, {
@@ -795,22 +792,6 @@ export class ProspectosComponent implements OnInit {
       showConfirmButton: false, timer: 2000, timerProgressBar: true,
     });
 
-    // Por cada nuevo guardado, preguntar si envía WhatsApp
-    for (const p of nuevos) {
-      if (!p.telefono || p.telefono === 'SIN NUMERO') continue;
-      const res = await Swal.fire({
-        icon: 'question',
-        title: '¿Enviar WhatsApp?',
-        html: `¿Deseas enviarle un mensaje a <b>${p.empresa || p.nombre}</b>?`,
-        showCancelButton: true,
-        confirmButtonText: '<i class="bi bi-whatsapp"></i> Sí, enviar',
-        cancelButtonText: 'Ahora no',
-        confirmButtonColor: '#25D366',
-      });
-      if (res.isConfirmed) {
-        await this.abrirWhatsappProspecto(p);
-      }
-    }
   }
 
   revertChanges() {
