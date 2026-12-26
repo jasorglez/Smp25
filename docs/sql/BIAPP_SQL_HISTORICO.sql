@@ -11888,3 +11888,48 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / CRM Dashboard' AND title = N'Semáforo de atención y temperatura comercial' AND isActive = 1;
 GO
 -- END SALES_CRM_ATTENTION_TEMPERATURE_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/crm-dashboard/
+-- Evidencia: GitHub Actions 51887523901, commit a2e397dc8, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_ATTENTION_TEMPERATURE_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 395 AND version = N'5.00.845'
+  AND module = N'Ventas / CRM Dashboard' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 395;
+GO
+-- END SALES_CRM_ATTENTION_TEMPERATURE_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/crm-dashboard/
+-- Completa la misma entrega con gráficas; actualizar el anuncio 395 sin duplicarlo.
+-- Ejecutar solo este bloque después de la validación local.
+-- BEGIN SALES_CRM_ATTENTION_CHARTS_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET version = N'5.00.846',
+    description = N'El dashboard muestra una gráfica de dona para la atención, una gráfica de barras para prospectos calientes, tibios y fríos, y una lista filtrable de prospectos sin contacto registrado o con más de 7 días sin actividad.',
+    userBenefit = N'Permite detectar de un vistazo a quién atender y cuáles oportunidades tienen mayor temperatura comercial.',
+    promoText = N'Visualiza a tus prospectos desatendidos y prioriza las oportunidades más calientes.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL'
+WHERE id = 395 AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / CRM Dashboard'
+  AND title = N'Semáforo de atención y temperatura comercial'
+  AND version <> N'5.00.846';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 395;
+GO
+-- END SALES_CRM_ATTENTION_CHARTS_20261225

@@ -1,5 +1,6 @@
 import { Component, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { NgApexchartsModule } from 'ng-apexcharts';
 import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, calcularScore } from 'app/services/prospectos.service';
 import { SignalsService } from 'app/services/signals.service';
 import { PosDashboardComponent } from '../pos-dashboard/pos-dashboard.component';
@@ -14,7 +15,7 @@ interface ProspectoPrioridad extends Prospecto {
 @Component({
   selector: 'app-crm-dashboard',
   standalone: true,
-  imports: [CommonModule, PosDashboardComponent, KanbanProspectosComponent],
+  imports: [CommonModule, NgApexchartsModule, PosDashboardComponent, KanbanProspectosComponent],
   templateUrl: './crm-dashboard.component.html',
   styleUrls: ['./crm-dashboard.component.scss'],
 })
@@ -40,6 +41,8 @@ export class CrmDashboardComponent {
   prioridadesVisibles: ProspectoPrioridad[] = [];
   atencion = { sinContacto: 0, atrasados: 0, alDia: 0, total: 0 };
   temperatura = { caliente: 0, tibio: 0, frio: 0 };
+  atencionChart: any = null;
+  temperaturaChart: any = null;
 
   constructor() {
     effect(() => {
@@ -116,6 +119,25 @@ export class CrmDashboardComponent {
     }).filter(p => p.sinContacto || p.diasInactivo == null || p.diasInactivo > 7)
       .sort((a, b) => b.scoreCrm - a.scoreCrm || (b.diasInactivo ?? 999) - (a.diasInactivo ?? 999));
     this.filtrarPrioridades();
+    this.atencionChart = {
+      series: [this.atencion.sinContacto, this.atencion.atrasados, this.atencion.alDia],
+      chart: { type: 'donut', height: 280, fontFamily: 'inherit' },
+      labels: ['Sin contacto', 'Más de 7 días', 'Al día'],
+      colors: ['#dc3545', '#ffc107', '#198754'],
+      legend: { position: 'bottom' },
+      plotOptions: { pie: { donut: { labels: { show: true, total: { show: true, label: 'Activos' } } } } },
+      dataLabels: { enabled: true },
+    };
+    this.temperaturaChart = {
+      series: [{ name: 'Prospectos', data: [this.temperatura.caliente, this.temperatura.tibio, this.temperatura.frio] }],
+      chart: { type: 'bar', height: 280, fontFamily: 'inherit', toolbar: { show: false } },
+      plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 5, barHeight: '55%' } },
+      colors: ['#dc3545', '#ffc107', '#0dcaf0'],
+      xaxis: { categories: ['Calientes', 'Tibios', 'Fríos'], labels: { formatter: (value: string) => String(Math.round(Number(value))) } },
+      dataLabels: { enabled: true, formatter: (value: number) => String(value) },
+      legend: { show: false },
+      grid: { borderColor: '#e9ecef' },
+    };
 
   }
 
@@ -126,10 +148,6 @@ export class CrmDashboardComponent {
       (this.filtroTemperatura === 'tibio' && p.scoreCrm >= 40 && p.scoreCrm < 70) ||
       (this.filtroTemperatura === 'frio' && p.scoreCrm < 40)
     );
-  }
-
-  porcentaje(cantidad: number, total = this.atencion.total): number {
-    return total ? Math.round(cantidad * 100 / total) : 0;
   }
 
   // ── Reportes CRM ──────────────────────────────────────────────────────────

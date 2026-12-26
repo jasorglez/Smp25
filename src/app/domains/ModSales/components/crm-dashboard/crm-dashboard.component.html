@@ -52,11 +52,12 @@
           <div class="card shadow-sm h-100">
             <div class="card-header fw-bold"><i class="bi bi-bell me-1"></i> Semáforo de atención</div>
             <div class="card-body">
-              <div class="attention-bar mb-3" role="img" [attr.aria-label]="atencion.sinContacto + ' sin contacto registrado, ' + atencion.atrasados + ' con más de 7 días sin actividad, ' + atencion.alDia + ' al día'">
-                <span class="attention-segment bg-danger" [style.width.%]="porcentaje(atencion.sinContacto)"></span>
-                <span class="attention-segment bg-warning" [style.width.%]="porcentaje(atencion.atrasados)"></span>
-                <span class="attention-segment bg-success" [style.width.%]="porcentaje(atencion.alDia)"></span>
-              </div>
+              <apx-chart *ngIf="atencion.total > 0 && atencionChart"
+                         [series]="atencionChart.series" [chart]="atencionChart.chart"
+                         [labels]="atencionChart.labels" [colors]="atencionChart.colors"
+                         [legend]="atencionChart.legend" [plotOptions]="atencionChart.plotOptions"
+                         [dataLabels]="atencionChart.dataLabels"></apx-chart>
+              <p *ngIf="atencion.total === 0" class="text-muted text-center py-5">Sin prospectos activos para graficar.</p>
               <div class="legend-grid">
                 <div><span class="legend-dot bg-danger"></span>Sin contacto registrado <strong>{{ atencion.sinContacto }}</strong></div>
                 <div><span class="legend-dot bg-warning"></span>Más de 7 días sin actividad <strong>{{ atencion.atrasados }}</strong></div>
@@ -71,9 +72,12 @@
           <div class="card shadow-sm h-100">
             <div class="card-header fw-bold"><i class="bi bi-thermometer-half me-1"></i> Temperatura comercial</div>
             <div class="card-body">
-              <div class="temperature-row"><span>🔥 Calientes</span><div class="progress"><div class="progress-bar bg-danger" [style.width.%]="porcentaje(temperatura.caliente)"></div></div><strong>{{ temperatura.caliente }}</strong></div>
-              <div class="temperature-row"><span>👍 Tibios</span><div class="progress"><div class="progress-bar bg-warning" [style.width.%]="porcentaje(temperatura.tibio)"></div></div><strong>{{ temperatura.tibio }}</strong></div>
-              <div class="temperature-row"><span>❄️ Fríos</span><div class="progress"><div class="progress-bar bg-info" [style.width.%]="porcentaje(temperatura.frio)"></div></div><strong>{{ temperatura.frio }}</strong></div>
+              <apx-chart *ngIf="atencion.total > 0 && temperaturaChart"
+                         [series]="temperaturaChart.series" [chart]="temperaturaChart.chart"
+                         [plotOptions]="temperaturaChart.plotOptions" [colors]="temperaturaChart.colors"
+                         [xaxis]="temperaturaChart.xaxis" [dataLabels]="temperaturaChart.dataLabels"
+                         [legend]="temperaturaChart.legend" [grid]="temperaturaChart.grid"></apx-chart>
+              <p *ngIf="atencion.total === 0" class="text-muted text-center py-5">Sin prospectos activos para graficar.</p>
               <small class="text-muted d-block mt-2">Según etapa, interacciones, actividad reciente y datos del prospecto.</small>
             </div>
           </div>
