@@ -48,6 +48,8 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
   conteoPorEstado: Record<string, number> = {};
   conteoClientesPorEstado: Record<string, number> = {};
   facturadoPorEstado: Record<string, number> = {};
+  detalleFacturadoPorEstado: Record<string, { nombre: string; monto: number }[]> = {};
+  detalleProspectosPorEstado: Record<string, string[]> = {};
   sinEstado = 0;
   private maxConteoEstado = 0;
 
@@ -106,15 +108,25 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
   private calcularConteoPorEstado(prospectos: any[]) {
     const conteo: Record<string, number> = {};
     const conteoClientes: Record<string, number> = {};
+    const detalleProspectos: Record<string, string[]> = {};
+    const ahora = Date.now();
     let sinEstado = 0;
     prospectos.forEach(p => {
       const estado = normalizeEstadoMexicoName(p.estadoRepublica || '');
       if (!estado) { sinEstado++; return; }
       conteo[estado] = (conteo[estado] ?? 0) + 1;
       if (p.estado === 'ganado') conteoClientes[estado] = (conteoClientes[estado] ?? 0) + 1;
+      const etapa = this.getEtapa(p.estado);
+      const nombre = p.empresa || p.nombre || 'Sin nombre';
+      const sinContacto = (p.countInteracciones ?? 0) === 0;
+      const ultimaActividad = fechaProspecto(p.fechaUltimaInteraccion)?.getTime();
+      const diasInactivo = ultimaActividad == null ? null : Math.max(0, Math.floor((ahora - ultimaActividad) / 86_400_000));
+      const contacto = sinContacto ? 'Sin contacto' : diasInactivo == null ? 'Contactado' : `Contactado, hace ${diasInactivo}d`;
+      (detalleProspectos[estado] ??= []).push(`${nombre}${etapa ? ` (${etapa.label})` : ''} — ${contacto}`);
     });
     this.conteoPorEstado = conteo;
     this.conteoClientesPorEstado = conteoClientes;
+    this.detalleProspectosPorEstado = detalleProspectos;
     this.sinEstado = sinEstado;
     this.maxConteoEstado = Math.max(0, ...Object.values(conteo));
     this.refrescarMapa();
@@ -156,18 +168,55 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
         if (clientes > 0) tooltipTexto += ` · ${clientes} cliente${clientes === 1 ? '' : 's'}`;
         if (facturado > 0) tooltipTexto += ` · ${facturado.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} facturado`;
         layer.bindTooltip(tooltipTexto, { sticky: true });
-        if (count > 0) {
-          const chips = `<span class="mapa-chip mapa-chip-prospectos">${count}</span>`
+        layer.bindPopup(this.popupEstadoHtml(estado, count, clientes, facturado));
+
+        const abrev = String(feature?.properties?.id ?? '').split('-')[1] || estado.substring(0, 3).toUpperCase();
+        const chips = count > 0
+          ? `<span class="mapa-chip mapa-chip-prospectos">${count}</span>`
             + (clientes > 0 ? `<span class="mapa-chip mapa-chip-clientes">${clientes}</span>` : '')
-            + (facturado > 0 ? `<span class="mapa-chip mapa-chip-facturado">${this.formatoCorto(facturado)}</span>` : '');
-          const centro = (layer as L.Polygon).getBounds().getCenter();
-          L.marker(centro, {
-            icon: L.divIcon({ className: 'mapa-estado-badge', html: `<div class="mapa-estado-chips">${chips}</div>`, iconSize: [90, 26], iconAnchor: [45, 13] }),
-            interactive: false,
-          }).addTo(this.leafletMap!);
-        }
+            + (facturado > 0 ? `<span class="mapa-chip mapa-chip-facturado">${this.formatoCorto(facturado)}</span>` : '')
+          : '';
+        const nombreClase = count > 0 ? 'mapa-estado-nombre' : 'mapa-estado-nombre mapa-estado-nombre-sin-datos';
+        const centro = (layer as L.Polygon).getBounds().getCenter();
+        L.marker(centro, {
+          icon: L.divIcon({
+            className: 'mapa-estado-badge',
+            html: `<div class="mapa-estado-marker"><div class="${nombreClase}">${abrev}</div>`
+              + (chips ? `<div class="mapa-estado-chips">${chips}</div>` : '') + `</div>`,
+            iconSize: [90, 42], iconAnchor: [45, 21],
+          }),
+          interactive: false,
+        }).addTo(this.leafletMap!);
       },
     }).addTo(this.leafletMap);
+  }
+
+  private popupEstadoHtml(estado: string, count: number, clientes: number, facturado: number): string {
+    let html = `<strong>${this.escaparHtml(estado)}</strong><br>`
+      + `${count} prospecto${count === 1 ? '' : 's'}`
+      + (clientes > 0 ? ` · ${clientes} cliente${clientes === 1 ? '' : 's'}` : '');
+
+    const prospectos = this.detalleProspectosPorEstado[estado] ?? [];
+    if (prospectos.length) {
+      html += '<ul class="mapa-popup-lista">' + prospectos.map(p => `<li>${this.escaparHtml(p)}</li>`).join('') + '</ul>';
+    }
+
+    const facturadoDetalle = this.detalleFacturadoPorEstado[estado] ?? [];
+    if (facturado > 0) {
+      html += `<br><strong>${facturado.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} facturado</strong>`;
+      if (facturadoDetalle.length) {
+        html += '<ul class="mapa-popup-lista">' + facturadoDetalle.map(d =>
+          `<li>${this.escaparHtml(d.nombre)} — ${d.monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })}</li>`
+        ).join('') + '</ul>';
+      }
+    }
+    return html;
+  }
+
+  private escaparHtml(v: string): string {
+    const div = document.createElement('div');
+    div.textContent = v;
+    return div.innerHTML;
   }
 
   private nombreEstadoDesdeGeojson(feature: any): string {
@@ -245,13 +294,25 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
             if (clave && estado) estadoPorEmpresa.set(clave, estado);
           });
           const facturado: Record<string, number> = {};
+          const montoPorClienteEstado = new Map<string, { estado: string; nombre: string; monto: number }>();
           conceptos.forEach((c: any) => {
             const estado = estadoPorEmpresa.get(this.normalizarNombreEmpresa(c.entityName));
             if (!estado) return;
             const monto = Number(c.totalFinal) || 0;
             facturado[estado] = (facturado[estado] ?? 0) + monto;
+            const nombre = String(c.entityName ?? '').trim();
+            const clave = `${estado}|${this.normalizarNombreEmpresa(nombre)}`;
+            const actual = montoPorClienteEstado.get(clave);
+            if (actual) actual.monto += monto;
+            else montoPorClienteEstado.set(clave, { estado, nombre, monto });
           });
+          const detalle: Record<string, { nombre: string; monto: number }[]> = {};
+          montoPorClienteEstado.forEach(({ estado, nombre, monto }) => {
+            (detalle[estado] ??= []).push({ nombre, monto });
+          });
+          Object.values(detalle).forEach(lista => lista.sort((a, b) => b.monto - a.monto));
           this.facturadoPorEstado = facturado;
+          this.detalleFacturadoPorEstado = detalle;
           this.prepararResumen(prospectos, fechas);
           this.cargando = false;
         } catch (error) {
