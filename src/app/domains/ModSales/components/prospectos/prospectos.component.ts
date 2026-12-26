@@ -734,6 +734,9 @@ export class ProspectosComponent implements OnInit {
           continue;
         }
         try {
+          if (p.estado === 'ganado' && !Number(p.idCustomer)) {
+            p.idCustomer = String(await this.svc.convertirProspectoEnCliente(p));
+          }
           if (p.__isNew) {
             const newId = await this.svc.crearProspecto(p);
             p.id = newId;
@@ -755,6 +758,7 @@ export class ProspectosComponent implements OnInit {
               cp:                     p.cp ?? '',
               estadoRepublica:        p.estadoRepublica ?? '',
               municipio:              p.municipio ?? '',
+              idCustomer:              p.idCustomer ?? null,
               fechaProximoSeguimiento: p.fechaProximoSeguimiento ?? null,
             });
             editadosGuardados++;

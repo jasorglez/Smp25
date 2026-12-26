@@ -12008,3 +12008,38 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 396;
 GO
 -- END SALES_CRM_HISTORY_SCHEDULED_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM y Administración
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/services/prospectos.service.ts;
+--                 src/app/domains/ModSales/components/cotizaciones/;
+--                 src/app/domains/ModSales/components/crm-dashboard/
+-- Ejecutar solo este bloque para registrar la conversión de Ganados y facturación.
+-- BEGIN SALES_CRM_WON_BILLING_20261225
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / CRM y Administración'
+      AND title = N'Prospectos Ganados vinculados con facturación' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.849', N'Ventas / CRM y Administración', 'FEATURE',
+     N'Prospectos Ganados vinculados con facturación',
+     N'Al cerrar una venta o marcar un prospecto como Ganado, se vincula con un cliente existente por RFC o teléfono o se crea el cliente. El dashboard muestra el total facturado asociado en Administración.',
+     N'Relaciona los cierres comerciales con la facturación del cliente para consultar el ingreso generado.',
+     N'Conecta tus ventas ganadas con lo facturado en Administración.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / CRM y Administración' AND title = N'Prospectos Ganados vinculados con facturación' AND isActive = 1;
+GO
+-- END SALES_CRM_WON_BILLING_20261225

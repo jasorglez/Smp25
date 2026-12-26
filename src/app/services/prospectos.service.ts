@@ -18,6 +18,9 @@ import {
 } from '@angular/fire/firestore';
 import { Observable, from, map, switchMap } from 'rxjs';
 import { SignalsService } from './signals.service';
+import { CustomersService } from './customers.service';
+import { BranchsService } from './branchs.service';
+import { firstValueFrom } from 'rxjs';
 
 export interface Prospecto {
   id?: string;
@@ -176,6 +179,8 @@ export class ProspectosService {
   private firestore  = inject(Firestore);
   private signalsSvc = inject(SignalsService);
   private injector   = inject(Injector);
+  private customersSvc = inject(CustomersService);
+  private branchsSvc = inject(BranchsService);
   private readonly COL = 'prospectos';
   private readonly TAREAS_COL = 'tareas-crm';
 
@@ -226,7 +231,7 @@ export class ProspectosService {
       notas:                  '',
       puesto:                 p.puesto ?? '',
       correo:                 p.correo ?? '',
-      idCustomer:             null,
+      idCustomer:             p.idCustomer ?? null,
       countInteracciones:     0,
       giro:                   p.giro ?? '',
       fuente:                 p.fuente ?? '',
@@ -246,6 +251,46 @@ export class ProspectosService {
       data.fechaProximoSeguimiento = fechaSeguimientoParaGuardar(data.fechaProximoSeguimiento);
     }
     await updateDoc(docRef, { ...data, fechaUltimaInteraccion: Timestamp.now() });
+  }
+
+  async convertirProspectoEnCliente(prospecto: Prospecto): Promise<number> {
+    const idCompany = Number(prospecto.idCompany || this.signalsSvc.getRootSelectedBySidebar()());
+    if (!idCompany) throw new Error('Selecciona una empresa antes de convertir el prospecto.');
+    if (prospecto.idCustomer && Number(prospecto.idCustomer) > 0) return Number(prospecto.idCustomer);
+
+    const clientesResponse: any = await firstValueFrom(this.customersSvc.getCustomersByCompany(idCompany, 'CUSTOMERS'));
+    const clientes: any[] = Array.isArray(clientesResponse) ? clientesResponse : clientesResponse?.data ?? [];
+    const normalizar = (v: any) => String(v ?? '').replace(/\D/g, '');
+    const rfc = String((prospecto as any).rfc ?? '').trim().toUpperCase();
+    const telefono = normalizar(prospecto.telefono);
+    const existente = clientes.find(c =>
+      (rfc && String(c.rfc ?? '').trim().toUpperCase() === rfc) ||
+      (telefono.length >= 7 && [c.phone, c.mobile].some(t => normalizar(t) === telefono))
+    );
+    if (existente?.id) return Number(existente.id);
+
+    const branchSignal = this.signalsSvc.getBranchSelectedBySidebar()();
+    let idBranch = Number(branchSignal || 0);
+    if (!idBranch) {
+      const response: any = await firstValueFrom(this.branchsSvc.getBranches2fields(idCompany));
+      const branches: any[] = Array.isArray(response) ? response : response?.data ?? [];
+      idBranch = Number(branches.find(b => b.active !== false)?.id || 0);
+    }
+    if (!idBranch) throw new Error('No se encontró una sucursal para crear el cliente.');
+    if (!rfc && telefono.length < 7) throw new Error('Agrega RFC o teléfono válido al prospecto para identificar o crear el cliente.');
+
+    const creada: any = await firstValueFrom(this.customersSvc.addCustomer({
+      idRoot: idCompany, idBranch, idTypecop: 1, type: 'CUSTOMERS', active: true, vigente: true,
+      nameContact: prospecto.nombre || prospecto.empresa || '',
+      company: prospecto.empresa || prospecto.nombre || '',
+      phone: prospecto.telefono || '', mobile: prospecto.telefono || '', rfc,
+      email: prospecto.correo || '', address: prospecto.domicilio || '',
+      city: prospecto.municipio || '', state: prospecto.estadoRepublica || '',
+      cp: prospecto.cp || '',
+    }));
+    const idCustomer = Number(creada?.id ?? creada?.Id ?? creada);
+    if (!idCustomer) throw new Error('Administración no devolvió el ID del cliente creado.');
+    return idCustomer;
   }
 
   async cambiarEstado(id: string, nuevoEstado: string, idVendedor: number, nombreVendedor: string): Promise<void> {

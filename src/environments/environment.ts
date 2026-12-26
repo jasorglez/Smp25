@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.848 (25 Dic 26 23:10) Grafica por etapas y score de ganados',
+  version: '5.00.849 (25 Dic 26 23:36) Conversion de ganados y total facturado',
 };

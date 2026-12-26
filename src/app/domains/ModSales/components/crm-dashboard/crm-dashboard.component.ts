@@ -5,6 +5,8 @@ import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, calcularScore, fechaPr
 import { SignalsService } from 'app/services/signals.service';
 import { PosDashboardComponent } from '../pos-dashboard/pos-dashboard.component';
 import { KanbanProspectosComponent } from '../kanban-prospectos/kanban-prospectos.component';
+import { IncomesAndExpensesService } from 'app/services/incomes-and-expenses.service';
+import { firstValueFrom } from 'rxjs';
 
 interface ProspectoPrioridad extends Prospecto {
   scoreCrm: number;
@@ -22,6 +24,7 @@ interface ProspectoPrioridad extends Prospecto {
 export class CrmDashboardComponent {
   private prospectosSvc = inject(ProspectosService);
   private signalsSvc    = inject(SignalsService);
+  private ingresosSvc   = inject(IncomesAndExpensesService);
 
   tab: 'crm' | 'kanban' | 'pos' | 'reportes' = 'crm';
   idCompany = 0;
@@ -46,6 +49,8 @@ export class CrmDashboardComponent {
   atencionChart: any = null;
   temperaturaChart: any = null;
   etapasChart: any = null;
+  ganadosFacturados: any[] = [];
+  facturacionIncompleta = false;
 
   constructor() {
     effect(() => {
@@ -60,16 +65,33 @@ export class CrmDashboardComponent {
     this.cargando = true;
     this.errorCarga = false;
     this.historialIncompleto = false;
+    this.facturacionIncompleta = false;
     this.prospectosSvc.getProspectosByCompany(this.idCompany).subscribe({
       next: async (prospectos) => {
         try {
           const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
           const fin = new Date(hoy); fin.setDate(fin.getDate() + 7);
           const activos = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado));
-          const historial = await this.prospectosSvc.getAgendadosHistorial(activos, hoy, fin);
+          const [historial, ingresosResult] = await Promise.allSettled([
+            this.prospectosSvc.getAgendadosHistorial(activos, hoy, fin),
+            firstValueFrom(this.ingresosSvc.getIncomesAndExpenses(this.idCompany)),
+          ]);
           if (carga !== this.cargaActual) return;
-          this.historialIncompleto = historial.incompleto;
-          this.prepararResumen(prospectos, historial.fechas);
+          this.historialIncompleto = historial.status === 'fulfilled' ? historial.value.incompleto : true;
+          this.facturacionIncompleta = ingresosResult.status === 'rejected';
+          const fechas = historial.status === 'fulfilled' ? historial.value.fechas : new Map<string, Date>();
+          const respuestaIngresos: any = ingresosResult.status === 'fulfilled' ? ingresosResult.value : [];
+          const ingresos = Array.isArray(respuestaIngresos) ? respuestaIngresos : respuestaIngresos?.data ?? [];
+          const facturadoPorCliente = new Map<number, number>();
+          ingresos.filter((i: any) => String(i?.type ?? '').toUpperCase() === 'DEPOSITO' && Number(i?.idCustomer) > 0)
+            .forEach((i: any) => {
+              const id = Number(i.idCustomer);
+              facturadoPorCliente.set(id, (facturadoPorCliente.get(id) ?? 0) + (Number(i.totalMxn ?? i.total) || 0));
+            });
+          this.ganadosFacturados = prospectos.filter(p => p.estado === 'ganado').map(p => ({
+            ...p, totalFacturado: facturadoPorCliente.get(Number(p.idCustomer)) ?? 0,
+          })).sort((a, b) => b.totalFacturado - a.totalFacturado);
+          this.prepararResumen(prospectos, fechas);
           this.cargando = false;
         } catch (error) {
           if (carga !== this.cargaActual) return;

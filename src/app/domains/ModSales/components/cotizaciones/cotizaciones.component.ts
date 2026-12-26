@@ -686,6 +686,10 @@ export class CotizacionesComponent implements OnInit, OnDestroy {
     });
     if (!res.isConfirmed) return;
     try {
+      const prospecto = this.prospectos.find(p => p.id === cot.idProspecto);
+      if (!prospecto) throw new Error('No se encontró el prospecto asociado a la cotización.');
+      const idCustomer = await this.prospectosSvc.convertirProspectoEnCliente(prospecto);
+      await this.prospectosSvc.actualizarProspecto(cot.idProspecto, { idCustomer: String(idCustomer) } as any);
       await this.prospectosSvc.cambiarEstado(
         cot.idProspecto, 'ganado', this.idVendedor, this.nombreVendedor
       );
