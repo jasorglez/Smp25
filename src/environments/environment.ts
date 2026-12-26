@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.864 (26 Dic 26) Mapa: lista de prospectos y contacto por estado',
+  version: '5.00.866 (26 Dic 26) Income: fix guardar conceptos pisaba el status',
 };

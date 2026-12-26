@@ -218,7 +218,16 @@ export class IncomeComponent implements OnDestroy {
     rowHeight: 24,
     animateRows: true,
     masterDetail: true,
-    detailRowHeight: 600,
+    // Alto dinamico: antes era un fijo de 600px, dejando un hueco enorme vacio
+    // cuando el ingreso solo tenia 1-2 conceptos (parecia una tabla aparte).
+    getRowHeight: (params: any) => {
+      if (params.node?.detail) {
+        const items = Math.max(1, Number(params.data?.countItems) || 1);
+        const altoGridInterno = Math.min(500, 60 + items * 28);
+        return altoGridInterno + 90; // + toolbar de totales/botones y paddings
+      }
+      return 24;
+    },
     isRowMaster: (dataItem: any) => true,
     detailCellRenderer: DetailsIncomeComponent,
     getRowClass: (params) => {

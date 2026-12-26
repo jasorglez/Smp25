@@ -57,6 +57,10 @@ export class IncomesAndExpensesService {
     return this.http.patch<any>(environment.urlAdministration + '/Incomeandexpense/totals/' + id, incomesAndExpenses, { headers: this.tracking.getHeaders() });
   }
 
+  updateCounts(id: number, counts: { countDocomps: number; countItems: number; modifiedBy?: string }): Observable<any> {
+    return this.http.patch<any>(environment.urlAdministration + '/Incomeandexpense/counts/' + id, counts, { headers: this.tracking.getHeaders() });
+  }
+
 
   deleteIncomesAndExpenses(id: number): Observable<any> {
     return this.http.delete<any>(environment.urlAdministration + '/Incomeandexpense/' + id, { headers: this.tracking.getHeaders() });

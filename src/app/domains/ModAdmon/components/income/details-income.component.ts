@@ -67,7 +67,7 @@ import { TrackingService } from 'app/services/tracking.service';
         (gridReady)="onGridReady($event)"
         (cellValueChanged)="onCellValueChanged($event)"
         [components]="components"
-        style="height: 500px; width: 100%;">
+        [style.height.px]="gridHeight" style="width: 100%;">
       </ag-grid-angular>
     </div>
 
@@ -111,6 +111,13 @@ export class DetailsIncomeComponent implements OnInit, OnDestroy {
   @ViewChild(WorkspaceDraftDirective) workspaceDraft?: WorkspaceDraftDirective;
   workspaceLoaded = false;
   get workspaceScope(): string { return 'income-detail:' + (this.context?.idRoot || this.params?.data?.idBusinnes) + ':' + this.params?.data?.id; }
+
+  // Misma fórmula que detailRowHeight en income.component.ts: evita el hueco
+  // vacío enorme cuando el ingreso solo tiene uno o dos conceptos.
+  get gridHeight(): number {
+    const items = Math.max(1, this.rowData.length || 1);
+    return Math.min(500, 60 + items * 28);
+  }
 
   private trackingService = inject(TrackingService);
 
@@ -543,21 +550,18 @@ export class DetailsIncomeComponent implements OnInit, OnDestroy {
         await lastValueFrom(this.incomesAndExpensesService.updateConceptFromIncomesAndExpenses(row.id, cleanedData));
       }
 
-      // Update main income document with new totals and countItems
-      const mainDocResponse: any[] = await lastValueFrom(
-        this.incomesAndExpensesService.getIncomeAndExpenseById(incomeId)
-      );
-      const mainDoc = mainDocResponse[0];
-      const updatedDoc = {
-        ...mainDoc,
-        subtotal: this.subtotal,
-        tax: this.iva2,
-        total: this.total,
-        countItems: this.rowData.length,
-        idBranch: this.incomeData?.idBranch ?? mainDoc.idBranch,
-        idProject: this.incomeData?.idProject ?? mainDoc.idProject
-      };
-      await lastValueFrom(this.incomesAndExpensesService.updateIncomesAndExpenses(incomeId, updatedDoc));
+      // Actualizar solo totales y conteo del documento padre (NUNCA el documento completo):
+      // un PUT completo aquí reemplazaría campos como "status" con lo que el servidor tenía
+      // ANTES de este guardado, revirtiendo silenciosamente cambios hechos en la grilla maestra
+      // (ej. marcar el ingreso como "Pagada") si el usuario aún no los había guardado ahí.
+      await Promise.all([
+        lastValueFrom(this.incomesAndExpensesService.updateTotal(incomeId, {
+          subtotal: this.subtotal, tax: this.iva2, total: this.total, modifiedBy: this.trackingService.getEmail(),
+        })),
+        lastValueFrom(this.incomesAndExpensesService.updateCounts(incomeId, {
+          countDocomps: this.incomeData?.countDocomps ?? 0, countItems: this.rowData.length, modifiedBy: this.trackingService.getEmail(),
+        })),
+      ]);
 
       // Trigger update signal
       this.signalsService.triggerUpdateIncAndExp();
@@ -608,17 +612,9 @@ export class DetailsIncomeComponent implements OnInit, OnDestroy {
         const newCount = this.rowData.length - 1; // -1 because we just deleted one
 
         try {
-          const mainDocResponse: any[] = await lastValueFrom(
-            this.incomesAndExpensesService.getIncomeAndExpenseById(incomeId)
-          );
-          const mainDoc = mainDocResponse[0];
-          const updatedDoc = {
-            ...mainDoc,
-            countItems: newCount,
-            idBranch: this.incomeData?.idBranch ?? mainDoc.idBranch,
-            idProject: this.incomeData?.idProject ?? mainDoc.idProject
-          };
-          await lastValueFrom(this.incomesAndExpensesService.updateIncomesAndExpenses(incomeId, updatedDoc));
+          await lastValueFrom(this.incomesAndExpensesService.updateCounts(incomeId, {
+            countDocomps: this.incomeData?.countDocomps ?? 0, countItems: newCount, modifiedBy: this.trackingService.getEmail(),
+          }));
 
           // Update parent grid
           if (this.context?.CONCEPTS?.updateCount) {
