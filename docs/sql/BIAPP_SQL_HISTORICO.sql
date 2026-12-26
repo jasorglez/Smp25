@@ -11836,3 +11836,22 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / Prospectos' AND title = N'Guardado de prospectos sin duplicados' AND isActive = 1;
 GO
 -- END SALES_PROSPECTOS_SAVE_STATE_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/prospectos/
+-- Evidencia: GitHub Actions 51885070001, commit c25da4f71, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_PROSPECTOS_SAVE_STATE_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 394 AND version = N'5.00.844'
+  AND module = N'Ventas / Prospectos' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 394;
+GO
+-- END SALES_PROSPECTOS_SAVE_STATE_PRODUCTION_20261225
