@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.851 (26 Dic 26 00:17) Boton convertir prospecto en cliente',
+  version: '5.00.852 (26 Dic 26 00:37) Acciones compactas de prospectos',
 };

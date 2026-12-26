@@ -327,50 +327,33 @@ export class ProspectosComponent implements OnInit {
         cellStyle: { backgroundColor: '#e8f0fb', cursor: 'pointer' },
       },
       {
-        field: 'whatsapp',
-        headerName: 'WhatsApp',
-        width: 110,
-        editable: false,
+        colId: 'acciones', headerName: 'Acciones', width: 190, minWidth: 190,
+        editable: false, sortable: false, resizable: false,
         cellRenderer: (p: any) => {
-          const phone = p.data?.telefono ?? '';
-          const hasPhone = phone && phone !== 'SIN NUMERO';
-          const color = hasPhone ? '#25D366' : '#6c757d';
-          return `<button style="background:${color};border:none;color:#fff;border-radius:4px;padding:2px 8px;font-size:.8rem;cursor:${hasPhone ? 'pointer' : 'default'}" title="${hasPhone ? 'Enviar WhatsApp' : 'Sin número registrado'}">
-            <i class="bi bi-whatsapp"></i> Enviar
-          </button>`;
-        },
-        onCellClicked: (p: any) => { if (p.data?.telefono && p.data.telefono !== 'SIN NUMERO') this.abrirWhatsappProspecto(p.data); },
-        cellStyle: { cursor: 'pointer' },
-      },
-      {
-        field: 'email_btn',
-        headerName: 'Email',
-        width: 95,
-        editable: false,
-        cellRenderer: (p: any) => {
+          const hasPhone = !!p.data?.telefono && p.data.telefono !== 'SIN NUMERO';
           const hasEmail = !!p.data?.correo;
-          const color = hasEmail ? '#0d6efd' : '#6c757d';
-          return `<button style="background:${color};border:none;color:#fff;border-radius:4px;padding:2px 8px;font-size:.8rem;cursor:${hasEmail ? 'pointer' : 'default'}" title="${hasEmail ? 'Enviar Email' : 'Sin correo registrado'}">
-            <i class="bi bi-envelope"></i> Enviar
-          </button>`;
+          const agendaAbierta = p.data?.__detailMode === 'agenda' && p.node?.expanded;
+          const vinculado = !!p.data?.idCustomer;
+          const sinGuardar = !!p.data?.__isNew;
+          return `<div class="prospecto-acciones">
+            <button type="button" class="prospecto-accion prospecto-accion-whatsapp" data-action="whatsapp" title="${hasPhone ? 'Enviar WhatsApp' : 'Sin número registrado'}" aria-label="Enviar WhatsApp" ${hasPhone ? '' : 'disabled'}><i class="bi bi-whatsapp"></i></button>
+            <button type="button" class="prospecto-accion prospecto-accion-email" data-action="email" title="${hasEmail ? 'Enviar correo' : 'Sin correo registrado'}" aria-label="Enviar correo" ${hasEmail ? '' : 'disabled'}><i class="bi bi-envelope"></i></button>
+            <button type="button" class="prospecto-accion prospecto-accion-agenda${agendaAbierta ? ' active' : ''}" data-action="agenda" title="Ver o agregar citas" aria-label="Ver o agregar citas"><i class="bi bi-calendar-plus"></i></button>
+            ${vinculado
+              ? '<span class="prospecto-vinculado" title="Cliente vinculado" aria-label="Cliente vinculado"><i class="bi bi-person-check"></i> Cliente</span>'
+              : `<button type="button" class="prospecto-accion prospecto-accion-convertir" data-action="convertir" title="${sinGuardar ? 'Guarda el prospecto antes de convertirlo' : 'Convertir prospecto en cliente'}" aria-label="Convertir prospecto en cliente" ${sinGuardar ? 'disabled' : ''}><i class="bi bi-person-plus"></i> Convertir</button>`}
+          </div>`;
         },
-        onCellClicked: (p: any) => { if (p.data?.correo) this.abrirEmailProspecto(p.data); },
-        cellStyle: { cursor: 'pointer' },
-      },
-      {
-        field: 'agenda_btn',
-        headerName: 'Agenda',
-        width: 95,
-        editable: false,
-        cellRenderer: (p: any) => {
-          const isActive = p.data?.__detailMode === 'agenda' && p.node?.expanded;
-          const bg = isActive ? '#198754' : '#6f42c1';
-          return `<button style="background:${bg};border:none;color:#fff;border-radius:4px;padding:2px 8px;font-size:.8rem;cursor:pointer" title="Ver / agregar citas">
-            <i class="bi bi-calendar-plus"></i> Citas
-          </button>`;
+        onCellClicked: (p: any) => {
+          const button = (p.event?.target as HTMLElement)?.closest('button[data-action]') as HTMLButtonElement | null;
+          if (!button || button.disabled) return;
+          switch (button.dataset['action']) {
+            case 'whatsapp': this.abrirWhatsappProspecto(p.data); break;
+            case 'email': this.abrirEmailProspecto(p.data); break;
+            case 'agenda': this.toggleAgenda(p.node); break;
+            case 'convertir': void this.convertirProspectoACliente(p.data); break;
+          }
         },
-        onCellClicked: (p: any) => this.toggleAgenda(p.node),
-        cellStyle: { cursor: 'pointer', backgroundColor: '#f3eeff' },
       },
       {
         headerName: 'Score', colId: 'score', width: 88, editable: false,
@@ -411,15 +394,6 @@ export class ProspectosComponent implements OnInit {
           }
           const e = ESTADOS_PROSPECTO.find(x => x.value === p.value);
           return e ? `<span class="badge bg-${e.color}">${e.icon} ${e.label}</span>` : p.value ?? '';
-        },
-      },
-      {
-        colId: 'cliente_conversion', headerName: 'Cliente', width: 160, editable: false,
-        cellRenderer: (p: any) => p.data?.idCustomer
-          ? `<span class="badge bg-success"><i class="bi bi-person-check"></i> Vinculado #${p.data.idCustomer}</span>`
-          : `<button class="btn btn-sm btn-outline-success py-0" title="Convertir prospecto en cliente"><i class="bi bi-person-plus"></i> Convertir a cliente</button>`,
-        onCellClicked: (p: any) => {
-          if (!p.data?.idCustomer) this.convertirProspectoACliente(p.data);
         },
       },
       { field: 'nombre',     headerName: 'Nombre',     width: 160, editable: true, filter: true },

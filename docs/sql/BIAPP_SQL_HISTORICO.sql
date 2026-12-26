@@ -12146,3 +12146,31 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / Prospectos' AND title = N'Botón visible para convertir prospectos en clientes' AND isActive = 1;
 GO
 -- END SALES_CRM_CONVERT_BUTTON_20261226
+
+-- ============================================================================
+-- Fecha: 26/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/prospectos/prospectos.component.ts
+-- Ejecutar solo este bloque para actualizar el anuncio 399 de la entrega local.
+-- BEGIN SALES_CRM_COMPACT_ACTIONS_20261226
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+UPDATE dbo.product_updates
+SET version = N'5.00.852',
+    title = N'Acciones compactas para prospectos',
+    description = N'Las acciones de WhatsApp, correo, citas y conversión aparecen juntas en cada fila con botones compactos y uniformes. Convertir se habilita después de guardar el prospecto.',
+    userBenefit = N'Libera espacio en la tabla y facilita reconocer las acciones disponibles.',
+    promoText = N'Trabaja con las acciones de tus prospectos desde una botonera compacta.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL'
+WHERE id = 399 AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos' AND isActive = 1
+  AND releaseStatus = 'LOCAL';
+COMMIT TRANSACTION;
+SELECT id, version, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 399;
+GO
+-- END SALES_CRM_COMPACT_ACTIONS_20261226

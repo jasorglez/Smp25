@@ -23,6 +23,51 @@
   height: clamp(51vh, 67vh, 75vh);
 }
 
+:host ::ng-deep .prospecto-acciones {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+:host ::ng-deep .prospecto-accion,
+:host ::ng-deep .prospecto-vinculado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  min-width: 23px;
+  padding: 0 4px;
+  border: 1px solid #d7dee8;
+  border-radius: 5px;
+  background: #fff;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .prospecto-accion:hover:not(:disabled),
+:host ::ng-deep .prospecto-accion:focus-visible {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+  outline-offset: 1px;
+}
+
+:host ::ng-deep .prospecto-accion:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+:host ::ng-deep .prospecto-accion-whatsapp { color: #16834a; }
+:host ::ng-deep .prospecto-accion-email { color: #2563eb; }
+:host ::ng-deep .prospecto-accion-agenda { color: #7c3aed; }
+:host ::ng-deep .prospecto-accion-agenda.active { background: #f3e8ff; border-color: #c4b5fd; }
+:host ::ng-deep .prospecto-accion-convertir,
+:host ::ng-deep .prospecto-vinculado { color: #15803d; }
+:host ::ng-deep .prospecto-vinculado { background: #f0fdf4; border-color: #bbf7d0; }
+
 ::ng-deep .ag-select-list .ag-list-item,
 ::ng-deep .ag-select-list .ag-select-list-item,
 ::ng-deep .ag-select-list .ag-select-list-item span {
