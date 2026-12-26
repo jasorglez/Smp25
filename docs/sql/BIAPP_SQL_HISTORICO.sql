@@ -12113,3 +12113,36 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 398;
 GO
 -- END SALES_CRM_WON_IMMEDIATE_PRODUCTION_20261226
+
+-- ============================================================================
+-- Fecha: 26/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/prospectos/prospectos.component.ts
+-- Ejecutar solo este bloque para registrar el botón visible de conversión.
+-- BEGIN SALES_CRM_CONVERT_BUTTON_20261226
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / Prospectos'
+      AND title = N'Botón visible para convertir prospectos en clientes' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.851', N'Ventas / Prospectos', 'FIX',
+     N'Botón visible para convertir prospectos en clientes',
+     N'La fila de cada prospecto muestra el botón Convertir a cliente; al usarlo, se crea o vincula el cliente y se marca el prospecto como Ganado.',
+     N'Permite completar la conversión desde una acción visible en la tabla.',
+     N'Convierte tu prospecto en cliente desde su misma fila.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos' AND title = N'Botón visible para convertir prospectos en clientes' AND isActive = 1;
+GO
+-- END SALES_CRM_CONVERT_BUTTON_20261226

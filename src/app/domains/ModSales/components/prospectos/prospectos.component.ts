@@ -272,6 +272,30 @@ export class ProspectosComponent implements OnInit {
     }
   }
 
+  private async convertirProspectoACliente(prospecto: any) {
+    const id = String(prospecto?.id ?? '');
+    if (!id || prospecto.__isNew || this.ganadosProcesando.has(id)) return;
+    this.ganadosProcesando.add(id);
+    try {
+      const idCustomer = await this.svc.convertirProspectoEnCliente(prospecto);
+      await this.svc.actualizarProspecto(id, { idCustomer: String(idCustomer) } as any);
+      await this.svc.cambiarEstado(id, 'ganado', this.idVendedor, this.nombreVendedor);
+      prospecto.idCustomer = String(idCustomer);
+      prospecto.estado = 'ganado';
+      prospecto.__modified = false;
+      const index = this.originalData.findIndex(row => row.id === id);
+      if (index >= 0) this.originalData[index] = JSON.parse(JSON.stringify(prospecto));
+      this.hasUnsavedChanges = this.rowData.some(row => row.__isNew || row.__modified);
+      this.gridApi?.refreshCells({ force: true });
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'Cliente creado y prospecto marcado Ganado', showConfirmButton: false, timer: 2800, timerProgressBar: true });
+    } catch (error: any) {
+      console.error('Error al convertir prospecto en cliente:', error);
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'error', title: error?.message || 'No se pudo convertir a cliente', showConfirmButton: false, timer: 4500, timerProgressBar: true });
+    } finally {
+      this.ganadosProcesando.delete(id);
+    }
+  }
+
   get colDefs(): ColDef[] {
     if (this._colDefs.length > 0) return this._colDefs;
 
@@ -387,6 +411,15 @@ export class ProspectosComponent implements OnInit {
           }
           const e = ESTADOS_PROSPECTO.find(x => x.value === p.value);
           return e ? `<span class="badge bg-${e.color}">${e.icon} ${e.label}</span>` : p.value ?? '';
+        },
+      },
+      {
+        colId: 'cliente_conversion', headerName: 'Cliente', width: 160, editable: false,
+        cellRenderer: (p: any) => p.data?.idCustomer
+          ? `<span class="badge bg-success"><i class="bi bi-person-check"></i> Vinculado #${p.data.idCustomer}</span>`
+          : `<button class="btn btn-sm btn-outline-success py-0" title="Convertir prospecto en cliente"><i class="bi bi-person-plus"></i> Convertir a cliente</button>`,
+        onCellClicked: (p: any) => {
+          if (!p.data?.idCustomer) this.convertirProspectoACliente(p.data);
         },
       },
       { field: 'nombre',     headerName: 'Nombre',     width: 160, editable: true, filter: true },
