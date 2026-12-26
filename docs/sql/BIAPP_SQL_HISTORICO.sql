@@ -12174,3 +12174,31 @@ SELECT id, version, title, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 399;
 GO
 -- END SALES_CRM_COMPACT_ACTIONS_20261226
+
+-- ============================================================================
+-- Fecha: 26/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/prospectos/prospectos.component.ts
+-- Ejecutar solo este bloque para precisar el anuncio 399 de la entrega local.
+-- BEGIN SALES_CRM_LINKED_CUSTOMER_NAME_20261226
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+UPDATE dbo.product_updates
+SET version = N'5.00.853',
+    title = N'Identificación del cliente vinculado en Prospectos',
+    description = N'La acción de cliente vinculado muestra el nombre del cliente asociado y permite consultar su número al pasar el cursor. Si el nombre no está disponible, muestra el número.',
+    userBenefit = N'Permite identificar con qué cliente quedó relacionado cada prospecto.',
+    promoText = N'Identifica el cliente asociado a cada prospecto desde la misma fila.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL'
+WHERE id = 399 AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos' AND isActive = 1
+  AND releaseStatus = 'LOCAL';
+COMMIT TRANSACTION;
+SELECT id, version, title, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 399;
+GO
+-- END SALES_CRM_LINKED_CUSTOMER_NAME_20261226

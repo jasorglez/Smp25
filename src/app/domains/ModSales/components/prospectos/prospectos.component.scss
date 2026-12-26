@@ -67,6 +67,12 @@
 :host ::ng-deep .prospecto-accion-convertir,
 :host ::ng-deep .prospecto-vinculado { color: #15803d; }
 :host ::ng-deep .prospecto-vinculado { background: #f0fdf4; border-color: #bbf7d0; }
+:host ::ng-deep .prospecto-vinculado-nombre {
+  max-width: 146px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 ::ng-deep .ag-select-list .ag-list-item,
 ::ng-deep .ag-select-list .ag-select-list-item,

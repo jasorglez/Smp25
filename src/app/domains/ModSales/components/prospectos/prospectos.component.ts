@@ -15,6 +15,7 @@ import { UsersService } from 'app/services/users.service';
 import { ProspectosDetailWrapperComponent } from './prospectos-detail-wrapper.component';
 import { ButtonCellRendererIncomeComponent } from 'app/domains/ModAdmon/components/income/button-cell-renderer-income.component';
 import { StoragesService } from 'app/services/storages.service';
+import { CustomersService } from 'app/services/customers.service';
 import { ESTADOS_MEXICO, getMunicipiosByEstado, normalizeEstadoMexicoName, normalizeMunicipioMexicoName } from 'app/shared/catalogs/municipios-mexico';
 import { TrackingService } from 'app/services/tracking.service';
 import Swal from 'sweetalert2';
@@ -32,6 +33,7 @@ export class ProspectosComponent implements OnInit {
   private signalsSvc = inject(SignalsService);
   private usersSvc   = inject(UsersService);
   private storageSvc = inject(StoragesService);
+  private customersSvc = inject(CustomersService);
   private inegiSvc       = inject(InegiService);
   private trackingService = inject(TrackingService);
   private firestore      = inject(Firestore);
@@ -87,6 +89,7 @@ export class ProspectosComponent implements OnInit {
   hasUnsavedChanges = false;
   saving = false;
   private ganadosProcesando = new Set<string>();
+  private nombresClientesVinculados = new Map<number, string>();
   loading           = false;
   infoCp:           any;
 
@@ -254,6 +257,7 @@ export class ProspectosComponent implements OnInit {
       await this.svc.actualizarProspecto(id, { idCustomer: String(idCustomer) } as any);
       await this.svc.cambiarEstado(id, 'ganado', this.idVendedor, this.nombreVendedor);
       prospecto.idCustomer = String(idCustomer);
+      this.cargarNombreClienteVinculado(idCustomer);
       prospecto.__modified = false;
       const index = this.originalData.findIndex(row => row.id === id);
       if (index >= 0) this.originalData[index] = JSON.parse(JSON.stringify(prospecto));
@@ -281,6 +285,7 @@ export class ProspectosComponent implements OnInit {
       await this.svc.actualizarProspecto(id, { idCustomer: String(idCustomer) } as any);
       await this.svc.cambiarEstado(id, 'ganado', this.idVendedor, this.nombreVendedor);
       prospecto.idCustomer = String(idCustomer);
+      this.cargarNombreClienteVinculado(idCustomer);
       prospecto.estado = 'ganado';
       prospecto.__modified = false;
       const index = this.originalData.findIndex(row => row.id === id);
@@ -294,6 +299,50 @@ export class ProspectosComponent implements OnInit {
     } finally {
       this.ganadosProcesando.delete(id);
     }
+  }
+
+  private cargarNombresClientesVinculados(idRoot: number): void {
+    this.nombresClientesVinculados.clear();
+    if (!this.rowData.some(row => Number(row.idCustomer) > 0)) return;
+    this.customersSvc.getCustomersByCompany(idRoot, 'CUSTOMERS').subscribe({
+      next: (response: any) => {
+        if (this.idRoot !== idRoot) return;
+        const clientes: any[] = Array.isArray(response) ? response : response?.data ?? [];
+        for (const cliente of clientes) {
+          const nombre = String(cliente.company || cliente.nameContact || '').trim();
+          if (Number(cliente.id) > 0 && nombre) this.nombresClientesVinculados.set(Number(cliente.id), nombre);
+        }
+        const sinNombre = new Set<number>(this.rowData
+          .map(row => Number(row.idCustomer))
+          .filter(id => id > 0 && !this.nombresClientesVinculados.has(id)));
+        for (const id of sinNombre) this.cargarNombreClienteVinculado(id);
+        this.gridApi?.refreshCells({ columns: ['acciones'], force: true });
+      },
+      error: (error) => {
+        console.error('No se pudieron consultar los nombres de clientes vinculados:', error);
+        for (const id of new Set<number>(this.rowData.map(row => Number(row.idCustomer)).filter(id => id > 0))) {
+          this.cargarNombreClienteVinculado(id);
+        }
+      },
+    });
+  }
+
+  private cargarNombreClienteVinculado(idCustomer: number): void {
+    const idRoot = this.idRoot;
+    this.customersSvc.getCustomerById(idCustomer).subscribe({
+      next: (response: any) => {
+        if (this.idRoot !== idRoot) return;
+        const cliente = response?.data ?? response;
+        const nombre = String(cliente?.company || cliente?.nameContact || '').trim();
+        if (nombre) this.nombresClientesVinculados.set(idCustomer, nombre);
+        this.gridApi?.refreshCells({ columns: ['acciones'], force: true });
+      },
+      error: (error) => console.error('No se pudo consultar el cliente vinculado:', error),
+    });
+  }
+
+  private escaparHtml(valor: string): string {
+    return valor.replace(/[&<>"']/g, caracter => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caracter]);
   }
 
   get colDefs(): ColDef[] {
@@ -327,20 +376,23 @@ export class ProspectosComponent implements OnInit {
         cellStyle: { backgroundColor: '#e8f0fb', cursor: 'pointer' },
       },
       {
-        colId: 'acciones', headerName: 'Acciones', width: 190, minWidth: 190,
+        colId: 'acciones', headerName: 'Acciones', width: 270, minWidth: 270,
         editable: false, sortable: false, resizable: false,
         cellRenderer: (p: any) => {
           const hasPhone = !!p.data?.telefono && p.data.telefono !== 'SIN NUMERO';
           const hasEmail = !!p.data?.correo;
           const agendaAbierta = p.data?.__detailMode === 'agenda' && p.node?.expanded;
-          const vinculado = !!p.data?.idCustomer;
+          const idCustomer = Number(p.data?.idCustomer) || 0;
+          const nombreCliente = this.nombresClientesVinculados.get(idCustomer);
+          const etiquetaCliente = nombreCliente ? `Cliente: ${nombreCliente}` : `Cliente #${idCustomer}`;
+          const detalleCliente = nombreCliente ? `Vinculado con ${nombreCliente} (cliente #${idCustomer})` : `Vinculado con el cliente #${idCustomer}`;
           const sinGuardar = !!p.data?.__isNew;
           return `<div class="prospecto-acciones">
             <button type="button" class="prospecto-accion prospecto-accion-whatsapp" data-action="whatsapp" title="${hasPhone ? 'Enviar WhatsApp' : 'Sin número registrado'}" aria-label="Enviar WhatsApp" ${hasPhone ? '' : 'disabled'}><i class="bi bi-whatsapp"></i></button>
             <button type="button" class="prospecto-accion prospecto-accion-email" data-action="email" title="${hasEmail ? 'Enviar correo' : 'Sin correo registrado'}" aria-label="Enviar correo" ${hasEmail ? '' : 'disabled'}><i class="bi bi-envelope"></i></button>
             <button type="button" class="prospecto-accion prospecto-accion-agenda${agendaAbierta ? ' active' : ''}" data-action="agenda" title="Ver o agregar citas" aria-label="Ver o agregar citas"><i class="bi bi-calendar-plus"></i></button>
-            ${vinculado
-              ? '<span class="prospecto-vinculado" title="Cliente vinculado" aria-label="Cliente vinculado"><i class="bi bi-person-check"></i> Cliente</span>'
+            ${idCustomer
+              ? `<span class="prospecto-vinculado" title="${this.escaparHtml(detalleCliente)}" aria-label="${this.escaparHtml(detalleCliente)}"><i class="bi bi-person-check"></i><span class="prospecto-vinculado-nombre">${this.escaparHtml(etiquetaCliente)}</span></span>`
               : `<button type="button" class="prospecto-accion prospecto-accion-convertir" data-action="convertir" title="${sinGuardar ? 'Guarda el prospecto antes de convertirlo' : 'Convertir prospecto en cliente'}" aria-label="Convertir prospecto en cliente" ${sinGuardar ? 'disabled' : ''}><i class="bi bi-person-plus"></i> Convertir</button>`}
           </div>`;
         },
@@ -715,6 +767,7 @@ export class ProspectosComponent implements OnInit {
         this.originalData = JSON.parse(JSON.stringify(this.rowData));
         this.hasUnsavedChanges = false;
         this.loading = false;
+        this.cargarNombresClientesVinculados(this.idRoot);
       },
       error: () => { this.loading = false; },
     });
