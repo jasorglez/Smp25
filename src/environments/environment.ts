@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.854 (26 Dic 26 01:25) Ingreso pagado desde Prospectos',
+  version: '5.00.861 (26 Dic 26) Mapa: facturado por estado via clientes Admon',
 };

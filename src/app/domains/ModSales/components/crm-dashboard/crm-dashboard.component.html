@@ -3,23 +3,28 @@
   <!-- Tabs -->
   <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
-      <button class="nav-link" [class.active]="tab==='crm'" (click)="tab='crm'">
+      <button class="nav-link" [class.active]="tab==='crm'" (click)="cambiarTab('crm')">
         <i class="bi bi-funnel me-1"></i> Prospectación CRM
       </button>
     </li>
     <li class="nav-item">
-      <button class="nav-link" [class.active]="tab==='kanban'" (click)="tab='kanban'">
+      <button class="nav-link" [class.active]="tab==='kanban'" (click)="cambiarTab('kanban')">
         <i class="bi bi-kanban-fill me-1"></i> Kanban
       </button>
     </li>
     <li class="nav-item">
-      <button class="nav-link" [class.active]="tab==='pos'" (click)="tab='pos'">
+      <button class="nav-link" [class.active]="tab==='pos'" (click)="cambiarTab('pos')">
         <i class="bi bi-cash-register me-1"></i> Ventas POS
       </button>
     </li>
     <li class="nav-item">
-      <button class="nav-link" [class.active]="tab==='reportes'" (click)="tab='reportes'">
+      <button class="nav-link" [class.active]="tab==='reportes'" (click)="cambiarTab('reportes')">
         <i class="bi bi-graph-up-arrow me-1"></i> Reportes CRM
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" [class.active]="tab==='mapa'" (click)="cambiarTab('mapa')">
+        <i class="bi bi-geo-alt me-1"></i> Mapa
       </button>
     </li>
   </ul>
@@ -382,6 +387,20 @@
         </div>
 
       </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB MAPA ═════════════════════════════════════════════════════════ -->
+  <div *ngIf="tab==='mapa'">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="text-muted">Todos los prospectos, por estado de la República Mexicana</span>
+      <span class="badge bg-secondary" *ngIf="sinEstado > 0">{{ sinEstado }} sin estado registrado</span>
+    </div>
+    <div #mapaContainer class="mapa-mexico-container"></div>
+    <div class="d-flex gap-3 mt-2">
+      <span class="d-flex align-items-center gap-1"><span class="legend-dot bg-primary"></span><small class="text-muted">Prospectos (todas las etapas)</small></span>
+      <span class="d-flex align-items-center gap-1"><span class="legend-dot bg-danger"></span><small class="text-muted">Clientes (ganados)</small></span>
+      <span class="d-flex align-items-center gap-1"><span class="legend-dot bg-success"></span><small class="text-muted">Facturado (depósitos pagados)</small></span>
     </div>
   </div>
 

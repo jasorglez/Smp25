@@ -119,10 +119,9 @@ export class ProspectosComponent implements OnInit {
   // ── Alertas de Inactividad ────────────────────────────────────────────────
 
   private diasSinContacto(p: any): number {
-    const ts = p.fechaUltimaInteraccion;
-    if (!ts) return 999;
-    const ms = ts?.toDate ? ts.toDate().getTime() : new Date(ts).getTime();
-    return Math.floor((Date.now() - ms) / 86_400_000);
+    const fecha = fechaProspecto(p.fechaUltimaInteraccion);
+    if (!fecha) return 999;
+    return Math.floor((Date.now() - fecha.getTime()) / 86_400_000);
   }
 
   private prospectosActivos() {
@@ -917,11 +916,7 @@ export class ProspectosComponent implements OnInit {
   }
 
   private ordenarProspectos(data: any[]) {
-    const toMs = (ts: any): number => {
-      if (!ts) return 0;
-      if (ts.toDate) return ts.toDate().getTime();
-      return new Date(ts).getTime();
-    };
+    const toMs = (ts: any): number => fechaProspecto(ts)?.getTime() ?? 0;
 
     return [...data].sort((a, b) => {
       if (!!a.__isNew !== !!b.__isNew) return a.__isNew ? -1 : 1;
@@ -1043,8 +1038,9 @@ export class ProspectosComponent implements OnInit {
           const indiceOriginal = this.originalData.findIndex(original => original.id === p.id);
           if (indiceOriginal === -1) this.originalData.push(guardado);
           else this.originalData[indiceOriginal] = guardado;
-        } catch {
-          errores.push(`Error al guardar: ${p.nombre}`);
+        } catch (error) {
+          const mensaje = error instanceof Error ? error.message : String(error);
+          errores.push(`No se pudo guardar "${p.nombre}": ${mensaje}`);
         }
       }
     } finally {
@@ -1113,8 +1109,8 @@ export class ProspectosComponent implements OnInit {
   }
 
   formatFecha(ts: any): string {
-    if (!ts) return '';
-    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    const d = fechaProspecto(ts);
+    if (!d) return '';
     return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
@@ -1164,9 +1160,8 @@ export class ProspectosComponent implements OnInit {
     this.reportesData
       .filter(p => {
         if (p.estado !== 'ganado') return false;
-        const ts = p.fechaUltimaInteraccion;
-        if (!ts) return false;
-        const d = ts?.toDate ? ts.toDate() : new Date(ts);
+        const d = fechaProspecto(p.fechaUltimaInteraccion);
+        if (!d) return false;
         return d >= inicio && d < fin;
       })
       .forEach(p => {
@@ -1205,10 +1200,8 @@ export class ProspectosComponent implements OnInit {
     return this.reportesData
       .filter(p => !['ganado', 'perdido'].includes(p.estado))
       .filter(p => {
-        const ts = p.fechaUltimaInteraccion;
-        if (!ts) return true;
-        const ms = ts?.toDate ? ts.toDate().getTime() : new Date(ts).getTime();
-        return ms < limite;
+        const fecha = fechaProspecto(p.fechaUltimaInteraccion);
+        return !fecha || fecha.getTime() < limite;
       }).length;
   }
 

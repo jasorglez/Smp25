@@ -38,3 +38,47 @@
 .badge.bg-orange { background-color: #e65100 !important; }
 .progress-bar.bg-purple { background-color: #7b2d8b !important; }
 .progress-bar.bg-orange { background-color: #e65100 !important; }
+
+// ── Mapa de prospectos por estado ──────────────────────────────────────────
+.mapa-mexico-container {
+  height: 560px;
+  width: 100%;
+  border-radius: .5rem;
+  overflow: hidden;
+  border: 1px solid #dee2e6;
+}
+
+// Leaflet inserta este divIcon directamente en el DOM, fuera del template
+// de Angular, por eso necesita ::ng-deep para que el estilo le aplique.
+:host ::ng-deep .mapa-estado-badge {
+  background: transparent;
+  border: none;
+}
+
+:host ::ng-deep .mapa-estado-chips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+:host ::ng-deep .mapa-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 700;
+  font-size: .72rem;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+}
+
+// Azul: total de prospectos. Rojo: de esos, cuántos ya son clientes (ganados).
+// Verde: lo facturado/cobrado a esos clientes (depósitos pagados).
+:host ::ng-deep .mapa-chip-prospectos { background: rgba(13, 110, 253, .92); }
+:host ::ng-deep .mapa-chip-clientes   { background: rgba(220, 53, 69, .95); }
+:host ::ng-deep .mapa-chip-facturado  { background: rgba(25, 135, 84, .95); min-width: 32px; }

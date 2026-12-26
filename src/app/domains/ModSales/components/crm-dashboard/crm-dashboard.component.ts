@@ -1,11 +1,15 @@
-import { Component, effect, inject } from '@angular/core';
+import { AfterViewChecked, Component, effect, ElementRef, inject, OnDestroy, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { NgApexchartsModule } from 'ng-apexcharts';
+import * as L from 'leaflet';
 import { ProspectosService, Prospecto, ESTADOS_PROSPECTO, calcularScore, fechaProspecto } from 'app/services/prospectos.service';
 import { SignalsService } from 'app/services/signals.service';
 import { PosDashboardComponent } from '../pos-dashboard/pos-dashboard.component';
 import { KanbanProspectosComponent } from '../kanban-prospectos/kanban-prospectos.component';
 import { IncomesAndExpensesService } from 'app/services/incomes-and-expenses.service';
+import { CustomersService } from 'app/services/customers.service';
+import { normalizeEstadoMexicoName } from 'app/shared/catalogs/municipios-mexico';
 import { firstValueFrom } from 'rxjs';
 
 interface ProspectoPrioridad extends Prospecto {
@@ -14,6 +18,15 @@ interface ProspectoPrioridad extends Prospecto {
   sinContacto: boolean;
 }
 
+// El GeoJSON (mexicoHigh.json) usa nombres oficiales largos; el catálogo de
+// prospectos guarda nombres cortos. Solo estos 4 estados difieren.
+const GEOJSON_A_ESTADO: Record<string, string> = {
+  'Coahuila de Zaragoza': 'Coahuila',
+  'México': 'Estado de México',
+  'Michoacán de Ocampo': 'Michoacán',
+  'Veracruz de Ignacio de la Llave': 'Veracruz',
+};
+
 @Component({
   selector: 'app-crm-dashboard',
   standalone: true,
@@ -21,12 +34,24 @@ interface ProspectoPrioridad extends Prospecto {
   templateUrl: './crm-dashboard.component.html',
   styleUrls: ['./crm-dashboard.component.scss'],
 })
-export class CrmDashboardComponent {
+export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
   private prospectosSvc = inject(ProspectosService);
   private signalsSvc    = inject(SignalsService);
   private ingresosSvc   = inject(IncomesAndExpensesService);
+  private customersSvc  = inject(CustomersService);
+  private http          = inject(HttpClient);
 
-  tab: 'crm' | 'kanban' | 'pos' | 'reportes' = 'crm';
+  @ViewChild('mapaContainer') mapaContainer?: ElementRef<HTMLDivElement>;
+  private leafletMap?: L.Map;
+  private geojsonLayer?: L.GeoJSON;
+  private geojsonData?: any;
+  conteoPorEstado: Record<string, number> = {};
+  conteoClientesPorEstado: Record<string, number> = {};
+  facturadoPorEstado: Record<string, number> = {};
+  sinEstado = 0;
+  private maxConteoEstado = 0;
+
+  tab: 'crm' | 'kanban' | 'pos' | 'reportes' | 'mapa' = 'crm';
   idCompany = 0;
   cargando  = false;
 
@@ -59,6 +84,116 @@ export class CrmDashboardComponent {
     });
   }
 
+  ngAfterViewChecked(): void {
+    if (this.tab === 'mapa' && this.mapaContainer && !this.leafletMap) this.initMapa();
+  }
+
+  ngOnDestroy(): void {
+    this.leafletMap?.remove();
+  }
+
+  cambiarTab(t: 'crm' | 'kanban' | 'pos' | 'reportes' | 'mapa') {
+    if (this.tab === 'mapa' && t !== 'mapa') {
+      this.leafletMap?.remove();
+      this.leafletMap = undefined;
+      this.geojsonLayer = undefined;
+    }
+    this.tab = t;
+  }
+
+  // ── Mapa de prospectos por estado ───────────────────────────────────────
+
+  private calcularConteoPorEstado(prospectos: any[]) {
+    const conteo: Record<string, number> = {};
+    const conteoClientes: Record<string, number> = {};
+    let sinEstado = 0;
+    prospectos.forEach(p => {
+      const estado = normalizeEstadoMexicoName(p.estadoRepublica || '');
+      if (!estado) { sinEstado++; return; }
+      conteo[estado] = (conteo[estado] ?? 0) + 1;
+      if (p.estado === 'ganado') conteoClientes[estado] = (conteoClientes[estado] ?? 0) + 1;
+    });
+    this.conteoPorEstado = conteo;
+    this.conteoClientesPorEstado = conteoClientes;
+    this.sinEstado = sinEstado;
+    this.maxConteoEstado = Math.max(0, ...Object.values(conteo));
+    this.refrescarMapa();
+  }
+
+  private normalizarNombreEmpresa(v: any): string {
+    return String(v ?? '').trim().toUpperCase();
+  }
+
+  private initMapa() {
+    this.leafletMap = L.map(this.mapaContainer!.nativeElement, { zoomControl: true, attributionControl: false })
+      .setView([23.6345, -102.5528], 5);
+    this.refrescarMapa();
+  }
+
+  private refrescarMapa() {
+    if (!this.leafletMap) return;
+    if (!this.geojsonData) {
+      this.http.get('assets/files/mexicoHigh.json').subscribe({
+        next: (data) => { this.geojsonData = data; this.dibujarEstados(); },
+        error: (error) => console.error('No se pudo cargar el mapa de México:', error),
+      });
+    } else {
+      this.dibujarEstados();
+    }
+  }
+
+  private dibujarEstados() {
+    if (!this.leafletMap || !this.geojsonData) return;
+    this.geojsonLayer?.remove();
+    this.geojsonLayer = L.geoJSON(this.geojsonData, {
+      style: (feature: any) => this.estiloEstado(feature),
+      onEachFeature: (feature, layer) => {
+        const estado = this.nombreEstadoDesdeGeojson(feature);
+        const count = this.conteoPorEstado[estado] ?? 0;
+        const clientes = this.conteoClientesPorEstado[estado] ?? 0;
+        const facturado = this.facturadoPorEstado[estado] ?? 0;
+        let tooltipTexto = `${estado}: ${count} prospecto${count === 1 ? '' : 's'}`;
+        if (clientes > 0) tooltipTexto += ` · ${clientes} cliente${clientes === 1 ? '' : 's'}`;
+        if (facturado > 0) tooltipTexto += ` · ${facturado.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} facturado`;
+        layer.bindTooltip(tooltipTexto, { sticky: true });
+        if (count > 0) {
+          const chips = `<span class="mapa-chip mapa-chip-prospectos">${count}</span>`
+            + (clientes > 0 ? `<span class="mapa-chip mapa-chip-clientes">${clientes}</span>` : '')
+            + (facturado > 0 ? `<span class="mapa-chip mapa-chip-facturado">${this.formatoCorto(facturado)}</span>` : '');
+          const centro = (layer as L.Polygon).getBounds().getCenter();
+          L.marker(centro, {
+            icon: L.divIcon({ className: 'mapa-estado-badge', html: `<div class="mapa-estado-chips">${chips}</div>`, iconSize: [90, 26], iconAnchor: [45, 13] }),
+            interactive: false,
+          }).addTo(this.leafletMap!);
+        }
+      },
+    }).addTo(this.leafletMap);
+  }
+
+  private nombreEstadoDesdeGeojson(feature: any): string {
+    const nombreGeo = feature?.properties?.name ?? '';
+    return GEOJSON_A_ESTADO[nombreGeo] ?? nombreGeo;
+  }
+
+  private estiloEstado(feature: any): L.PathOptions {
+    const estado = this.nombreEstadoDesdeGeojson(feature);
+    const count = this.conteoPorEstado[estado] ?? 0;
+    return { fillColor: this.colorPorConteo(count), fillOpacity: 0.75, color: '#495057', weight: 1 };
+  }
+
+  private colorPorConteo(count: number): string {
+    if (count === 0) return '#e9ecef';
+    const escala = ['#cfe2ff', '#9ec5fe', '#6ea8fe', '#3d8bfd', '#0d6efd', '#0a58ca'];
+    const ratio = Math.min(1, count / (this.maxConteoEstado || 1));
+    return escala[Math.min(escala.length - 1, Math.floor(ratio * (escala.length - 1)))];
+  }
+
+  private formatoCorto(monto: number): string {
+    if (monto >= 1_000_000) return `$${(monto / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+    if (monto >= 1_000) return `$${Math.round(monto / 1000)}K`;
+    return `$${Math.round(monto)}`;
+  }
+
   cargarCrm() {
     if (!this.idCompany) return;
     const carga = ++this.cargaActual;
@@ -72,9 +207,11 @@ export class CrmDashboardComponent {
           const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
           const fin = new Date(hoy); fin.setDate(fin.getDate() + 7);
           const activos = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado));
-          const [historial, ingresosResult] = await Promise.allSettled([
+          const [historial, ingresosResult, conceptosResult, clientesResult] = await Promise.allSettled([
             this.prospectosSvc.getAgendadosHistorial(activos, hoy, fin),
             firstValueFrom(this.ingresosSvc.getIncomesAndExpenses(this.idCompany)),
+            firstValueFrom(this.ingresosSvc.getConceptsIncomeDailyByRoot(this.idCompany)),
+            firstValueFrom(this.customersSvc.getCustomersByCompany(this.idCompany, 'CUSTOMERS')),
           ]);
           if (carga !== this.cargaActual) return;
           this.historialIncompleto = historial.status === 'fulfilled' ? historial.value.incompleto : true;
@@ -94,6 +231,27 @@ export class CrmDashboardComponent {
           this.ganadosCobrados = prospectos.filter(p => p.estado === 'ganado').map(p => ({
             ...p, totalCobrado: cobradoPorCliente.get(Number(p.idCustomer)) ?? 0,
           })).sort((a, b) => b.totalCobrado - a.totalCobrado);
+
+          // "Facturado por estado" no depende de que el cliente haya pasado por el CRM:
+          // se calcula cruzando los conceptos de ingreso (Administración > Ingresos > Todas)
+          // con el estado capturado en la ficha del cliente de Administración.
+          const conceptos: any[] = conceptosResult.status === 'fulfilled' ? (conceptosResult.value || []) : [];
+          const respuestaClientes: any = clientesResult.status === 'fulfilled' ? clientesResult.value : [];
+          const clientes = Array.isArray(respuestaClientes) ? respuestaClientes : respuestaClientes?.data ?? [];
+          const estadoPorEmpresa = new Map<string, string>();
+          clientes.forEach((c: any) => {
+            const clave = this.normalizarNombreEmpresa(c.company);
+            const estado = normalizeEstadoMexicoName(c.state || '');
+            if (clave && estado) estadoPorEmpresa.set(clave, estado);
+          });
+          const facturado: Record<string, number> = {};
+          conceptos.forEach((c: any) => {
+            const estado = estadoPorEmpresa.get(this.normalizarNombreEmpresa(c.entityName));
+            if (!estado) return;
+            const monto = Number(c.totalFinal) || 0;
+            facturado[estado] = (facturado[estado] ?? 0) + monto;
+          });
+          this.facturadoPorEstado = facturado;
           this.prepararResumen(prospectos, fechas);
           this.cargando = false;
         } catch (error) {
@@ -114,6 +272,7 @@ export class CrmDashboardComponent {
 
   private prepararResumen(prospectos: any[], fechasHistorial: Map<string, Date>) {
     this.prospectos = prospectos;
+    this.calcularConteoPorEstado(prospectos);
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const fin7dias = new Date(hoy); fin7dias.setDate(fin7dias.getDate() + 7);
     const hoyClave = this.claveLocal(hoy);
