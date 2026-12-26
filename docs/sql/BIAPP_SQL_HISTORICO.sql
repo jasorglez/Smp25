@@ -12061,3 +12061,37 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 397;
 GO
 -- END SALES_CRM_WON_BILLING_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 26/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/domains/ModSales/components/prospectos/;
+--                 src/environments/environment.ts
+-- Ejecutar solo este bloque para registrar Ganado inmediato y orden de fecha.
+-- BEGIN SALES_CRM_WON_IMMEDIATE_20261226
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / Prospectos'
+      AND title = N'Conversión inmediata al marcar Ganado' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.850', N'Ventas / Prospectos', 'FIX',
+     N'Conversión inmediata al marcar Ganado',
+     N'Al elegir Ganado, el sistema convierte y vincula al cliente de inmediato y avisa el resultado. La fecha de última interacción aparece justo después de Empresa.',
+     N'Permite confirmar el cierre y revisar rápidamente cuándo se contactó por última vez.',
+     N'Cierra ventas y consulta el último contacto desde la misma fila.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / Prospectos' AND title = N'Conversión inmediata al marcar Ganado' AND isActive = 1;
+GO
+-- END SALES_CRM_WON_IMMEDIATE_20261226

@@ -86,6 +86,7 @@ export class ProspectosComponent implements OnInit {
   selectedItem:     any      = null;
   hasUnsavedChanges = false;
   saving = false;
+  private ganadosProcesando = new Set<string>();
   loading           = false;
   infoCp:           any;
 
@@ -210,6 +211,12 @@ export class ProspectosComponent implements OnInit {
       'row-perdido':       (p: any) => !p.data?.__isNew && p.data?.estado === 'perdido',
     },
     onCellValueChanged: (event: any) => {
+      if (event.colDef.field === 'estado' && event.newValue === 'ganado' && event.data?.id && !event.data.__isNew) {
+        event.data.__modified = true;
+        this.hasUnsavedChanges = true;
+        void this.finalizarGanadoDesdeCambio(event.data, event.oldValue);
+        return;
+      }
       if (!event.data.__isNew) {
         event.data.__modified = true;
         this.hasUnsavedChanges = true;
@@ -237,6 +244,33 @@ export class ProspectosComponent implements OnInit {
       }
     },
   };
+
+  private async finalizarGanadoDesdeCambio(prospecto: any, estadoAnterior: string) {
+    const id = String(prospecto.id);
+    if (this.ganadosProcesando.has(id)) return;
+    this.ganadosProcesando.add(id);
+    try {
+      const idCustomer = await this.svc.convertirProspectoEnCliente(prospecto);
+      await this.svc.actualizarProspecto(id, { idCustomer: String(idCustomer) } as any);
+      await this.svc.cambiarEstado(id, 'ganado', this.idVendedor, this.nombreVendedor);
+      prospecto.idCustomer = String(idCustomer);
+      prospecto.__modified = false;
+      const index = this.originalData.findIndex(row => row.id === id);
+      if (index >= 0) this.originalData[index] = JSON.parse(JSON.stringify(prospecto));
+      this.hasUnsavedChanges = this.rowData.some(row => row.__isNew || row.__modified);
+      this.gridApi?.refreshCells({ force: true });
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'success', title: 'Venta ganada y cliente vinculado', showConfirmButton: false, timer: 2600, timerProgressBar: true });
+    } catch (error: any) {
+      prospecto.estado = estadoAnterior;
+      prospecto.__modified = false;
+      this.hasUnsavedChanges = this.rowData.some(row => row.__isNew || row.__modified);
+      this.gridApi?.refreshCells({ force: true });
+      console.error('No se pudo convertir el prospecto Ganado:', error);
+      Swal.fire({ toast: true, position: 'bottom-end', icon: 'error', title: error?.message || 'No se pudo vincular el cliente', showConfirmButton: false, timer: 4000, timerProgressBar: true });
+    } finally {
+      this.ganadosProcesando.delete(id);
+    }
+  }
 
   get colDefs(): ColDef[] {
     if (this._colDefs.length > 0) return this._colDefs;
@@ -333,6 +367,11 @@ export class ProspectosComponent implements OnInit {
         pinned: 'left',
         lockPinned: true,
         lockPosition: true,
+      },
+      {
+        field: 'fechaUltimaInteraccion',
+        headerName: 'Última Interac.', width: 145, editable: false,
+        cellRenderer: (p: any) => this.formatFecha(p.value),
       },
       {
         field: 'estado', headerName: 'Estado', width: 155,
@@ -472,11 +511,6 @@ export class ProspectosComponent implements OnInit {
           if (fecha.toDateString() === hoy.toDateString()) return { backgroundColor: '#fff3cd', color: '#856404', fontWeight: 'bold' };
           return null;
         },
-      },
-      {
-        field: 'fechaUltimaInteraccion',
-        headerName: 'Última Interac.', width: 145, editable: false,
-        cellRenderer: (p: any) => this.formatFecha(p.value),
       },
       {
         field: 'creadoPor', headerName: 'Canal', width: 80, editable: false,
@@ -703,7 +737,7 @@ export class ProspectosComponent implements OnInit {
   }
 
   async saveChanges() {
-    if (this.saving) return;
+    if (this.saving || this.ganadosProcesando.size) return;
     this.gridApi?.stopEditing();
 
     const toSave = this.rowData.filter(p => p.__isNew || p.__modified);
