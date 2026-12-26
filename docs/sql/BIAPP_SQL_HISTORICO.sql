@@ -11736,3 +11736,24 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / CRM Dashboard' AND title = N'Prospectos recientes y seguimientos de 7 días' AND isActive = 1;
 GO
 -- END SALES_CRM_RECENT_AND_NEXT_7_DAYS_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/crm-dashboard/
+-- Evidencia: GitHub Actions 51882875183, commit aa686b061, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_RECENT_AND_NEXT_7_DAYS_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 393 AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / CRM Dashboard'
+  AND title = N'Prospectos recientes y seguimientos de 7 días'
+  AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 393;
+GO
+-- END SALES_CRM_RECENT_AND_NEXT_7_DAYS_PRODUCTION_20261225
