@@ -12043,3 +12043,21 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / CRM y Administración' AND title = N'Prospectos Ganados vinculados con facturación' AND isActive = 1;
 GO
 -- END SALES_CRM_WON_BILLING_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM y Administración
+-- Repositorio de origen: Smp25
+-- Evidencia: GitHub Actions 51898283463, commit 1c56d6507, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_WON_BILLING_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 397 AND version = N'5.00.849'
+  AND module = N'Ventas / CRM y Administración' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 397;
+GO
+-- END SALES_CRM_WON_BILLING_PRODUCTION_20261225
