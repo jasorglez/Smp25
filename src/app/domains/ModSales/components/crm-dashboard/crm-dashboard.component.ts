@@ -1,30 +1,18 @@
-import { Component, effect, inject, OnInit } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { NgApexchartsModule } from 'ng-apexcharts';
-import { ProspectosService, ESTADOS_PROSPECTO, calcularScore, nivelScore } from 'app/services/prospectos.service';
-import { PosService } from 'app/services/pos.service';
+import { ProspectosService, ESTADOS_PROSPECTO, calcularScore } from 'app/services/prospectos.service';
 import { SignalsService } from 'app/services/signals.service';
-import { Timestamp } from '@angular/fire/firestore';
 import { PosDashboardComponent } from '../pos-dashboard/pos-dashboard.component';
 import { KanbanProspectosComponent } from '../kanban-prospectos/kanban-prospectos.component';
-
-interface KpiCrm {
-  label: string;
-  valor: number;
-  icon: string;
-  color: string;
-  tooltip: string;
-}
 
 @Component({
   selector: 'app-crm-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgApexchartsModule, PosDashboardComponent, KanbanProspectosComponent],
+  imports: [CommonModule, PosDashboardComponent, KanbanProspectosComponent],
   templateUrl: './crm-dashboard.component.html',
   styleUrls: ['./crm-dashboard.component.scss'],
 })
-export class CrmDashboardComponent implements OnInit {
+export class CrmDashboardComponent {
   private prospectosSvc = inject(ProspectosService);
   private signalsSvc    = inject(SignalsService);
 
@@ -32,16 +20,14 @@ export class CrmDashboardComponent implements OnInit {
   idCompany = 0;
   cargando  = false;
 
-  kpis: KpiCrm[] = [];
   prospectos: any[] = [];
+  prospectosRecientes: any[] = [];
+  errorCarga = false;
 
-  // Prospectos por etapa para el mini-funnel
-  etapas = ESTADOS_PROSPECTO.filter(e => !['ganado','perdido'].includes(e.value));
+  etapas = ESTADOS_PROSPECTO;
   conteoPorEtapa: Record<string, number> = {};
 
-  // Seguimientos vencidos hoy
-  vencidosHoy:   any[] = [];
-  demosHoy:      any[] = [];
+  // Seguimientos programados desde hoy hasta el final del séptimo día.
   proximos7dias: any[] = [];
 
   constructor() {
@@ -51,29 +37,32 @@ export class CrmDashboardComponent implements OnInit {
     });
   }
 
-  ngOnInit() {}
-
   cargarCrm() {
     if (!this.idCompany) return;
     this.cargando = true;
+    this.errorCarga = false;
     this.prospectosSvc.getProspectosByCompany(this.idCompany).subscribe({
       next: (prospectos) => {
-        this.calcularKpis(prospectos);
+        this.prepararResumen(prospectos);
         this.cargando = false;
       },
-      error: () => { this.cargando = false; }
+      error: (error) => {
+        console.error('Error al cargar prospectos del dashboard:', error);
+        this.errorCarga = true;
+        this.cargando = false;
+      }
     });
   }
 
-  private calcularKpis(prospectos: any[]) {
+  private prepararResumen(prospectos: any[]) {
     this.prospectos = prospectos;
     const hoy    = new Date(); hoy.setHours(0,0,0,0);
-    const manana = new Date(hoy); manana.setDate(manana.getDate() + 1);
+    const fin7dias = new Date(hoy); fin7dias.setDate(fin7dias.getDate() + 7);
 
     const toDate = (v: any): Date | null => {
       if (!v) return null;
-      if (v?.toDate) return v.toDate();
-      return new Date(v);
+      const fecha = v?.toDate ? v.toDate() : new Date(v);
+      return Number.isNaN(fecha.getTime()) ? null : fecha;
     };
 
     // Conteo por etapa
@@ -82,88 +71,20 @@ export class CrmDashboardComponent implements OnInit {
     prospectos.forEach(p => {
       if (this.conteoPorEtapa[p.estado] !== undefined) this.conteoPorEtapa[p.estado]++;
     });
+    this.prospectosRecientes = [...prospectos].sort((a, b) =>
+      (toDate(b.fechaCreacion)?.getTime() ?? 0) - (toDate(a.fechaCreacion)?.getTime() ?? 0)
+    ).slice(0, 20);
 
-    // KPI: Nuevos hoy
-    const nuevosHoy = prospectos.filter(p => {
-      const f = toDate(p.fechaCreacion);
-      return f && f >= hoy && f < manana;
-    }).length;
-
-    // KPI: Seguimientos vencidos (fecha < hoy, no ganado/perdido)
-    const activos = prospectos.filter(p => !['ganado','perdido'].includes(p.estado));
-    this.vencidosHoy = activos.filter(p => {
+    // El límite exclusivo incluye hoy y los seis días siguientes completos.
+    this.proximos7dias = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado)).filter(p => {
       const f = toDate(p.fechaProximoSeguimiento);
-      return f && f < hoy;
-    });
-
-    // KPI: Demos hoy
-    this.demosHoy = prospectos.filter(p => {
-      if (p.estado !== 'demo_agendada') return false;
-      const f = toDate(p.fechaProximoSeguimiento);
-      return f && f >= hoy && f < manana;
-    });
-
-    // KPI: Cotizaciones pendientes
-    const cotizacionesPendientes = prospectos.filter(p => p.estado === 'cotizacion_enviada').length;
-
-    // KPI: En negociación
-    const enNegociacion = prospectos.filter(p => p.estado === 'negociacion').length;
-
-    // Próximos 7 días con seguimiento
-    const en7dias = new Date(hoy); en7dias.setDate(en7dias.getDate() + 7);
-    this.proximos7dias = prospectos.filter(p => {
-      const f = toDate(p.fechaProximoSeguimiento);
-      return f && f >= manana && f <= en7dias;
+      return f && f >= hoy && f < fin7dias;
     }).sort((a, b) => {
       const fa = toDate(a.fechaProximoSeguimiento);
       const fb = toDate(b.fechaProximoSeguimiento);
       return (fa?.getTime() ?? 0) - (fb?.getTime() ?? 0);
     });
 
-    this.kpis = [
-      {
-        label: 'Prospectos nuevos hoy',
-        valor: nuevosHoy,
-        icon: 'bi-person-plus',
-        color: 'bg-primary',
-        tooltip: 'Registrados hoy',
-      },
-      {
-        label: 'Seguimientos vencidos',
-        valor: this.vencidosHoy.length,
-        icon: 'bi-alarm',
-        color: this.vencidosHoy.length > 0 ? 'bg-danger' : 'bg-success',
-        tooltip: 'Fecha de seguimiento ya pasó',
-      },
-      {
-        label: 'Demos hoy',
-        valor: this.demosHoy.length,
-        icon: 'bi-camera-video',
-        color: this.demosHoy.length > 0 ? 'bg-warning' : 'bg-secondary',
-        tooltip: 'Demos agendadas para hoy',
-      },
-      {
-        label: 'Cotizaciones enviadas',
-        valor: cotizacionesPendientes,
-        icon: 'bi-file-earmark-text',
-        color: 'bg-info',
-        tooltip: 'Esperando respuesta del cliente',
-      },
-      {
-        label: 'En negociación',
-        valor: enNegociacion,
-        icon: 'bi-handshake',
-        color: 'bg-orange',
-        tooltip: 'Comparando opciones',
-      },
-      {
-        label: 'Pipeline activo',
-        valor: activos.length,
-        icon: 'bi-funnel',
-        color: 'bg-dark',
-        tooltip: 'Total de prospectos activos',
-      },
-    ];
   }
 
   // ── Reportes CRM ──────────────────────────────────────────────────────────
@@ -239,21 +160,13 @@ export class CrmDashboardComponent implements OnInit {
     }));
   }
 
-  porcentajeFunnel(etapa: string): number {
-    const total = Object.values(this.conteoPorEtapa)
-      .filter((_, i) => i < this.etapas.length)
-      .reduce((a, b) => a + b, 0);
-    if (!total) return 0;
-    return Math.round((this.conteoPorEtapa[etapa] || 0) / total * 100);
-  }
-
   getEtapa(value: string) {
     return ESTADOS_PROSPECTO.find(e => e.value === value);
   }
 
   formatFecha(v: any): string {
-    if (!v) return '';
+    if (!v) return 'Sin fecha';
     const d = v?.toDate ? v.toDate() : new Date(v);
-    return d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
+    return Number.isNaN(d.getTime()) ? 'Sin fecha' : d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 }

@@ -11703,3 +11703,36 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Cobranza / Tickets web' AND title = N'Vista previa PDF antes de imprimir tickets' AND isActive = 1;
 GO
 -- END COBRANZA_WEB_TICKET_PDF_PREVIEW_20261221
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/crm-dashboard/
+-- Ejecutar solo este bloque para registrar la novedad en borrador.
+-- BEGIN SALES_CRM_RECENT_AND_NEXT_7_DAYS_20261225
+USE [administration];
+GO
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+IF NOT EXISTS (SELECT 1 FROM dbo.product_updates WITH (UPDLOCK, HOLDLOCK)
+    WHERE idRoot IS NULL AND idCompany IS NULL AND module = N'Ventas / CRM Dashboard'
+      AND title = N'Prospectos recientes y seguimientos de 7 días' AND isActive = 1)
+BEGIN
+    INSERT INTO dbo.product_updates
+    (idRoot, idCompany, version, module, changeType, title, description, userBenefit, promoText,
+     occurredAtUtc, displayTimeZone, validationStatus, releaseStatus, publicationStatus, publishedAtUtc, createdBy, isActive)
+    VALUES
+    (NULL, NULL, N'5.00.842', N'Ventas / CRM Dashboard', 'IMPROVEMENT',
+     N'Prospectos recientes y seguimientos de 7 días',
+     N'El dashboard presenta los 20 prospectos más recientes con su estado y los seguimientos programados desde hoy para los próximos 7 días, ordenados por fecha, con estado y responsable.',
+     N'Facilita identificar nuevos prospectos y preparar los contactos próximos.',
+     N'Consulta tus prospectos recientes y los seguimientos de la semana en un solo lugar.',
+     SYSUTCDATETIME(), N'America/Indiana/Indianapolis', 'PASSED', 'LOCAL', 'DRAFT', NULL, NULL, 1);
+END;
+COMMIT TRANSACTION;
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / CRM Dashboard' AND title = N'Prospectos recientes y seguimientos de 7 días' AND isActive = 1;
+GO
+-- END SALES_CRM_RECENT_AND_NEXT_7_DAYS_20261225

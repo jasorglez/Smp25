@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.841 (25 Dic 26) Grafica de pastel por proveedor en el reporte de egresos',
+  version: '5.00.842 (25 Dic 26 21:11) Dashboard CRM con prospectos recientes y seguimientos de 7 dias',
 };
