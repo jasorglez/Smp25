@@ -11933,3 +11933,22 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 395;
 GO
 -- END SALES_CRM_ATTENTION_CHARTS_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Ruta de origen: src/app/domains/ModSales/components/crm-dashboard/
+-- Evidencia: GitHub Actions 51888349727, commit 837ac7f99, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_ATTENTION_CHARTS_PRODUCTION_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 395 AND version = N'5.00.846'
+  AND module = N'Ventas / CRM Dashboard' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 395;
+GO
+-- END SALES_CRM_ATTENTION_CHARTS_PRODUCTION_20261225
