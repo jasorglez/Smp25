@@ -38,13 +38,14 @@ export class CrmDashboardComponent {
 
   // Seguimientos programados desde hoy hasta el final del séptimo día.
   proximos7dias: any[] = [];
-  filtroTemperatura: 'todos' | 'caliente' | 'tibio' | 'frio' = 'todos';
+  filtroTemperatura: 'todos' | 'caliente' | 'tibio' | 'frio' = 'caliente';
   prioridades: ProspectoPrioridad[] = [];
   prioridadesVisibles: ProspectoPrioridad[] = [];
   atencion = { sinContacto: 0, atrasados: 0, alDia: 0, total: 0 };
   temperatura = { caliente: 0, tibio: 0, frio: 0 };
   atencionChart: any = null;
   temperaturaChart: any = null;
+  etapasChart: any = null;
 
   constructor() {
     effect(() => {
@@ -101,7 +102,7 @@ export class CrmDashboardComponent {
     });
     this.prospectosRecientes = [...prospectos].sort((a, b) =>
       (fechaProspecto(b.fechaCreacion)?.getTime() ?? 0) - (fechaProspecto(a.fechaCreacion)?.getTime() ?? 0)
-    ).slice(0, 20);
+    ).slice(0, 20).map((p, index) => ({ ...p, numeroReciente: index + 1 }));
 
     // El límite exclusivo incluye hoy y los seis días siguientes completos.
     this.proximos7dias = prospectos.filter(p => !['ganado', 'perdido'].includes(p.estado))
@@ -146,6 +147,17 @@ export class CrmDashboardComponent {
       legend: { position: 'bottom' },
       plotOptions: { pie: { donut: { labels: { show: true, total: { show: true, label: 'Activos' } } } } },
       dataLabels: { enabled: true },
+    };
+    const etapasVisibles = ESTADOS_PROSPECTO.filter(e => !['ganado', 'perdido'].includes(e.value));
+    this.etapasChart = {
+      series: [{ name: 'Prospectos', data: etapasVisibles.map(e => this.conteoPorEtapa[e.value] || 0) }],
+      chart: { type: 'bar', height: 280, fontFamily: 'inherit', toolbar: { show: false } },
+      plotOptions: { bar: { horizontal: true, distributed: true, borderRadius: 5, barHeight: '55%' } },
+      colors: ['#6c757d', '#0dcaf0', '#0d6efd', '#6f42c1', '#ffc107', '#fd7e14'],
+      xaxis: { categories: etapasVisibles.map(e => e.label), labels: { formatter: (value: string) => String(Math.round(Number(value))) } },
+      dataLabels: { enabled: true, formatter: (value: number) => String(value) },
+      legend: { show: false },
+      grid: { borderColor: '#e9ecef' },
     };
     this.temperaturaChart = {
       series: [{ name: 'Prospectos', data: [this.temperatura.caliente, this.temperatura.tibio, this.temperatura.frio] }],

@@ -132,6 +132,7 @@ export const TIPOS_INTERACCION_DEFAULT = ['contacto', 'llamada', 'reunión', 'em
 // ── Score CRM ─────────────────────────────────────────────────────────────────
 export function calcularScore(p: Prospecto): number {
   if (!p || p.activo === false) return 0;
+  if (p.estado === 'ganado') return 100;
   let score = 0;
 
   const scoreEstado: Record<string, number> = {
