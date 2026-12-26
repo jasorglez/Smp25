@@ -11757,3 +11757,30 @@ SELECT id, version, validationStatus, releaseStatus, publicationStatus
 FROM dbo.product_updates WHERE id = 393;
 GO
 -- END SALES_CRM_RECENT_AND_NEXT_7_DAYS_PRODUCTION_20261225
+
+-- ============================================================================
+-- Fecha: 25/12/2026
+-- Módulo: Ventas / CRM Dashboard
+-- Repositorio de origen: Smp25
+-- Rutas de origen: src/app/services/prospectos.service.ts;
+--                 src/app/domains/ModSales/components/crm-dashboard/
+-- Actualizar el mismo anuncio 393 para no duplicar la entrega del dashboard.
+-- Ejecutar solo este bloque después de la validación local.
+-- BEGIN SALES_CRM_AGENDADOS_LEGACY_20261225
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET version = N'5.00.843',
+    description = N'El dashboard muestra los 20 prospectos más recientes con su estado y los seguimientos de los próximos 7 días, incluidos los prospectos activos antiguos sin marca de actividad explícita.',
+    userBenefit = N'Las fechas de seguimiento capturadas en Prospectos aparecen también en el dashboard.',
+    promoText = N'Tus prospectos agendados aparecen en el resumen de los próximos 7 días.',
+    validationStatus = 'PASSED',
+    releaseStatus = 'LOCAL'
+WHERE id = 393 AND idRoot IS NULL AND idCompany IS NULL
+  AND module = N'Ventas / CRM Dashboard'
+  AND title = N'Prospectos recientes y seguimientos de 7 días'
+  AND version <> N'5.00.843';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 393;
+GO
+-- END SALES_CRM_AGENDADOS_LEGACY_20261225

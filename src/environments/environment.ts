@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.842 (25 Dic 26 21:11) Dashboard CRM con prospectos recientes y seguimientos de 7 dias',
+  version: '5.00.843 (25 Dic 26 21:22) CRM incluye prospectos antiguos en los agendados',
 };

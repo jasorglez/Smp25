@@ -181,9 +181,11 @@ export class ProspectosService {
   // Consulta por empresa para Kanban y Dashboard
   getProspectosByCompany(idCompany: number): Observable<Prospecto[]> {
     const ref = collection(this.firestore, this.COL);
-    const prospectosQuery = query(ref, where('idCompany', '==', idCompany), where('activo', '==', true));
+    const prospectosQuery = query(ref, where('idCompany', '==', idCompany));
     return from(runInInjectionContext(this.injector, () => getDocs(prospectosQuery))).pipe(
-      map(snapshot => snapshot.docs.map(item => ({ id: item.id, ...item.data() }) as Prospecto)),
+      map(snapshot => snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }) as Prospecto)
+        .filter(prospecto => prospecto.activo !== false)),
     );
   }
 
