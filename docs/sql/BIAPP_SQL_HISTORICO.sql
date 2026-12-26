@@ -12095,3 +12095,21 @@ FROM dbo.product_updates WHERE idRoot IS NULL AND idCompany IS NULL
   AND module = N'Ventas / Prospectos' AND title = N'Conversión inmediata al marcar Ganado' AND isActive = 1;
 GO
 -- END SALES_CRM_WON_IMMEDIATE_20261226
+
+-- ============================================================================
+-- Fecha: 26/12/2026
+-- Módulo: Ventas / Prospectos
+-- Repositorio de origen: Smp25
+-- Evidencia: GitHub Actions 51900749137, commit 6c0a837e0, resultado success.
+-- Ejecutar solo este bloque para confirmar el despliegue del anuncio existente.
+-- BEGIN SALES_CRM_WON_IMMEDIATE_PRODUCTION_20261226
+USE [administration];
+GO
+UPDATE dbo.product_updates
+SET releaseStatus = 'PRODUCTION'
+WHERE id = 398 AND version = N'5.00.850'
+  AND module = N'Ventas / Prospectos' AND releaseStatus <> 'PRODUCTION';
+SELECT id, version, validationStatus, releaseStatus, publicationStatus
+FROM dbo.product_updates WHERE id = 398;
+GO
+-- END SALES_CRM_WON_IMMEDIATE_PRODUCTION_20261226
