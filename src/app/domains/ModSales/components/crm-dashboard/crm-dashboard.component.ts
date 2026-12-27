@@ -27,6 +27,19 @@ const GEOJSON_A_ESTADO: Record<string, string> = {
   'Veracruz de Ignacio de la Llave': 'Veracruz',
 };
 
+// Mismos colores que ya usan los badges de etapa en esta pantalla (ver
+// ESTADOS_PROSPECTO.color y los overrides .bg-purple/.bg-orange del scss).
+const COLOR_BASE_ETAPA: Record<string, string> = {
+  secondary: '#6c757d', // Prospecto
+  info:      '#0dcaf0', // Contactado
+  primary:   '#0d6efd', // Demo Agendada
+  purple:    '#7b2d8b', // Demo Realizada
+  warning:   '#ffc107', // Cotización Enviada
+  orange:    '#e65100', // Negociación
+  success:   '#198754', // Ganado
+  danger:    '#dc3545', // Perdido
+};
+
 @Component({
   selector: 'app-crm-dashboard',
   standalone: true,
@@ -47,11 +60,17 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
   private geojsonData?: any;
   conteoPorEstado: Record<string, number> = {};
   conteoClientesPorEstado: Record<string, number> = {};
+  conteoPerdidosPorEstado: Record<string, number> = {};
   facturadoPorEstado: Record<string, number> = {};
   detalleFacturadoPorEstado: Record<string, { nombre: string; monto: number }[]> = {};
   detalleProspectosPorEstado: Record<string, string[]> = {};
   sinEstado = 0;
   private maxConteoEstado = 0;
+  private conceptosIngresoCache: any[] = [];
+  private estadoPorEmpresaAdminCache = new Map<string, string>();
+
+  // Filtro del mapa: por default se muestran todas las etapas del pipeline.
+  etapasMapaSeleccionadas = new Set(ESTADOS_PROSPECTO.map(e => e.value));
 
   tab: 'crm' | 'kanban' | 'pos' | 'reportes' | 'mapa' = 'crm';
   idCompany = 0;
@@ -105,9 +124,63 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
 
   // ── Mapa de prospectos por estado ───────────────────────────────────────
 
-  private calcularConteoPorEstado(prospectos: any[]) {
+  toggleEtapaMapa(valor: string) {
+    if (this.etapasMapaSeleccionadas.has(valor)) this.etapasMapaSeleccionadas.delete(valor);
+    else this.etapasMapaSeleccionadas.add(valor);
+    this.recalcularFacturado();
+    this.calcularConteoPorEstado(this.prospectos);
+  }
+
+  seleccionarTodasEtapasMapa() {
+    this.etapasMapaSeleccionadas = new Set(ESTADOS_PROSPECTO.map(e => e.value));
+    this.recalcularFacturado();
+    this.calcularConteoPorEstado(this.prospectos);
+  }
+
+  limpiarEtapasMapa() {
+    this.etapasMapaSeleccionadas.clear();
+    this.recalcularFacturado();
+    this.calcularConteoPorEstado(this.prospectos);
+  }
+
+  // No redibuja el mapa: quien llama (calcularConteoPorEstado) lo hace al final.
+  private recalcularFacturado() {
+    // El facturado solo tiene sentido junto con los "ganado" (clientes reales);
+    // si el filtro los excluye, no lo mostramos para no confundir.
+    if (!this.etapasMapaSeleccionadas.has('ganado')) {
+      this.facturadoPorEstado = {};
+      this.detalleFacturadoPorEstado = {};
+      return;
+    }
+    const facturado: Record<string, number> = {};
+    const montoPorClienteEstado = new Map<string, { estado: string; nombre: string; monto: number }>();
+    this.conceptosIngresoCache.forEach((c: any) => {
+      const estado = this.estadoPorEmpresaAdminCache.get(this.normalizarNombreEmpresa(c.entityName));
+      if (!estado) return;
+      const monto = Number(c.totalFinal) || 0;
+      facturado[estado] = (facturado[estado] ?? 0) + monto;
+      const nombre = String(c.entityName ?? '').trim();
+      const clave = `${estado}|${this.normalizarNombreEmpresa(nombre)}`;
+      const actual = montoPorClienteEstado.get(clave);
+      if (actual) actual.monto += monto;
+      else montoPorClienteEstado.set(clave, { estado, nombre, monto });
+    });
+    const detalle: Record<string, { nombre: string; monto: number }[]> = {};
+    montoPorClienteEstado.forEach(({ estado, nombre, monto }) => {
+      (detalle[estado] ??= []).push({ nombre, monto });
+    });
+    Object.values(detalle).forEach(lista => lista.sort((a, b) => b.monto - a.monto));
+    this.facturadoPorEstado = facturado;
+    this.detalleFacturadoPorEstado = detalle;
+  }
+
+  private calcularConteoPorEstado(prospectosCompletos: any[]) {
+    const prospectos = this.etapasMapaSeleccionadas.size
+      ? prospectosCompletos.filter(p => this.etapasMapaSeleccionadas.has(p.estado))
+      : [];
     const conteo: Record<string, number> = {};
     const conteoClientes: Record<string, number> = {};
+    const conteoPerdidos: Record<string, number> = {};
     const detalleProspectos: Record<string, string[]> = {};
     const ahora = Date.now();
     let sinEstado = 0;
@@ -116,6 +189,7 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
       if (!estado) { sinEstado++; return; }
       conteo[estado] = (conteo[estado] ?? 0) + 1;
       if (p.estado === 'ganado') conteoClientes[estado] = (conteoClientes[estado] ?? 0) + 1;
+      if (p.estado === 'perdido') conteoPerdidos[estado] = (conteoPerdidos[estado] ?? 0) + 1;
       const etapa = this.getEtapa(p.estado);
       const nombre = p.empresa || p.nombre || 'Sin nombre';
       const sinContacto = (p.countInteracciones ?? 0) === 0;
@@ -126,6 +200,7 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
     });
     this.conteoPorEstado = conteo;
     this.conteoClientesPorEstado = conteoClientes;
+    this.conteoPerdidosPorEstado = conteoPerdidos;
     this.detalleProspectosPorEstado = detalleProspectos;
     this.sinEstado = sinEstado;
     this.maxConteoEstado = Math.max(0, ...Object.values(conteo));
@@ -163,17 +238,20 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
         const estado = this.nombreEstadoDesdeGeojson(feature);
         const count = this.conteoPorEstado[estado] ?? 0;
         const clientes = this.conteoClientesPorEstado[estado] ?? 0;
+        const perdidos = this.conteoPerdidosPorEstado[estado] ?? 0;
         const facturado = this.facturadoPorEstado[estado] ?? 0;
         let tooltipTexto = `${estado}: ${count} prospecto${count === 1 ? '' : 's'}`;
-        if (clientes > 0) tooltipTexto += ` · ${clientes} cliente${clientes === 1 ? '' : 's'}`;
+        if (clientes > 0) tooltipTexto += ` · ${clientes} ganado${clientes === 1 ? '' : 's'}`;
+        if (perdidos > 0) tooltipTexto += ` · ${perdidos} perdido${perdidos === 1 ? '' : 's'}`;
         if (facturado > 0) tooltipTexto += ` · ${facturado.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} facturado`;
         layer.bindTooltip(tooltipTexto, { sticky: true });
-        layer.bindPopup(this.popupEstadoHtml(estado, count, clientes, facturado));
+        layer.bindPopup(this.popupEstadoHtml(estado, count, clientes, perdidos, facturado));
 
         const abrev = String(feature?.properties?.id ?? '').split('-')[1] || estado.substring(0, 3).toUpperCase();
         const chips = count > 0
           ? `<span class="mapa-chip mapa-chip-prospectos">${count}</span>`
             + (clientes > 0 ? `<span class="mapa-chip mapa-chip-clientes">${clientes}</span>` : '')
+            + (perdidos > 0 ? `<span class="mapa-chip mapa-chip-perdidos">${perdidos}</span>` : '')
             + (facturado > 0 ? `<span class="mapa-chip mapa-chip-facturado">${this.formatoCorto(facturado)}</span>` : '')
           : '';
         const nombreClase = count > 0 ? 'mapa-estado-nombre' : 'mapa-estado-nombre mapa-estado-nombre-sin-datos';
@@ -183,7 +261,7 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
             className: 'mapa-estado-badge',
             html: `<div class="mapa-estado-marker"><div class="${nombreClase}">${abrev}</div>`
               + (chips ? `<div class="mapa-estado-chips">${chips}</div>` : '') + `</div>`,
-            iconSize: [90, 42], iconAnchor: [45, 21],
+            iconSize: [120, 42], iconAnchor: [60, 21],
           }),
           interactive: false,
         }).addTo(this.leafletMap!);
@@ -191,10 +269,11 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
     }).addTo(this.leafletMap);
   }
 
-  private popupEstadoHtml(estado: string, count: number, clientes: number, facturado: number): string {
+  private popupEstadoHtml(estado: string, count: number, clientes: number, perdidos: number, facturado: number): string {
     let html = `<strong>${this.escaparHtml(estado)}</strong><br>`
       + `${count} prospecto${count === 1 ? '' : 's'}`
-      + (clientes > 0 ? ` · ${clientes} cliente${clientes === 1 ? '' : 's'}` : '');
+      + (clientes > 0 ? ` · ${clientes} ganado${clientes === 1 ? '' : 's'}` : '')
+      + (perdidos > 0 ? ` · ${perdidos} perdido${perdidos === 1 ? '' : 's'}` : '');
 
     const prospectos = this.detalleProspectosPorEstado[estado] ?? [];
     if (prospectos.length) {
@@ -232,9 +311,36 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
 
   private colorPorConteo(count: number): string {
     if (count === 0) return '#e9ecef';
-    const escala = ['#cfe2ff', '#9ec5fe', '#6ea8fe', '#3d8bfd', '#0d6efd', '#0a58ca'];
+    const escala = this.escalaColorSegunFiltro();
     const ratio = Math.min(1, count / (this.maxConteoEstado || 1));
     return escala[Math.min(escala.length - 1, Math.floor(ratio * (escala.length - 1)))];
+  }
+
+  // El relleno del estado toma el mismo color de la etapa filtrada (los mismos
+  // colores que ya usan los badges de etapa en el resto del CRM): si solo ves
+  // "Ganado" se pinta en verde, "Perdido" en rojo, "Negociación" en naranja, etc.
+  // Con "Todos" o varias etapas combinadas se queda en azul (total de prospectos).
+  private escalaColorSegunFiltro(): string[] {
+    if (this.etapasMapaSeleccionadas.size === 1) {
+      const [unica] = this.etapasMapaSeleccionadas;
+      const base = COLOR_BASE_ETAPA[this.getEtapa(unica)?.color ?? ''];
+      if (base) return this.gradienteDesdeColor(base);
+    }
+    return ['#cfe2ff', '#9ec5fe', '#6ea8fe', '#3d8bfd', '#0d6efd', '#0a58ca'];
+  }
+
+  // Interpola 6 tonos entre un tinte muy claro del color y el color base, para
+  // mantener la misma lógica de "más oscuro = más prospectos" con cualquier color.
+  private gradienteDesdeColor(hex: string): string[] {
+    const n = hex.replace('#', '');
+    const r = parseInt(n.substring(0, 2), 16);
+    const g = parseInt(n.substring(2, 4), 16);
+    const b = parseInt(n.substring(4, 6), 16);
+    const pasos = [0.18, 0.36, 0.54, 0.72, 0.9, 1];
+    return pasos.map(t => {
+      const mezclar = (c: number) => Math.round(255 + (c - 255) * t);
+      return `#${[mezclar(r), mezclar(g), mezclar(b)].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    });
   }
 
   private formatoCorto(monto: number): string {
@@ -284,35 +390,16 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
           // "Facturado por estado" no depende de que el cliente haya pasado por el CRM:
           // se calcula cruzando los conceptos de ingreso (Administración > Ingresos > Todas)
           // con el estado capturado en la ficha del cliente de Administración.
-          const conceptos: any[] = conceptosResult.status === 'fulfilled' ? (conceptosResult.value || []) : [];
+          this.conceptosIngresoCache = conceptosResult.status === 'fulfilled' ? (conceptosResult.value || []) : [];
           const respuestaClientes: any = clientesResult.status === 'fulfilled' ? clientesResult.value : [];
           const clientes = Array.isArray(respuestaClientes) ? respuestaClientes : respuestaClientes?.data ?? [];
-          const estadoPorEmpresa = new Map<string, string>();
+          this.estadoPorEmpresaAdminCache = new Map<string, string>();
           clientes.forEach((c: any) => {
             const clave = this.normalizarNombreEmpresa(c.company);
             const estado = normalizeEstadoMexicoName(c.state || '');
-            if (clave && estado) estadoPorEmpresa.set(clave, estado);
+            if (clave && estado) this.estadoPorEmpresaAdminCache.set(clave, estado);
           });
-          const facturado: Record<string, number> = {};
-          const montoPorClienteEstado = new Map<string, { estado: string; nombre: string; monto: number }>();
-          conceptos.forEach((c: any) => {
-            const estado = estadoPorEmpresa.get(this.normalizarNombreEmpresa(c.entityName));
-            if (!estado) return;
-            const monto = Number(c.totalFinal) || 0;
-            facturado[estado] = (facturado[estado] ?? 0) + monto;
-            const nombre = String(c.entityName ?? '').trim();
-            const clave = `${estado}|${this.normalizarNombreEmpresa(nombre)}`;
-            const actual = montoPorClienteEstado.get(clave);
-            if (actual) actual.monto += monto;
-            else montoPorClienteEstado.set(clave, { estado, nombre, monto });
-          });
-          const detalle: Record<string, { nombre: string; monto: number }[]> = {};
-          montoPorClienteEstado.forEach(({ estado, nombre, monto }) => {
-            (detalle[estado] ??= []).push({ nombre, monto });
-          });
-          Object.values(detalle).forEach(lista => lista.sort((a, b) => b.monto - a.monto));
-          this.facturadoPorEstado = facturado;
-          this.detalleFacturadoPorEstado = detalle;
+          this.recalcularFacturado();
           this.prepararResumen(prospectos, fechas);
           this.cargando = false;
         } catch (error) {
