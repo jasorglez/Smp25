@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.870 (26 Dic 26) Mapa: relleno por color de cada etapa',
+  version: '5.00.871 (26 Dic 26) Mapa: clic en chip activo lo aisla',
 };

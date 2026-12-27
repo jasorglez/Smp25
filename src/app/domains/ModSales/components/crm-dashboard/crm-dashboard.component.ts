@@ -124,9 +124,19 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
 
   // ── Mapa de prospectos por estado ───────────────────────────────────────
 
+  // Clic en una etapa INACTIVA: se agrega (permite armar combinaciones).
+  // Clic en una etapa ACTIVA dentro de un grupo más grande: la aísla (deja
+  // solo esa, en vez de simplemente quitarla y dejar las demás encendidas).
+  // Clic en la única etapa activa: la limpia (vuelve a "Ninguno").
   toggleEtapaMapa(valor: string) {
-    if (this.etapasMapaSeleccionadas.has(valor)) this.etapasMapaSeleccionadas.delete(valor);
-    else this.etapasMapaSeleccionadas.add(valor);
+    const esLaUnicaActiva = this.etapasMapaSeleccionadas.size === 1 && this.etapasMapaSeleccionadas.has(valor);
+    if (esLaUnicaActiva) {
+      this.etapasMapaSeleccionadas.delete(valor);
+    } else if (this.etapasMapaSeleccionadas.has(valor)) {
+      this.etapasMapaSeleccionadas = new Set([valor]);
+    } else {
+      this.etapasMapaSeleccionadas.add(valor);
+    }
     this.recalcularFacturado();
     this.calcularConteoPorEstado(this.prospectos);
   }
