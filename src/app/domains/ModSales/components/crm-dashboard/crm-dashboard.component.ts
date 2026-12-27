@@ -69,8 +69,8 @@ export class CrmDashboardComponent implements AfterViewChecked, OnDestroy {
   private conceptosIngresoCache: any[] = [];
   private estadoPorEmpresaAdminCache = new Map<string, string>();
 
-  // Filtro del mapa: por default se muestran todas las etapas del pipeline.
-  etapasMapaSeleccionadas = new Set(ESTADOS_PROSPECTO.map(e => e.value));
+  // Filtro del mapa: por default no hay ninguna etapa seleccionada.
+  etapasMapaSeleccionadas = new Set<string>();
 
   tab: 'crm' | 'kanban' | 'pos' | 'reportes' | 'mapa' = 'crm';
   idCompany = 0;
