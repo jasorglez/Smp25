@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.872 (26 Dic 26) Mapa: arranca en Ninguno por default',
+  version: '5.00.873 (27 Dic 26) Root ve todos los menus sin permisos',
 };

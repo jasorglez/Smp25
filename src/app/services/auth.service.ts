@@ -408,6 +408,7 @@ export class AuthService {
   }
 
   hasMasterPermission(masterPermissionKey: string): boolean {
+    if (this.isRoot()) return true;
     return this.userPermissions()?.[masterPermissionKey]?.active === true;
   }
 
@@ -422,12 +423,14 @@ export class AuthService {
   }
 
   hasDetailedPermission(masterPermissionKey: string, detailedPermissionKey: string): boolean {
+    if (this.isRoot()) return true;
     const section = this.userPermissions()?.[masterPermissionKey];
     const subSection = section?.children?.[detailedPermissionKey];
     return section?.active === true && subSection?.active === true;
   }
 
   hasSubDetailedPermission(masterPermissionKey: string, detailedPermissionKey: string, subdetailedPermissionKey: string): boolean {
+    if (this.isRoot()) return true;
     const section = this.userPermissions()?.[masterPermissionKey];
     const subSection = section?.children?.[detailedPermissionKey];
     const subSubSection = subSection?.children?.[subdetailedPermissionKey];
@@ -442,6 +445,8 @@ export class AuthService {
     capa: string,
     action: 'create' | 'read' | 'update' | 'delete'
   ): boolean {
+    if (this.isRoot()) return true;
+
     const section = this.userPermissions()?.[masterPermissionKey];
     const subSection = section?.children?.[detailedPermissionKey];
     const subSubSection = subSection?.children?.[subdetailedPermissionKey];
@@ -477,6 +482,8 @@ export class AuthService {
     subdetailedPermissionKey: string,
     action: 'create' | 'read' | 'update' | 'delete'
   ): boolean {
+    if (this.isRoot()) return true;
+
     const section = this.userPermissions()?.[masterPermissionKey];
     const subSection = section?.children?.[detailedPermissionKey];
     const subSubSection = subSection?.children?.[subdetailedPermissionKey];
