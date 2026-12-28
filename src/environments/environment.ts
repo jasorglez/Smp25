@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.873 (27 Dic 26) Root ve todos los menus sin permisos',
+  version: '5.00.874 (28 Dic 26) Bloquea borrar empleado con reportes diarios',
 };

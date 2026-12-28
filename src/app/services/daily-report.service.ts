@@ -104,6 +104,13 @@ export class DailyReportService {
     });
   }
 
+  getPersonnelUsageCount(idResource: number): Observable<{ idResource: number; count: number; inUse: boolean }> {
+    return this.http.get<{ idResource: number; count: number; inUse: boolean }>(
+      `${environment.urlSmp}/DailyReport/resource-usage/${idResource}`,
+      { headers: this.trackingService.getHeaders() }
+    );
+  }
+
   // Suma de Conceptos X PDF
 SumaReporte(
     resource: number,

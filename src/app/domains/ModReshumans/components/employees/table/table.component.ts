@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { AgGridModule } from 'ag-grid-angular';
 import { MultiLineEditorComponent } from 'app/shared/multi-line/multi-line-editor.component';
 import { EmployeesService } from 'app/services/employees.service';
+import { DailyReportService } from 'app/services/daily-report.service';
 import { InegiService } from 'app/services/inegi.service';
 import { SignalsService } from 'app/services/signals.service';
 import { ModalService } from 'app/services/modal.service';
@@ -52,6 +53,7 @@ export class EmployeesTableComponent implements CanComponentDeactivate {
   // Inject of new way for Angular 18
   private imageHandlerService = inject(ImageHandlerService);
   private employeeService = inject(EmployeesService);
+  private dailyReportService = inject(DailyReportService);
   private signalsService = inject(SignalsService);
   private modalServiceTable = inject(ModalService);
   private inegiService = inject(InegiService);
@@ -2254,40 +2256,61 @@ export class EmployeesTableComponent implements CanComponentDeactivate {
     }
 
     const id = selectedData.id;
-    selectedData.active = 0;
-    alerts
-      .confirmAlert(
-        'Eliminar empleado',
-        '¿Está seguro que desea eliminar este empleado?',
-        'warning',
-        'Sí, eliminar'
+
+    // Validar que el empleado no esté ya registrado en reportes diarios de OT
+    this.dailyReportService
+      .getPersonnelUsageCount(id)
+      .pipe(
+        catchError((error) => {
+          console.error('Error al validar uso del empleado en reportes diarios:', error);
+          return EMPTY;
+        })
       )
-      .then((result) => {
-        if (result.isConfirmed) {
-          this.employeeService
-            .deleteEmployee(id)
-            .pipe(
-              catchError((error) => {
-                alerts.basicAlert(
-                  'Eliminar empleado',
-                  'Error al eliminar el empleado.',
-                  'error'
-                );
-                console.error(error);
-                return EMPTY;
-              })
-            )
-            .subscribe(() => {
-              alerts.basicAlert(
-                'Empleado eliminado',
-                'El empleado se eliminó correctamente',
-                'success'
-              );
-              this.obtenerDatos();
-              this.notSavedChanges = false;
-              this.selectedRowData = null;
-            });
+      .subscribe((usage) => {
+        if (usage?.inUse) {
+          alerts.basicAlert(
+            'No se puede eliminar',
+            `Este empleado ya está registrado en ${usage.count} reporte(s) diario(s) de órdenes de trabajo. Elimínalo primero de esos reportes o márcalo como no vigente en lugar de eliminarlo.`,
+            'error'
+          );
+          return;
         }
+
+        selectedData.active = 0;
+        alerts
+          .confirmAlert(
+            'Eliminar empleado',
+            '¿Está seguro que desea eliminar este empleado?',
+            'warning',
+            'Sí, eliminar'
+          )
+          .then((result) => {
+            if (result.isConfirmed) {
+              this.employeeService
+                .deleteEmployee(id)
+                .pipe(
+                  catchError((error) => {
+                    alerts.basicAlert(
+                      'Eliminar empleado',
+                      'Error al eliminar el empleado.',
+                      'error'
+                    );
+                    console.error(error);
+                    return EMPTY;
+                  })
+                )
+                .subscribe(() => {
+                  alerts.basicAlert(
+                    'Empleado eliminado',
+                    'El empleado se eliminó correctamente',
+                    'success'
+                  );
+                  this.obtenerDatos();
+                  this.notSavedChanges = false;
+                  this.selectedRowData = null;
+                });
+            }
+          });
       });
   }
 

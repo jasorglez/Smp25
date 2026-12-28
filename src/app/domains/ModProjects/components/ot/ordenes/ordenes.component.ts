@@ -4732,7 +4732,10 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
 
   reportResourceLabel(kind: string, id: any, fallback = ''): string {
     const item = this.reportResourceCatalog(kind).find(row => String(row.id) === String(id));
-    return (item ? (kind === 'PERSONAL' ? item.name : item.description) : '') || fallback || (id ? `ID: ${id}` : '');
+    if (item) return kind === 'PERSONAL' ? item.name : item.description;
+    if (fallback) return fallback;
+    if (!id) return '';
+    return kind === 'PERSONAL' ? `Empleado dado de baja (ID ${id})` : `ID: ${id}`;
   }
 
   reportResourceEditorParams(kind: string, currentValue?: any): any {
