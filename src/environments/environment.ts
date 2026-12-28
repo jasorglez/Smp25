@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.876 (28 Dic 26) Ticket cobranza usa hora real del servidor',
+  version: '5.00.877 (28 Dic 26) Cobranza permite abonos mayores al saldo',
 };

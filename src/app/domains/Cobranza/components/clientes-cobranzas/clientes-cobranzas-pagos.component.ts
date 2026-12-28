@@ -186,7 +186,7 @@ import Swal from 'sweetalert2';
         <div class="modal-header"><h5 class="modal-title fs-6"><i class="bi bi-receipt-cutoff me-2"></i>{{ paymentEditId ? 'Editar abono' : 'Registrar abono' }} <small class="fw-normal text-muted" *ngIf="selectedLoan as loan">· Préstamo #{{ loan.id }}</small></h5><button type="button" class="btn-close" aria-label="Cerrar" (click)="cancelPayment()" [disabled]="saving"></button></div>
         <div class="modal-body" *ngIf="selectedLoan as loan"><div *ngIf="selectedInstallment as installment"><div class="small text-muted mb-2">{{ customer?.nameContact || customer?.company }} · Cuota {{ installment.numeroCuota }} · Saldo {{ loanBalance(loan) | currency:'MXN' }}</div><div class="row g-2 align-items-end">
               <div class="col-md-4"><label class="form-label small">Fecha recibida</label><div class="input-group input-group-sm"><input class="form-control" placeholder="dd/mm/aaaa" ngbDatepicker container="body" datepickerClass="cobranza-loan-datepicker" #abonoFechaPicker="ngbDatepicker" [(ngModel)]="abonoForm.fechaPago" (click)="abonoFechaPicker.open()" readonly><button type="button" class="btn btn-outline-secondary" aria-label="Elegir fecha recibida" (click)="abonoFechaPicker.toggle()"><i class="bi bi-calendar3"></i></button></div></div>
-              <div class="col-md-4"><label class="form-label small">Monto recibido (saldo préstamo: {{ loanBalance(loan) | currency:'MXN' }})</label><input ngbAutofocus class="form-control form-control-sm" type="number" min="0.01" step="0.01" [max]="loanBalance(loan)" [(ngModel)]="abonoForm.monto"></div>
+              <div class="col-md-4"><label class="form-label small">Monto recibido (saldo préstamo: {{ loanBalance(loan) | currency:'MXN' }})</label><div class="input-group input-group-sm"><input ngbAutofocus class="form-control" type="number" min="0.01" step="0.01" [(ngModel)]="abonoForm.monto"><button type="button" class="btn btn-outline-secondary" title="Llenar con el saldo total del préstamo" (click)="abonoForm.monto = loanBalance(loan)"><i class="bi bi-cash-coin"></i> Liquidar</button></div></div>
               <div class="col-md-4"><label class="form-label small" [for]="'cobranza-tipo-' + installment.id">Tipo de pago <button type="button" class="btn btn-link btn-sm p-0" (click)="addPaymentType()" [disabled]="savingPaymentType" title="Agregar tipo de pago"><i class="bi bi-plus-circle"></i></button></label><ng-select class="cobranza-select" [labelForId]="'cobranza-tipo-' + installment.id" [(ngModel)]="abonoForm.idTipoPago" [clearable]="false" [searchable]="false" appendTo="body" placeholder="Seleccionar" notFoundText="Sin tipos de pago"><ng-option *ngFor="let type of paymentTypes" [value]="type.id">{{ type.description }}</ng-option></ng-select></div>
               <div class="col-md-6"><label class="form-label small" [for]="'cobranza-responsable-' + installment.id">Responsable del cobro</label><ng-select class="cobranza-select" [labelForId]="'cobranza-responsable-' + installment.id" [(ngModel)]="abonoForm.idUsuarioCobrador" [clearable]="true" [searchable]="true" appendTo="body" placeholder="Sin asignar" notFoundText="Sin usuarios"><ng-option *ngFor="let user of users" [value]="user.id">{{ user.displayName || user.usersmall || user.email || ('Usuario ' + user.id) }}</ng-option></ng-select></div>
               <div class="col-md-6"><label class="form-label small" [for]="'cobranza-origen-' + installment.id">Recibido en</label><ng-select class="cobranza-select" [labelForId]="'cobranza-origen-' + installment.id" [(ngModel)]="abonoForm.origenCobro" (change)="onPaymentOriginChange()" [clearable]="false" [searchable]="false" appendTo="body"><ng-option value="DOMICILIO">Domicilio del cliente</ng-option><ng-option value="NEGOCIO">Caja del negocio</ng-option></ng-select></div>
@@ -993,7 +993,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
   async updatePayment(installment: any): Promise<void> {
     if (!this.paymentEditId || this.saving) return;
     const form = { ...this.abonoForm }, amount = Number(form.monto);
-    if (!form.fechaPago || !Number.isFinite(amount) || amount <= 0 || amount > this.loanBalance(this.selectedLoan)) { alerts.basicAlert('Monto no válido', 'Captura un monto mayor a cero que no supere el saldo pendiente del préstamo.', 'warning'); return; }
+    if (!form.fechaPago || !Number.isFinite(amount) || amount <= 0) { alerts.basicAlert('Monto no válido', 'Captura un monto mayor a cero.', 'warning'); return; }
     if (!form.idTipoPago) { alerts.basicAlert('Tipo de pago requerido', 'Selecciona cómo se recibió el abono.', 'warning'); return; }
     if (form.origenCobro === 'NEGOCIO' && !form.idCajeroTurno) { alerts.basicAlert('Caja requerida', 'Selecciona una caja de cobranza abierta.', 'warning'); return; }
     this.saving = true;
@@ -1011,7 +1011,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     const amount = Number(paymentForm.monto);
     const loan = this.loans.find(item => Number(item.id) === Number(installment.idPrestamo));
     const loanBalance = loan ? this.loanBalance(loan) : 0;
-    if (!paymentForm.fechaPago || !Number.isFinite(amount) || amount <= 0 || amount > loanBalance) { alerts.basicAlert('Monto no válido', `Captura un monto mayor a cero que no supere el saldo del préstamo (${this.money(loanBalance)}).`, 'warning'); return; }
+    if (!paymentForm.fechaPago || !Number.isFinite(amount) || amount <= 0) { alerts.basicAlert('Monto no válido', 'Captura un monto mayor a cero.', 'warning'); return; }
     if (!paymentForm.idTipoPago) { alerts.basicAlert('Tipo de pago requerido', 'Selecciona cómo se recibió el abono.', 'warning'); return; }
     if (paymentForm.origenCobro === 'NEGOCIO' && !paymentForm.idCajeroTurno) { alerts.basicAlert('Caja requerida', 'Abre y selecciona una caja de cobranza para registrar este pago.', 'warning'); return; }
     this.saving = true;
@@ -1040,6 +1040,7 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
         id: saved?.id, fecha: paymentForm.fechaPago, hora: horaCobro, monto: amount,
         saldoInicial: this.payableTotal(loan), saldoAnterior: loanBalance,
         saldoPendiente: Math.max(0, loanBalance - amount),
+        montoAFavor: Math.max(0, amount - loanBalance),
         tipoPago: this.paymentTypes.find(item => item.id === paymentForm.idTipoPago)?.description || 'Pago',
         cliente: this.customer?.nameContact || this.customer?.company || 'Cliente',
         prestamo: installment.idPrestamo, capitalPrestamo: Number(loan.montoTotal || 0),

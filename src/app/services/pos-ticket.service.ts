@@ -79,7 +79,7 @@ export class PosTicketService {
     this.cobranzaLogoCache.set(companyId, null);
   }
 
-  async printCobranza(payment: { id: number; fecha: string; hora?: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }): Promise<void> {
+  async printCobranza(payment: { id: number; fecha: string; hora?: string; monto: number; saldoInicial: number; saldoAnterior: number; saldoPendiente: number; montoAFavor?: number; tipoPago: string; cliente: string; prestamo: number; capitalPrestamo: number; interesTotal: number; cuota: number; numeroPagos: number; cobrador: string; empresaId: number }): Promise<void> {
     await this.prepareCobranzaLogo(payment.empresaId);
     const logo = this.cobranzaLogoCache.get(payment.empresaId) || null;
     const money = (amount: number) => '$' + new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
@@ -123,6 +123,10 @@ export class PosTicketService {
         { text: money(payment.monto), bold: true, fontSize: 20, alignment: 'center', margin: [0, 0, 0, 6] },
         { text: 'SALDO ACTUAL', bold: true, fontSize: 11, alignment: 'center' },
         { text: money(payment.saldoPendiente), bold: true, fontSize: 18, alignment: 'center', margin: [0, 0, 0, 6] },
+        ...(payment.montoAFavor && payment.montoAFavor > 0 ? [
+          { text: 'SALDO A FAVOR DEL CLIENTE', bold: true, fontSize: 10, alignment: 'center', color: '#1a7a3c' },
+          { text: money(payment.montoAFavor), bold: true, fontSize: 14, alignment: 'center', color: '#1a7a3c', margin: [0, 0, 0, 6] },
+        ] : []),
         { text: 'FORMA DE PAGO:' },
         { text: upper(payment.tipoPago), margin: [0, 0, 0, 4] },
         { text: 'FECHA Y HORA:' },
