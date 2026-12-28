@@ -1029,8 +1029,15 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
       const collector = this.users.find(user => Number(user.id) === Number(paymentForm.idUsuarioCobrador));
       const selectedCollectorId = Number(paymentForm.idUsuarioCobrador || this.signalsService.getIdUSer()() || 0);
       const collectorName = collector?.displayName || ((!selectedCollectorId || selectedCollectorId === Number(this.signalsService.getIdUSer()())) ? this.signalsService.getDisplayName()() : '') || collector?.usersmall || 'COBRADOR';
+      // Usa la hora real guardada por el servidor (abono.inicio) en vez de la hora del
+      // navegador al imprimir: si tardas en abrir el ticket, la del navegador ya no coincide
+      // con el momento real del cobro.
+      const savedInicio = saved?.inicio ? new Date(saved.inicio) : null;
+      const horaCobro = savedInicio && !isNaN(savedInicio.getTime())
+        ? savedInicio.toLocaleTimeString('es-MX', { hour12: false })
+        : undefined;
       const receipt = {
-        id: saved?.id, fecha: paymentForm.fechaPago, monto: amount,
+        id: saved?.id, fecha: paymentForm.fechaPago, hora: horaCobro, monto: amount,
         saldoInicial: this.payableTotal(loan), saldoAnterior: loanBalance,
         saldoPendiente: Math.max(0, loanBalance - amount),
         tipoPago: this.paymentTypes.find(item => item.id === paymentForm.idTipoPago)?.description || 'Pago',
