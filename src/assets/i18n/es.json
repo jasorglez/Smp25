@@ -477,6 +477,7 @@
           "deletePersonnelTitle": "Eliminación personal",
           "deletePhotoTitle": "Eliminación foto",
           "deleteReportTitle": "Eliminación reporte",
+          "deleteSelectedWorkOrders": "Sí, eliminar {{count}} OT(s)",
           "deleteVideoTitle": "Eliminación video",
           "deleteWorkOrdersError": "Error al intentar eliminar la operación.",
           "doneTitle": "Listo",

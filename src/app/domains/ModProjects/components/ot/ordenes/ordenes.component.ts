@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { OtService } from 'app/services/ot.service';
 import { DailyReportService } from 'app/services/daily-report.service';
 import { LogbookService } from 'app/services/logbook.service';
+import { InandoutService } from 'app/services/inandout.service';
 import pdfMake from 'pdfmake/build/pdfmake';
 import { SignalsService } from 'app/services/signals.service';
 import { SignalrService } from 'app/services/signalr.service';
@@ -168,6 +169,7 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
   private otService = inject(OtService);
   private equipmentService = inject(EquipmentService);
   private dailyReportService = inject(DailyReportService);
+  private inandoutService = inject(InandoutService);
   private logbookService = inject(LogbookService);
   public signalsService = inject(SignalsService);
   private trackingService = inject(TrackingService);
@@ -2178,42 +2180,58 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
     });
 
     try {
-      // 1. Verificar qué OTs tienen reportes diarios y cuáles no
+      // 1. Verificar qué OTs tienen reportes diarios, bitácora o movimientos de almacén
       const verificaciones = await Promise.all(
         otsToDelete.map(async (ot) => {
+          const idOt = Number(ot.id);
+          let cantidadReportes = 0;
+          let tieneMovimientosAlmacen = false;
           try {
-            const reportResponse = await firstValueFrom(this.dailyReportService.getDailyReportsByOt(Number(ot.id)));
-            const tieneReportes = reportResponse.success && reportResponse.data && reportResponse.data.length > 0;
-            return {
-              ot,
-              tieneReportes,
-              cantidadReportes: tieneReportes ? reportResponse.data.length : 0
-            };
+            const reportResponse = await firstValueFrom(this.dailyReportService.getDailyReportsByOt(idOt));
+            cantidadReportes = reportResponse.success && reportResponse.data ? reportResponse.data.length : 0;
           } catch (error) {
             console.error(`Error al verificar reportes de OT ${ot.otNumber}:`, error);
-            return { ot, tieneReportes: false, cantidadReportes: 0 };
           }
+          try {
+            const usage = await firstValueFrom(this.inandoutService.getOtUsageCount(idOt));
+            tieneMovimientosAlmacen = !!usage?.inUse;
+          } catch (error) {
+            console.error(`Error al verificar movimientos de almacén de OT ${ot.otNumber}:`, error);
+          }
+          return {
+            ot,
+            tieneReportes: cantidadReportes > 0,
+            cantidadReportes,
+            tieneMovimientosAlmacen,
+            tieneDatos: cantidadReportes > 0 || tieneMovimientosAlmacen
+          };
         })
       );
 
       // 2. Separar OTs que se pueden eliminar de las que no
-      const otsEliminables = verificaciones.filter(v => !v.tieneReportes).map(v => v.ot);
-      const otsNoEliminables = verificaciones.filter(v => v.tieneReportes);
+      const otsEliminables = verificaciones.filter(v => !v.tieneDatos).map(v => v.ot);
+      const otsNoEliminables = verificaciones.filter(v => v.tieneDatos);
+      const motivo = (v: typeof verificaciones[number]) => {
+        const partes: string[] = [];
+        if (v.tieneReportes) partes.push(`${v.cantidadReportes} reporte(s) diario(s)`);
+        if (v.tieneMovimientosAlmacen) partes.push('movimientos de almacén');
+        return partes.join(' y ');
+      };
 
       // Cerrar el loading
       Swal.close();
 
       // 3. Mostrar resumen al usuario
       if (otsEliminables.length === 0) {
-        // Todas las OTs tienen reportes, ninguna puede eliminarse
+        // Todas las OTs tienen datos asociados, ninguna puede eliminarse
         await Swal.fire({
           title: 'No se puede eliminar ninguna OT',
           html: `
-            <p class="mb-3">Todas las OTs seleccionadas (${otsToDelete.length}) tienen reportes diarios asociados y no pueden eliminarse.</p>
+            <p class="mb-3">Todas las OTs seleccionadas (${otsToDelete.length}) tienen datos asociados (reportes diarios y/o movimientos de almacén) y no pueden eliminarse.</p>
             <div class="alert alert-info text-start">
-              <small><strong>OTs con reportes:</strong></small>
+              <small><strong>OTs con datos:</strong></small>
               <ul class="mb-0 small" style="max-height: 200px; overflow-y: auto;">
-                ${otsNoEliminables.map(v => `<li>OT ${v.ot.otNumber} - ${v.cantidadReportes} reporte(s)</li>`).join('')}
+                ${otsNoEliminables.map(v => `<li>OT ${v.ot.otNumber} - ${motivo(v)}</li>`).join('')}
               </ul>
             </div>
           `,
@@ -2239,7 +2257,7 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
           <div class="alert alert-warning text-start mb-0">
             <small><strong>✗ OTs que NO se pueden eliminar (${otsNoEliminables.length}):</strong></small>
             <ul class="mb-0 small" style="max-height: 150px; overflow-y: auto;">
-              ${otsNoEliminables.map(v => `<li>OT ${v.ot.otNumber} - tiene ${v.cantidadReportes} reporte(s)</li>`).join('')}
+              ${otsNoEliminables.map(v => `<li>OT ${v.ot.otNumber} - tiene ${motivo(v)}</li>`).join('')}
             </ul>
           </div>
         `;
@@ -2304,9 +2322,10 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
 
           // Pequeña pausa para actualización visual
           await new Promise(resolve => setTimeout(resolve, 50));
-        } catch (error) {
+        } catch (error: any) {
           console.error(`Error al eliminar OT ${ot.otNumber}:`, error);
-          errors.push(`OT "${ot.otNumber}": Error al eliminar del servidor.`);
+          const serverMessage = error?.error?.Message || error?.error?.message;
+          errors.push(`OT "${ot.otNumber}": ${serverMessage || 'Error al eliminar del servidor.'}`);
         }
       }
 
@@ -4492,7 +4511,15 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
         } else {
           // Si existe en el servidor, eliminarlo
           this.dailyReportService.deleteDailyReport(Number(id)).subscribe({
-            next: () => {
+            next: (response: any) => {
+              if (response?.success === false) {
+                alerts.basicAlert(
+                  this.t('alerts.deleteEntryTitle'),
+                  response.message || this.t('alerts.entryDeleteFailed'),
+                  'error'
+                );
+                return;
+              }
               alerts.basicAlert(
                 this.t('alerts.deleteEntryTitle'),
                 this.t('alerts.entryDeleted'),
@@ -4501,10 +4528,11 @@ export class OrdenesComponent implements OnInit, OnDestroy, OnChanges {
               this.loadDailyReports();
               this.notSavedChanges = false;
             },
-            error: (error) => {
+            error: (error: any) => {
+              const serverMessage = error?.error?.message || error?.error?.Message;
               alerts.basicAlert(
                 this.t('alerts.deleteEntryTitle'),
-                this.t('alerts.entryDeleteFailed'),
+                serverMessage || this.t('alerts.entryDeleteFailed'),
                 'error'
               );
               console.error(error);

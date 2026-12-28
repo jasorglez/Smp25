@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.874 (28 Dic 26) Bloquea borrar empleado con reportes diarios',
+  version: '5.00.875 (28 Dic 26) Bloquea borrar OT/reporte con datos huerfanos',
 };
