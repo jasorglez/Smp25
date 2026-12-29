@@ -202,6 +202,10 @@ export class CustomersService {
     return this.http.put<void>(`${environment.urlAdministration}/PrestamosCobranza/cuota/${installmentId}/fecha`, data, { headers: this.trackingService.getHeaders() });
   }
 
+  deactivateCobranzaLoan(loanId: number): Observable<void> {
+    return this.http.delete<void>(`${environment.urlAdministration}/PrestamosCobranza/prestamo/${loanId}`, { headers: this.trackingService.getHeaders() });
+  }
+
   deactivateCobranzaInstallment(installmentId: number): Observable<void> {
     if (this.cobranzaOffline.isOffline) return from(this.deactivateLocalInstallment(installmentId));
     return this.http.delete<void>(`${environment.urlAdministration}/PrestamosCobranza/cuota/${installmentId}`, { headers: this.trackingService.getHeaders() });

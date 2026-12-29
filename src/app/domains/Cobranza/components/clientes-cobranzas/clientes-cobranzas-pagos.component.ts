@@ -118,6 +118,7 @@ import Swal from 'sweetalert2';
             <button class="btn btn-sm btn-outline-danger" (click)="generatePromissoryNote(loan)" [disabled]="saving" title="Ver pagaré PDF"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
             <button class="btn btn-sm btn-primary position-relative" (click)="saveSchedule(loan)" [disabled]="saving || (!hasChanges(loan) && !hasActiveEditor(loan))"><i class="bi bi-floppy"></i> Guardar<span *ngIf="hasChanges(loan)" class="position-absolute top-0 start-100 translate-middle p-2 bg-danger border border-light rounded-circle"></span></button>
             <button class="btn btn-sm btn-warning" (click)="revertChanges(loan)" [disabled]="saving || !hasChanges(loan)"><i class="bi bi-arrow-clockwise"></i> Deshacer</button>
+            <button class="btn btn-sm btn-outline-danger ms-auto" (click)="deactivateLoan(loan)" [disabled]="saving" title="Dar de baja este préstamo (cliente inlocalizable, ya no se va a cobrar)"><i class="bi bi-slash-circle"></i> Dar de baja</button>
             </ng-container>
           </div>
         </div>
@@ -1070,6 +1071,26 @@ export class ClientesCobranzasPagosComponent implements OnChanges, OnDestroy {
     this.customersService.deactivateCobranzaInstallment(installment.id).subscribe({
       next: () => { this.loadLoans(); this.balancesChanged.emit(); },
       error: error => { console.error(error); alerts.basicAlert('Error', error?.error?.error || 'No se pudo borrar la letra.', 'error'); }
+    });
+  }
+
+  async deactivateLoan(loan: any): Promise<void> {
+    if (this.saving) return;
+    const result = await alerts.confirmAlert(
+      'Dar de baja este préstamo',
+      `¿Seguro que quieres dar de baja el préstamo #${loan.id}? No se borra nada, solo deja de aparecer como activo en reportes y en la lista de cobranza (el historial de abonos se conserva).`,
+      'warning', 'Sí, dar de baja'
+    );
+    if (!result.isConfirmed) return;
+    this.saving = true;
+    this.customersService.deactivateCobranzaLoan(Number(loan.id)).subscribe({
+      next: async () => {
+        this.saving = false;
+        const items = await firstValueFrom(this.customersService.getCobranzaLoans(Number(this.customer.id)));
+        this.setLoans(items); this.balancesChanged.emit();
+        alerts.basicAlert('Préstamo dado de baja', 'Ya no aparecerá como activo.', 'success');
+      },
+      error: error => { this.saving = false; console.error(error); alerts.basicAlert('Error', error?.error?.error || 'No se pudo dar de baja el préstamo.', 'error'); }
     });
   }
 }
