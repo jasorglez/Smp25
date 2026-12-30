@@ -1151,15 +1151,17 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       for (const [collectorId, entries] of sortedGroups) {
         content.push({ text: `${this.collectorName(collectorId)}  ·  ${entries.length} préstamo(s)`, bold: true, fontSize: 11, margin: [0, 9, 0, 4], headlineLevel: 1 });
         const rows: any[][] = [[
-          { text: 'Préstamo', bold: true }, { text: 'Cliente', bold: true }, { text: 'Teléfono', bold: true }, { text: 'Dirección', bold: true },
+          { text: '#', bold: true }, { text: 'Préstamo', bold: true }, { text: 'Cliente', bold: true }, { text: 'Teléfono', bold: true }, { text: 'Dirección', bold: true },
           { text: 'Monto (capital)', bold: true, alignment: 'right' }, { text: 'Programado', bold: true, alignment: 'right' },
           { text: 'Abonado', bold: true, alignment: 'right' }, { text: 'Saldo', bold: true, alignment: 'right' },
         ]];
-        let groupMonto = 0, groupProgramado = 0, groupAbonado = 0;
+        let groupMonto = 0, groupProgramado = 0, groupAbonado = 0, consecutivo = 0;
         for (const { loan, customer } of entries) {
           const monto = loanCapital(loan), programado = loanScheduled(loan), abonado = loanPaid(loan), saldo = Math.max(0, programado - abonado);
           groupMonto += monto; groupProgramado += programado; groupAbonado += abonado;
+          consecutivo++;
           rows.push([
+            consecutivo,
             loan.numeroNotaVenta || `#${loan.id}`,
             customer?.nameContact || customer?.company || loan.cliente || `Cliente #${loan.idCustomer}`,
             customer?.phone || customer?.mobile || '',
@@ -1169,13 +1171,13 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
           ]);
         }
         rows.push([
-          { text: `Subtotal ${this.collectorName(collectorId)}`, bold: true, colSpan: 4 }, {}, {}, {},
+          { text: `Subtotal ${this.collectorName(collectorId)}`, bold: true, colSpan: 5 }, {}, {}, {}, {},
           { text: money(groupMonto), bold: true, alignment: 'right' }, { text: money(groupProgramado), bold: true, alignment: 'right' },
           { text: money(groupAbonado), bold: true, alignment: 'right' },
           { text: money(Math.max(0, groupProgramado - groupAbonado)), bold: true, alignment: 'right' },
         ]);
         totalMonto += groupMonto; totalProgramado += groupProgramado; totalAbonado += groupAbonado;
-        content.push({ table: { headerRows: 1, widths: [85, 115, 80, '*', 65, 65, 65, 65], body: rows }, layout: 'lightHorizontalLines', fontSize: 8, margin: [0, 0, 0, 5] });
+        content.push({ table: { headerRows: 1, widths: [16, 65, 100, 65, '*', 58, 58, 58, 58], body: rows }, layout: 'lightHorizontalLines', fontSize: 7, margin: [0, 0, 0, 5] });
       }
       if (sortedGroups.length) {
         content.push({
