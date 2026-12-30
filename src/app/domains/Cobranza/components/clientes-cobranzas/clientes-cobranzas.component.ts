@@ -1128,18 +1128,70 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         { text: 'PRÉSTAMOS POR COBRADOR', bold: true, fontSize: 15, margin: [0, 0, 0, 4] },
         { text: `Fecha de emisión: ${new Date().toLocaleDateString('es-MX')}   ·   Préstamos: ${(loans || []).length}`, margin: [0, 0, 0, 12] },
       ];
+      const money = (value: number) => '$' + new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0);
+      // Misma logica que cobranza-dashboard.component.ts (calculate()): "Monto" = capital
+      // (montoTotal, igual que "Cartera otorgada"); "Programado" = capital+interes por cuota
+      // (igual que scheduledTotal, base de "Saldo por cobrar"); "Abonado" prefiere
+      // cuota.montoAplicado y solo suma los abonos si no viene ese campo, para cuadrar exacto
+      // con "Total recuperado". Si no cuadran estas dos vistas, es la misma fuente de datos
+      // (getCobranzaDashboard) calculada distinto -> hay que igualar la formula, no los datos.
+      const loanCapital = (loan: any) => Number(loan.montoTotal || 0);
+      const loanScheduled = (loan: any) => (loan.cuotas || []).filter((cuota: any) => cuota.active !== false)
+        .reduce((sum: number, cuota: any) => sum + Number(cuota.montoProgramado || 0), 0);
+      const loanPaid = (loan: any) => (loan.cuotas || []).filter((cuota: any) => cuota.active !== false)
+        .reduce((sum: number, cuota: any) => {
+          const abonos = (cuota.abonos || []).filter((abono: any) => abono.active !== false);
+          const paid = Number.isFinite(Number(cuota.montoAplicado)) ? Number(cuota.montoAplicado)
+            : abonos.reduce((s: number, abono: any) => s + Number(abono.monto || 0), 0);
+          return sum + paid;
+        }, 0);
       const sortedGroups = [...groups.entries()].sort(([a], [b]) => this.collectorName(a).localeCompare(this.collectorName(b), 'es'));
       if (!sortedGroups.length) content.push({ text: 'No hay préstamos activos registrados para esta empresa.' });
+      let totalMonto = 0, totalProgramado = 0, totalAbonado = 0;
       for (const [collectorId, entries] of sortedGroups) {
         content.push({ text: `${this.collectorName(collectorId)}  ·  ${entries.length} préstamo(s)`, bold: true, fontSize: 11, margin: [0, 9, 0, 4], headlineLevel: 1 });
-        const rows: any[][] = [[{ text: 'Préstamo', bold: true }, { text: 'Cliente', bold: true }, { text: 'Teléfono', bold: true }, { text: 'Dirección', bold: true }]];
-        for (const { loan, customer } of entries) rows.push([
-          loan.numeroNotaVenta || `#${loan.id}`,
-          customer?.nameContact || customer?.company || loan.cliente || `Cliente #${loan.idCustomer}`,
-          customer?.phone || customer?.mobile || '',
-          [customer?.address, customer?.neighborhood, customer?.city, customer?.state, customer?.cp].filter(Boolean).join(', '),
+        const rows: any[][] = [[
+          { text: 'Préstamo', bold: true }, { text: 'Cliente', bold: true }, { text: 'Teléfono', bold: true }, { text: 'Dirección', bold: true },
+          { text: 'Monto (capital)', bold: true, alignment: 'right' }, { text: 'Programado', bold: true, alignment: 'right' },
+          { text: 'Abonado', bold: true, alignment: 'right' }, { text: 'Saldo', bold: true, alignment: 'right' },
+        ]];
+        let groupMonto = 0, groupProgramado = 0, groupAbonado = 0;
+        for (const { loan, customer } of entries) {
+          const monto = loanCapital(loan), programado = loanScheduled(loan), abonado = loanPaid(loan), saldo = Math.max(0, programado - abonado);
+          groupMonto += monto; groupProgramado += programado; groupAbonado += abonado;
+          rows.push([
+            loan.numeroNotaVenta || `#${loan.id}`,
+            customer?.nameContact || customer?.company || loan.cliente || `Cliente #${loan.idCustomer}`,
+            customer?.phone || customer?.mobile || '',
+            [customer?.address, customer?.neighborhood, customer?.city, customer?.state, customer?.cp].filter(Boolean).join(', '),
+            { text: money(monto), alignment: 'right' }, { text: money(programado), alignment: 'right' },
+            { text: money(abonado), alignment: 'right' }, { text: money(saldo), alignment: 'right' },
+          ]);
+        }
+        rows.push([
+          { text: `Subtotal ${this.collectorName(collectorId)}`, bold: true, colSpan: 4 }, {}, {}, {},
+          { text: money(groupMonto), bold: true, alignment: 'right' }, { text: money(groupProgramado), bold: true, alignment: 'right' },
+          { text: money(groupAbonado), bold: true, alignment: 'right' },
+          { text: money(Math.max(0, groupProgramado - groupAbonado)), bold: true, alignment: 'right' },
         ]);
-        content.push({ table: { headerRows: 1, widths: [90, 130, 90, '*'], body: rows }, layout: 'lightHorizontalLines', fontSize: 8, margin: [0, 0, 0, 5] });
+        totalMonto += groupMonto; totalProgramado += groupProgramado; totalAbonado += groupAbonado;
+        content.push({ table: { headerRows: 1, widths: [85, 115, 80, '*', 65, 65, 65, 65], body: rows }, layout: 'lightHorizontalLines', fontSize: 8, margin: [0, 0, 0, 5] });
+      }
+      if (sortedGroups.length) {
+        content.push({
+          table: {
+            widths: ['*', 65, 65, 65, 65],
+            body: [[
+              { text: 'TOTAL GENERAL', bold: true, fontSize: 10 },
+              { text: money(totalMonto), bold: true, fontSize: 10, alignment: 'right' },
+              { text: money(totalProgramado), bold: true, fontSize: 10, alignment: 'right' },
+              { text: money(totalAbonado), bold: true, fontSize: 10, alignment: 'right' },
+              { text: money(Math.max(0, totalProgramado - totalAbonado)), bold: true, fontSize: 10, alignment: 'right' },
+            ]],
+          },
+          layout: 'noBorders', margin: [0, 10, 0, 0],
+        });
+        content.push({ text: '"Monto (capital)" cuadra con "Cartera otorgada" del dashboard · "Programado − Abonado" cuadra con "Saldo por cobrar".', fontSize: 7, italics: true, color: '#666', margin: [0, 4, 0, 0] });
       }
       const safeDate = new Date().toISOString().slice(0, 10);
       await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageOrientation: 'landscape', pageMargins: [30, 30, 30, 30], content }), 'Préstamos por cobrador', `Prestamos_por_cobrador_${safeDate}.pdf`);

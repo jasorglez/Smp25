@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.878 (28 Dic 26) Cobranza: dar de baja prestamo completo',
+  version: '5.00.880 (29 Dic 26) Reporte por cobrador cuadra con dashboard cartera',
 };
