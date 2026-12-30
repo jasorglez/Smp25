@@ -33,6 +33,12 @@
       </section>
     </div>
 
+    <section class="panel collector-panel">
+      <div class="panel-head"><div><span class="section-kicker">CARTERA</span><h3>Cartera pendiente por cobrador</h3></div><span class="muted">Saldo (programado − abonado)</span></div>
+      <apx-chart *ngIf="collectorCategories.length" [series]="collectorSeries" [chart]="collectorChart" [xaxis]="{ categories: collectorCategories, labels: { formatter: money } }" [plotOptions]="collectorPlot" [colors]="collectorColors" [legend]="{ show: false }" [dataLabels]="{ enabled: true, formatter: money }" [tooltip]="{ y: { formatter: money } }" [noData]="chartNoData"></apx-chart>
+      <div *ngIf="!collectorCategories.length" class="empty-chart">No hay saldo pendiente asignado a cobradores todavía.</div>
+    </section>
+
     <div class="callout-grid"><div class="callout green-callout"><i class="bi bi-calendar-check"></i><div><span>Cobrado este mes</span><strong>{{ money(collectedThisMonth) }}</strong></div></div><div class="callout blue-callout"><i class="bi bi-calendar-week"></i><div><span>Por cobrar en 7 días</span><strong>{{ money(dueNextSeven) }}</strong></div></div></div>
 
     <div class="list-grid">

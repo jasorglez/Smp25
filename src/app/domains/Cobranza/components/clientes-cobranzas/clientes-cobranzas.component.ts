@@ -1148,6 +1148,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
       const sortedGroups = [...groups.entries()].sort(([a], [b]) => this.collectorName(a).localeCompare(this.collectorName(b), 'es'));
       if (!sortedGroups.length) content.push({ text: 'No hay préstamos activos registrados para esta empresa.' });
       let totalMonto = 0, totalProgramado = 0, totalAbonado = 0;
+      const collectorBalances: { name: string; saldo: number }[] = [];
       for (const [collectorId, entries] of sortedGroups) {
         content.push({ text: `${this.collectorName(collectorId)}  ·  ${entries.length} préstamo(s)`, bold: true, fontSize: 11, margin: [0, 9, 0, 4], headlineLevel: 1 });
         const rows: any[][] = [[
@@ -1177,6 +1178,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
           { text: money(Math.max(0, groupProgramado - groupAbonado)), bold: true, alignment: 'right' },
         ]);
         totalMonto += groupMonto; totalProgramado += groupProgramado; totalAbonado += groupAbonado;
+        collectorBalances.push({ name: this.collectorName(collectorId), saldo: Math.max(0, groupProgramado - groupAbonado) });
         content.push({ table: { headerRows: 1, widths: [16, 65, 100, 65, '*', 58, 58, 58, 58], body: rows }, layout: 'lightHorizontalLines', fontSize: 7, margin: [0, 0, 0, 5] });
       }
       if (sortedGroups.length) {
@@ -1194,6 +1196,26 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
           layout: 'noBorders', margin: [0, 10, 0, 0],
         });
         content.push({ text: '"Monto (capital)" cuadra con "Cartera otorgada" del dashboard · "Programado − Abonado" cuadra con "Saldo por cobrar".', fontSize: 7, italics: true, color: '#666', margin: [0, 4, 0, 0] });
+      }
+      // Misma grafica que "Cartera pendiente por cobrador" del dashboard (cobranza-dashboard.component.ts):
+      // una barra por cobrador con su Saldo (Programado - Abonado), ordenadas de mayor a menor.
+      const chartBalances = collectorBalances.filter(item => item.saldo > 0).sort((a, b) => b.saldo - a.saldo);
+      if (chartBalances.length) {
+        content.push({ text: '', pageBreak: 'before' });
+        content.push({ text: 'CARTERA PENDIENTE POR COBRADOR', bold: true, fontSize: 15, margin: [0, 0, 0, 10] });
+        const maxBalance = Math.max(...chartBalances.map(item => item.saldo));
+        const barMaxWidth = 460;
+        content.push({
+          table: {
+            widths: [150, barMaxWidth + 10, 85],
+            body: chartBalances.map(item => [
+              { text: item.name, fontSize: 9, margin: [0, 6, 0, 0] },
+              { canvas: [{ type: 'rect', x: 0, y: 3, w: Math.max(2, (item.saldo / maxBalance) * barMaxWidth), h: 14, color: '#f59e0b' }] },
+              { text: money(item.saldo), fontSize: 9, bold: true, alignment: 'right', margin: [0, 6, 0, 0] },
+            ]),
+          },
+          layout: 'noBorders', margin: [0, 0, 0, 6],
+        });
       }
       const safeDate = new Date().toISOString().slice(0, 10);
       await this.pdfPreview.show((pdfMake as any).createPdf({ pageSize: 'LETTER', pageOrientation: 'landscape', pageMargins: [30, 30, 30, 30], content }), 'Préstamos por cobrador', `Prestamos_por_cobrador_${safeDate}.pdf`);

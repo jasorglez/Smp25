@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.881 (29 Dic 26) Reporte por cobrador: consecutivo y mas espacio a direccion',
+  version: '5.00.882 (30 Dic 26) Cartera por cobrador: grafica en dashboard y en reporte',
 };
