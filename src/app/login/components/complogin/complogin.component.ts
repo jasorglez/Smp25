@@ -82,6 +82,10 @@ export class ComploginComponent implements OnInit, OnDestroy {
   valorcapturado = '' ;
   loginCardPositionClass = 'corner-top-left';
 
+  private setRandomCardPosition(): void {
+    const positions = ['corner-top-left', 'corner-top-right', 'corner-bottom-left', 'corner-bottom-right'];
+    this.loginCardPositionClass = positions[Math.floor(Math.random() * positions.length)];
+  }
 
   ngOnInit(): void {
     if (this.cobranzaOffline.isOffline) {
@@ -130,12 +134,6 @@ export class ComploginComponent implements OnInit, OnDestroy {
         }
       });
     }
-  }
-
-  private setRandomCardPosition(): void {
-    const positions = ['corner-top-left', 'corner-top-right', 'corner-bottom-left', 'corner-bottom-right'];
-    const randomIndex = Math.floor(Math.random() * positions.length);
-    this.loginCardPositionClass = positions[randomIndex];
   }
 
   /** Determina el índice de inicio y persiste en localStorage según la dirección del carrusel. */

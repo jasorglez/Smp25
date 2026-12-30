@@ -1,111 +1,130 @@
 <!-- ═══════════════════════════════════════════════
-     BACKGROUND — carrusel crossfade + overlay
+     LOGIN — split screen: formulario + panel animado
 ════════════════════════════════════════════════ -->
-<div class="login-bg-carousel">
-  <div class="login-bg"
-       *ngFor="let img of images; let i = index"
-       [class.active]="i === currentImageIndex"
-       [style.backgroundImage]="'url(' + img + ')'">
+<div class="login-split" [ngClass]="loginCardPositionClass">
+
+  <!-- Fondo: fotos configuradas por el admin (SMP → Login), detrás de TODA la pantalla -->
+  <div class="login-bg-carousel">
+    <div class="login-bg"
+         *ngFor="let img of images; let i = index"
+         [class.active]="i === currentImageIndex"
+         [style.backgroundImage]="'url(' + img + ')'">
+    </div>
+    <div class="page-bg-overlay"></div>
   </div>
-  <div class="bg-overlay"></div>
-</div>
 
-<!-- ═══════════════════════════════════════════════
-     LOGIN CARD
-════════════════════════════════════════════════ -->
-<div class="login-wrapper" [ngClass]="loginCardPositionClass">
-  <div class="login-card">
+  <div class="login-shell">
 
-    <!-- Logo: texto real letra por letra (animación tipo stagger), ícono como imagen -->
-    <div class="login-logo" role="img" aria-label="bi2 ERP">
-      <div class="logo-brand">
-        <div class="logo-row">
-          <span class="logo-letter dir-1" style="--i:0">b</span>
-          <span class="logo-letter dir-2" style="--i:1">i</span>
-          <img src="/assets/img/template/bi2-icon.webp" class="logo-icon dir-3" alt="" style="--i:2" />
-        </div>
-        <div class="logo-row">
-          <span class="logo-letter dir-4" style="--i:3">E</span>
-          <span class="logo-letter dir-5" style="--i:4">R</span>
-          <span class="logo-letter dir-6" style="--i:5">P</span>
-        </div>
-      </div>
-    </div>
+    <!-- Una sola tarjeta: gradiente animado de fondo + formulario flotando encima -->
+    <div class="login-card">
+      <div class="art-gradient"></div>
 
-    <!-- Headings -->
-    <h1 class="login-title">{{ 'titlelogin' | translate }}</h1>
-    <p class="login-subtitle">{{ 'subtitlelogin' | translate }}</p>
-    <div class="alert alert-warning small" *ngIf="offlineAccessUnavailable" role="status">
-      {{ 'offlineAccessUnavailable' | translate }}
-    </div>
-
-    <!-- Formulario -->
-    <form [formGroup]="flogin" (ngSubmit)="login()" autocomplete="off" class="login-form">
-
-      <!-- Email -->
-      <div class="field-group" [class.field-error]="invalidField('emaillogin')">
-        <label class="field-label" for="emailInput">{{ 'email' | translate }}</label>
-        <div class="field-input-wrap">
-          <i class="bi bi-envelope field-icon"></i>
-          <input
-            type="email"
-            id="emailInput"
-            class="field-input"
-            formControlName="emaillogin"
-            placeholder="correo@empresa.com"
-            autocomplete="email"
-          />
-        </div>
-        <span class="field-error-msg" *ngIf="invalidField('emaillogin')">
-          <i class="bi bi-exclamation-circle"></i> {{ 'emailInvalid' | translate }}
-        </span>
+      <div class="art-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
       </div>
 
-      <!-- Contraseña -->
-      <div class="field-group" [class.field-error]="invalidField('passwordlogin')">
-        <label class="field-label" for="passwordInput">{{ 'password' | translate }}</label>
-        <div class="field-input-wrap">
-          <i class="bi bi-lock field-icon"></i>
-          <input
-            [type]="hide ? 'password' : 'text'"
-            id="passwordInput"
-            class="field-input"
-            formControlName="passwordlogin"
-            placeholder="••••••••"
-            autocomplete="current-password"
-          />
-          <button
-            type="button"
-            class="toggle-password"
-            (click)="toggleHide()"
-            tabindex="-1"
-            [attr.aria-label]="(hide ? 'showPassword' : 'hidePassword') | translate">
-            <i class="bi" [ngClass]="hide ? 'bi-eye' : 'bi-eye-slash'"></i>
+      <div class="bg-overlay"></div>
+
+      <!-- Formulario: panel "glass" flotando sobre el gradiente -->
+      <div class="login-form-glass">
+      <div class="login-card-inner">
+
+        <!-- Logo -->
+        <div class="login-logo" role="img" aria-label="bi2 ERP">
+          <div class="logo-brand">
+            <div class="logo-row">
+              <span class="logo-letter">b</span>
+              <span class="logo-letter">i</span>
+              <img src="/assets/img/template/bi2-icon.webp" class="logo-icon" alt="" />
+            </div>
+            <div class="logo-row">
+              <span class="logo-letter">E</span>
+              <span class="logo-letter">R</span>
+              <span class="logo-letter">P</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Headings -->
+        <h1 class="login-title">{{ 'titlelogin' | translate }}</h1>
+        <p class="login-subtitle">{{ 'subtitlelogin' | translate }}</p>
+        <div class="alert alert-warning small" *ngIf="offlineAccessUnavailable" role="status">
+          {{ 'offlineAccessUnavailable' | translate }}
+        </div>
+
+        <!-- Formulario -->
+        <form [formGroup]="flogin" (ngSubmit)="login()" autocomplete="off" class="login-form">
+
+          <!-- Email -->
+          <div class="field-group" [class.field-error]="invalidField('emaillogin')">
+            <label class="field-label" for="emailInput">{{ 'email' | translate }}</label>
+            <div class="field-input-wrap">
+              <i class="bi bi-envelope field-icon"></i>
+              <input
+                type="email"
+                id="emailInput"
+                class="field-input"
+                formControlName="emaillogin"
+                placeholder="correo@empresa.com"
+                autocomplete="email"
+              />
+            </div>
+            <span class="field-error-msg" *ngIf="invalidField('emaillogin')">
+              <i class="bi bi-exclamation-circle"></i> {{ 'emailInvalid' | translate }}
+            </span>
+          </div>
+
+          <!-- Contraseña -->
+          <div class="field-group" [class.field-error]="invalidField('passwordlogin')">
+            <label class="field-label" for="passwordInput">{{ 'password' | translate }}</label>
+            <div class="field-input-wrap">
+              <i class="bi bi-lock field-icon"></i>
+              <input
+                [type]="hide ? 'password' : 'text'"
+                id="passwordInput"
+                class="field-input"
+                formControlName="passwordlogin"
+                placeholder="••••••••"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="toggle-password"
+                (click)="toggleHide()"
+                tabindex="-1"
+                [attr.aria-label]="(hide ? 'showPassword' : 'hidePassword') | translate">
+                <i class="bi" [ngClass]="hide ? 'bi-eye' : 'bi-eye-slash'"></i>
+              </button>
+            </div>
+            <span class="field-error-msg" *ngIf="invalidField('passwordlogin')">
+              <i class="bi bi-exclamation-circle"></i> {{ 'passwordInvalid' | translate }}
+            </span>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" class="btn-login" [disabled]="isLoading">
+            <span class="btn-login-inner">
+              <span *ngIf="isLoading" class="btn-spinner"></span>
+              <i *ngIf="!isLoading" class="bi bi-box-arrow-in-right"></i>
+              {{ (isLoading ? 'verifying' : 'signIn') | translate }}
+            </span>
+            <div class="btn-shimmer"></div>
           </button>
+
+        </form>
+
+        <!-- Footer -->
+        <div class="login-footer">
+          <a href="https://bi2.mx" target="_blank" rel="noopener">bi2.mx</a>
+          <span class="sep">·</span>
+          <span>v{{ shortVersion }}</span>
         </div>
-        <span class="field-error-msg" *ngIf="invalidField('passwordlogin')">
-          <i class="bi bi-exclamation-circle"></i> {{ 'passwordInvalid' | translate }}
-        </span>
+
+      </div>
       </div>
 
-      <!-- Submit -->
-      <button type="submit" class="btn-login" [disabled]="isLoading">
-        <span class="btn-login-inner">
-          <span *ngIf="isLoading" class="btn-spinner"></span>
-          <i *ngIf="!isLoading" class="bi bi-box-arrow-in-right"></i>
-          {{ (isLoading ? 'verifying' : 'signIn') | translate }}
-        </span>
-        <div class="btn-shimmer"></div>
-      </button>
-
-    </form>
-
-
-    <!-- Footer -->
-    <div class="login-footer">
-      <a href="https://bi2.mx" target="_blank" rel="noopener">bi2.mx</a>
-      <span class="sep">·</span>
-      <span>v{{ shortVersion }}</span>
     </div>
 
   </div>
