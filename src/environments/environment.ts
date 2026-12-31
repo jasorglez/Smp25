@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.900 (31 Dic 26) Clientes: pestana Mapa con geocodificacion por direccion',
+  version: '5.00.901 (31 Dic 26) Cobradores: posicion en vivo y recorrido en el mapa',
 };

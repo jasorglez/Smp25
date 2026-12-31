@@ -180,6 +180,16 @@ export class CustomersService {
       { headers: this.trackingService.getHeaders() });
   }
 
+  getCollectorCurrentPositions(rootId: number): Observable<{ collectorUserId: number; latitud: number; longitud: number; actualizadoUtc: string }[]> {
+    return this.http.get<any[]>(`${environment.urlAdministration}/PrestamosCobranza/cobradores-posicion/${rootId}`,
+      { headers: this.trackingService.getHeaders() });
+  }
+
+  getCollectorTrail(rootId: number, collectorUserId: number): Observable<{ latitud: number; longitud: number; capturadoUtc: string }[]> {
+    return this.http.get<any[]>(`${environment.urlAdministration}/PrestamosCobranza/cobradores-posicion/${rootId}/${collectorUserId}/recorrido`,
+      { headers: this.trackingService.getHeaders() });
+  }
+
   createCobranzaLoan(data: any): Observable<any> {
     if (this.cobranzaOffline.isOffline) return from(this.createLocalCobranzaLoan(data));
     const request = { ...data };

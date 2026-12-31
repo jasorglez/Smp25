@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { AgGridModule, ICellRendererAngularComp } from 'ag-grid-angular';
 import { ColDef } from 'ag-grid-enterprise';
-import { catchError, forkJoin, of, switchMap, throwError } from 'rxjs';
+import { catchError, forkJoin, of, Subscription, switchMap, throwError } from 'rxjs';
 import { CatalogsService } from 'app/services/catalogs.service';
 import { RootService } from 'app/services/root.service';
 import { Base64EncodeService } from 'app/services/base64encode.service';
@@ -19,6 +19,7 @@ import { CobranzaEquiposService, CobranzaEquipo } from 'app/services/cobranza-eq
 import { CobranzaImpresorasService, CobranzaImpresoraAsignada } from 'app/services/cobranza-impresoras.service';
 import { PosTicketService } from 'app/services/pos-ticket.service';
 import { LocalPrinterService } from 'app/services/local-printer.service';
+import { SignalrService } from 'app/services/signalr.service';
 import { AG_GRID_LOCALE_ES } from 'assets/i18n/ag-grid.locale.es';
 
 @Component({
@@ -171,7 +172,7 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
     </div>
 
   `,
-  styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; } .history-modal-backdrop { position:fixed; inset:0; z-index:1060; display:grid; place-items:center; padding:1rem; background:#17263b80; } .history-modal { width:min(100%, 1180px); max-height:90vh; display:flex; flex-direction:column; overflow:hidden; border-radius:14px; background:#fff; box-shadow:0 1rem 3rem #14243d40; } .history-modal-header,.history-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid #e8edf3; } .history-modal-footer { border-top:1px solid #e8edf3; border-bottom:0; } .history-modal-body { padding:1rem; overflow:auto; } .history-table-wrap { overflow:auto; border:1px solid #e5eaf0; border-radius:8px; } .history-table-wrap th { white-space:nowrap; background:#f5f8fc; }']
+  styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; } .history-modal-backdrop { position:fixed; inset:0; z-index:1060; display:grid; place-items:center; padding:1rem; background:#17263b80; } .history-modal { width:min(100%, 1180px); max-height:90vh; display:flex; flex-direction:column; overflow:hidden; border-radius:14px; background:#fff; box-shadow:0 1rem 3rem #14243d40; } .history-modal-header,.history-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid #e8edf3; } .history-modal-footer { border-top:1px solid #e8edf3; border-bottom:0; } .history-modal-body { padding:1rem; overflow:auto; } .history-table-wrap { overflow:auto; border:1px solid #e5eaf0; border-radius:8px; } .history-table-wrap th { white-space:nowrap; background:#f5f8fc; } ::ng-deep .dot-pulse { display:block; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 0 currentColor; animation:dot-pulse-ring 1.6s infinite; } @keyframes dot-pulse-ring { 0% { box-shadow:0 0 0 0 rgba(0,0,0,0.4); } 70% { box-shadow:0 0 0 9px rgba(0,0,0,0); } 100% { box-shadow:0 0 0 0 rgba(0,0,0,0); } }']
 })
 export class CobradoresCobranzaComponent implements OnDestroy {
   @ViewChild('mapaContainer') mapaContainer?: ElementRef;
@@ -187,6 +188,7 @@ export class CobradoresCobranzaComponent implements OnDestroy {
   private printersService = inject(CobranzaImpresorasService);
   private ticketService = inject(PosTicketService);
   private localPrinter = inject(LocalPrinterService);
+  private signalrService = inject(SignalrService);
   private refreshVersion = signal(0);
 
   users: any[] = [];
@@ -225,6 +227,10 @@ export class CobradoresCobranzaComponent implements OnDestroy {
   mapLocations: any[] = [];
   private leafletMap: L.Map | null = null;
   private mapMarkers: L.CircleMarker[] = [];
+  private livePositionMarkers = new Map<number, L.Marker>();
+  private livePositions = new Map<number, { lat: number; lng: number; updatedUtc: string }>();
+  private trailLine: L.Polyline | null = null;
+  private cobradorPosicionSub?: Subscription;
   private readonly collectorColors = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#4b5563'];
   companyId = 0;
   readonly localeText = AG_GRID_LOCALE_ES;
@@ -277,12 +283,21 @@ export class CobradoresCobranzaComponent implements OnDestroy {
       });
       onCleanup(() => subscription.unsubscribe());
     });
+
+    this.cobradorPosicionSub = this.signalrService.cobradorPosicion$.subscribe(event => {
+      if (!event || Number(event.companyId) !== this.companyId) return;
+      this.livePositions.set(Number(event.collectorId), { lat: Number(event.latitud), lng: Number(event.longitud), updatedUtc: event.capturedAtUtc });
+      if (this.activeTab === 'mapa') this.renderLiveMarkers();
+    });
   }
 
   refresh(): void { this.refreshVersion.update(value => value + 1); }
   onGridReady(event: any): void { this.gridApi = event?.api || null; }
 
-  ngOnDestroy(): void { this.leafletMap?.remove(); }
+  ngOnDestroy(): void {
+    this.leafletMap?.remove();
+    this.cobradorPosicionSub?.unsubscribe();
+  }
 
   selectTab(tab: 'lista' | 'mapa'): void {
     this.activeTab = tab;
@@ -290,6 +305,75 @@ export class CobradoresCobranzaComponent implements OnDestroy {
     setTimeout(() => {
       this.initMapIfNeeded();
       if (!this.mapLocations.length && !this.mapLoading) this.loadMapLocations();
+      this.loadCurrentPositions();
+    });
+  }
+
+  /** Carga una sola vez la última posición conocida de cada cobrador; de ahí en adelante
+   * se actualiza sola con los pings en vivo que llegan por SignalR. */
+  loadCurrentPositions(): void {
+    if (!this.companyId) return;
+    this.customersService.getCollectorCurrentPositions(this.companyId).subscribe({
+      next: items => {
+        for (const item of items || []) {
+          this.livePositions.set(Number(item.collectorUserId), { lat: Number(item.latitud), lng: Number(item.longitud), updatedUtc: item.actualizadoUtc });
+        }
+        this.renderLiveMarkers();
+      },
+      error: error => console.error('No se pudo consultar la posición en vivo de los cobradores:', error)
+    });
+  }
+
+  private liveMarkerIcon(color: string): L.DivIcon {
+    return L.divIcon({
+      className: 'cobrador-posicion-vivo',
+      html: `<span class="dot-pulse" style="background:${color}"></span>`,
+      iconSize: [16, 16], iconAnchor: [8, 8],
+    });
+  }
+
+  private minutesAgo(isoUtc: string): number {
+    const ms = Date.now() - new Date(isoUtc.endsWith('Z') ? isoUtc : `${isoUtc}Z`).getTime();
+    return Math.max(0, Math.round(ms / 60000));
+  }
+
+  private renderLiveMarkers(): void {
+    if (!this.leafletMap) return;
+    for (const [collectorUserId, position] of this.livePositions) {
+      const color = this.collectorColor(collectorUserId);
+      const minutes = this.minutesAgo(position.updatedUtc);
+      const popup = `<b>${this.collectorNameById(collectorUserId)}</b><br>En vivo · hace ${minutes < 1 ? 'instantes' : minutes + ' min'}`
+        + `<br><a href="javascript:void(0)" data-collector="${collectorUserId}" class="ver-recorrido">Ver recorrido reciente</a>`;
+      const existing = this.livePositionMarkers.get(collectorUserId);
+      if (existing) {
+        existing.setLatLng([position.lat, position.lng]);
+        existing.setIcon(this.liveMarkerIcon(color));
+        existing.setPopupContent(popup);
+      } else {
+        const marker = L.marker([position.lat, position.lng], { icon: this.liveMarkerIcon(color), zIndexOffset: 1000 })
+          .addTo(this.leafletMap)
+          .bindPopup(popup);
+        marker.on('popupopen', () => {
+          document.querySelector(`.ver-recorrido[data-collector="${collectorUserId}"]`)
+            ?.addEventListener('click', () => this.showTrail(collectorUserId), { once: true });
+        });
+        this.livePositionMarkers.set(collectorUserId, marker);
+      }
+    }
+  }
+
+  /** Dibuja el recorrido reciente (ultimas ~48h) de un cobrador como una linea sobre el mapa. */
+  showTrail(collectorUserId: number): void {
+    if (!this.companyId || !this.leafletMap) return;
+    this.customersService.getCollectorTrail(this.companyId, collectorUserId).subscribe({
+      next: points => {
+        this.trailLine?.remove();
+        const latLngs = (points || []).map(item => [Number(item.latitud), Number(item.longitud)] as [number, number]);
+        if (!latLngs.length) return;
+        this.trailLine = L.polyline(latLngs, { color: this.collectorColor(collectorUserId), weight: 3, opacity: 0.7, dashArray: '6,6' }).addTo(this.leafletMap!);
+        this.leafletMap!.fitBounds(this.trailLine.getBounds(), { padding: [30, 30], maxZoom: 15 });
+      },
+      error: error => console.error('No se pudo consultar el recorrido del cobrador:', error)
     });
   }
 
