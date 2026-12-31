@@ -1,4 +1,5 @@
-import { Component, effect, ElementRef, HostListener, inject, TemplateRef, ViewChild } from '@angular/core';
+import { Component, effect, ElementRef, HostListener, inject, OnDestroy, TemplateRef, ViewChild } from '@angular/core';
+import * as L from 'leaflet';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
 import { DomainsModule } from 'app/domains/domainsmodule';
@@ -69,9 +70,10 @@ import { CobranzaOfflineService } from 'app/services/cobranza-offline.service';
   templateUrl: './clientes-cobranzas.component.html',
   styleUrls: ['./clientes-cobranzas.component.scss'],
 })
-export class ClientesCobranzasComponent implements CanComponentDeactivate {
+export class ClientesCobranzasComponent implements CanComponentDeactivate, OnDestroy {
   @ViewChild('clientesGrid', { read: ElementRef }) private clientesGridElement: ElementRef<HTMLElement>;
   @ViewChild('newCustomerModal') private customerModal: TemplateRef<any>;
+  @ViewChild('clientesMapaContainer') private mapaContainer?: ElementRef;
   private enterHighlightedCell: HTMLElement | null = null;
 
   private customerService = inject(CustomersService);
@@ -197,6 +199,8 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
   rowData: any;
   private loanTotalsByCustomer = new Map<number, { loans: number; due: number; payments: number; netEarnings: number; pending: number; overdue: number; overdueInstallments: number }>();
   private loanFrequenciesByCustomer = new Map<number, Set<string>>();
+  /** Cobrador real del cliente: sale del prestamo (abonos), no del campo id_usuario_cobrador del catalogo de clientes. */
+  private collectorByCustomer = new Map<number, number>();
   loanTotalsLoaded = false;
   private loanTotalsRequestId = 0;
   private loanTotalsLoadingRoot: number | null = null;
@@ -219,6 +223,16 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
   private zipCodeDataByCp = new Map<string, any[]>();
 
   estados: string[] = []; // Agregar esta variable para almacenar los estados
+
+  activeTab: 'lista' | 'mapa' = 'lista';
+  mapCollectorFilter: number | 'all' = 'all';
+  mapGeocoding = false;
+  mapGeocodeStatus = '';
+  private leafletMap: L.Map | null = null;
+  private mapMarkers: L.CircleMarker[] = [];
+  private readonly collectorColors = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#4b5563'];
+  /** Clientes cuya ubicacion calculada es solo el centro de su ciudad (no se encontro la calle). */
+  private approximateLocationCustomerIds = new Set<number>();
 
   public defaultColDef: ColDef = {
     sortable: true,
@@ -1417,6 +1431,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     this.loanTotalsError = '';
     this.loanTotalsByCustomer.clear();
     this.loanFrequenciesByCustomer.clear();
+    this.collectorByCustomer.clear();
     this.gridApi?.refreshCells({ columns: ['totalPrestamos', 'totalPagosCobranza', 'gananciasNetas', 'totalPendientes', 'totalVencido', 'cuotasVencidas'], force: true });
     if (!rootId) return;
     this.loanTotalsLoadingRoot = rootId;
@@ -1432,6 +1447,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
             const frequencies = this.loanFrequenciesByCustomer.get(customerId) || new Set<string>();
             frequencies.add(loan.frecuenciaPago || 'MENSUAL');
             this.loanFrequenciesByCustomer.set(customerId, frequencies);
+            if (loan.idUsuarioCobrador) this.collectorByCustomer.set(customerId, Number(loan.idUsuarioCobrador));
           }
           const totals = this.loanTotalsByCustomer.get(customerId) || { loans: 0, due: 0, payments: 0, netEarnings: 0, pending: 0, overdue: 0, overdueInstallments: 0 };
           totals.loans += Number(loan.montoTotal || 0);
@@ -1454,6 +1470,7 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
         this.loanTotalsLoaded = true;
         this.gridApi?.refreshCells({ columns: ['totalPrestamos', 'totalPagosCobranza', 'gananciasNetas', 'totalPendientes', 'totalVencido', 'cuotasVencidas'], force: true });
         this.gridApi?.onFilterChanged();
+        if (this.activeTab === 'mapa') this.renderMapMarkers();
       },
       error: error => {
         if (requestId !== this.loanTotalsRequestId) return;
@@ -1517,6 +1534,178 @@ export class ClientesCobranzasComponent implements CanComponentDeactivate {
     if (!id) return 'Sin asignar';
     const user = this.collectors.find(item => Number(item.id) === Number(id));
     return user ? this.collectorNameFromUser(user) : `Usuario ${id}`;
+  }
+
+  ngOnDestroy(): void { this.leafletMap?.remove(); }
+
+  selectTab(tab: 'lista' | 'mapa'): void {
+    this.activeTab = tab;
+    if (tab !== 'mapa') return;
+    setTimeout(() => this.initMapIfNeeded());
+  }
+
+  setMapCollectorFilter(value: any): void {
+    this.mapCollectorFilter = value === 'all' ? 'all' : Number(value);
+    this.renderMapMarkers();
+  }
+
+  private initMapIfNeeded(): void {
+    if (!this.mapaContainer) return;
+    if (!this.leafletMap) {
+      this.leafletMap = L.map(this.mapaContainer.nativeElement, { zoomControl: true }).setView([23.6345, -102.5528], 5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(this.leafletMap);
+    }
+    this.renderMapMarkers();
+    setTimeout(() => this.leafletMap?.invalidateSize(), 50);
+  }
+
+  /** Cobrador real del cliente: viene de sus prestamos activos (abonos), no del catalogo. */
+  collectorIdForCustomer(customerId: any): number {
+    return this.collectorByCustomer.get(Number(customerId)) || 0;
+  }
+
+  /** Clientes activos del catálogo que se muestra actualmente, filtrados por cobrador si aplica. */
+  get mapCustomers(): any[] {
+    const rows = Array.isArray(this.rowData) ? this.rowData : [];
+    return rows.filter(item => item?.active !== false && !item?.__isNew
+      && (this.mapCollectorFilter === 'all' || this.collectorIdForCustomer(item.id) === Number(this.mapCollectorFilter)));
+  }
+
+  private hasLocation(customer: any): boolean {
+    const lat = Number(customer?.latitud);
+    const lng = Number(customer?.longitud);
+    return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 && lng !== 0;
+  }
+
+  /** De mas especifica a menos especifica: calle+colonia+ciudad, colonia+ciudad, y por ultimo
+   * solo ciudad+estado (centro del municipio) cuando la direccion es una referencia informal
+   * ("entre calle X y calle Y", sin numero) que Nominatim no puede ubicar a nivel calle. */
+  private customerAddressQueries(customer: any): string[] {
+    const address = String(customer?.address || '').trim();
+    const neighborhood = String(customer?.neighborhood || '').trim();
+    const city = String(customer?.city || '').trim();
+    const state = String(customer?.state || '').trim();
+    const queries: string[] = [];
+    if (address && city && state) queries.push([address, neighborhood, city, state, 'México'].filter(Boolean).join(', '));
+    if (neighborhood && city && state) queries.push([neighborhood, city, state, 'México'].filter(Boolean).join(', '));
+    if (city && state) queries.push([city, state, 'México'].filter(Boolean).join(', '));
+    return [...new Set(queries)];
+  }
+
+  get mapCustomersWithLocation(): any[] {
+    return this.mapCustomers.filter(item => this.hasLocation(item));
+  }
+
+  get mapCustomersPendingGeocode(): any[] {
+    return this.mapCustomers.filter(item => !this.hasLocation(item) && this.customerAddressQueries(item).length > 0);
+  }
+
+  private collectorIdsOnMap(): number[] {
+    return [...new Set(this.mapCustomersWithLocation.map(item => this.collectorIdForCustomer(item.id)))].sort((a, b) => a - b);
+  }
+
+  collectorColorFor(collectorId: any): string {
+    const ids = this.collectorIdsOnMap();
+    const index = ids.indexOf(Number(collectorId) || 0);
+    return this.collectorColors[(index < 0 ? 0 : index) % this.collectorColors.length];
+  }
+
+  get mapCollectorsSummary(): { id: number; name: string; color: string; count: number }[] {
+    const totals = new Map<number, number>();
+    for (const item of this.mapCustomersWithLocation) {
+      const id = this.collectorIdForCustomer(item.id);
+      totals.set(id, (totals.get(id) || 0) + 1);
+    }
+    return [...totals.entries()].sort((a, b) => a[0] - b[0])
+      .map(([id, count]) => ({ id, name: this.collectorName(id), color: this.collectorColorFor(id), count }));
+  }
+
+  private renderMapMarkers(): void {
+    if (!this.leafletMap) return;
+    this.mapMarkers.forEach(marker => marker.remove());
+    this.mapMarkers = [];
+    const bounds: L.LatLngExpression[] = [];
+    for (const customer of this.mapCustomersWithLocation) {
+      const lat = Number(customer.latitud);
+      const lng = Number(customer.longitud);
+      const collectorId = this.collectorIdForCustomer(customer.id);
+      const color = this.collectorColorFor(collectorId);
+      const approximate = this.approximateLocationCustomerIds.has(Number(customer.id));
+      const marker = L.circleMarker([lat, lng], { radius: 8, color, fillColor: color, fillOpacity: approximate ? 0.4 : 0.85, weight: 2, dashArray: approximate ? '3,3' : undefined })
+        .addTo(this.leafletMap)
+        .bindPopup(`<b>${customer.nameContact || customer.company || 'Cliente'}</b><br>${this.collectorName(collectorId)}`
+          + `<br>${customer.address || ''}${customer.city ? ', ' + customer.city : ''}`
+          + (approximate ? '<br><i>Ubicación aproximada (centro de la ciudad)</i>' : ''));
+      this.mapMarkers.push(marker);
+      bounds.push([lat, lng]);
+    }
+    if (bounds.length) this.leafletMap.fitBounds(bounds as any, { padding: [30, 30], maxZoom: 15 });
+  }
+
+  /** Calcula ubicacion por direccion (Nominatim/OpenStreetMap) para los clientes sin lat/long,
+   * en tandas para no saturar el servicio; cada resultado se guarda en el cliente para no
+   * tener que volver a calcularlo despues. */
+  async geocodeNextBatch(batchSize = 20): Promise<void> {
+    if (this.mapGeocoding) return;
+    const batch = this.mapCustomersPendingGeocode.slice(0, batchSize);
+    if (!batch.length) return;
+    this.mapGeocoding = true;
+    let found = 0;
+    let approximate = 0;
+    for (let index = 0; index < batch.length; index++) {
+      const customer = batch[index];
+      this.mapGeocodeStatus = `Calculando ${index + 1}/${batch.length}…`;
+      try {
+        const result = await this.geocodeCustomer(customer);
+        if (result) {
+          customer.latitud = String(result.lat);
+          customer.longitud = String(result.lon);
+          if (result.approximate) { this.approximateLocationCustomerIds.add(Number(customer.id)); approximate++; }
+          found++;
+          try {
+            await lastValueFrom(this.customerService.updateCobranzaCustomer(customer.id, this.cleanDataForServer(customer)));
+          } catch (error) {
+            console.warn('No se pudo guardar la ubicación calculada del cliente', customer.id, error);
+          }
+          this.renderMapMarkers();
+        }
+      } catch (error) {
+        console.warn('No se pudo calcular la ubicación del cliente', customer.id, error);
+      }
+      await this.sleep(1100);
+    }
+    this.mapGeocoding = false;
+    this.mapGeocodeStatus = '';
+    const detail = approximate ? ` (${approximate} aproximada(s) al centro de su ciudad, no se encontró la calle exacta)` : '';
+    alerts.basicAlert('Ubicaciones', found
+      ? `Se calcularon ${found} de ${batch.length} direcciones${detail}.`
+      : `No se encontró ninguna de las ${batch.length} direcciones en el mapa.`, found ? 'success' : 'warning');
+  }
+
+  /** Prueba las variantes de direccion en cascada (mas especifica primero); cada intento
+   * respeta 1.1s entre llamadas a Nominatim, igual que entre clientes distintos. */
+  private async geocodeCustomer(customer: any): Promise<{ lat: number; lon: number; approximate: boolean } | null> {
+    const queries = this.customerAddressQueries(customer);
+    for (let index = 0; index < queries.length; index++) {
+      if (index > 0) await this.sleep(1100);
+      const coords = await this.geocodeAddress(queries[index]);
+      if (coords) return { ...coords, approximate: index > 0 };
+    }
+    return null;
+  }
+
+  private async geocodeAddress(query: string): Promise<{ lat: number; lon: number } | null> {
+    if (!query) return null;
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&countrycodes=mx&format=json&limit=1`;
+    const results = await lastValueFrom(this.http.get<any[]>(url));
+    const first = results?.[0];
+    const lat = Number(first?.lat);
+    const lon = Number(first?.lon);
+    return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   onSelectedRow(event: any) {

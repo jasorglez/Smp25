@@ -1,5 +1,10 @@
 <app-multi-line-editor></app-multi-line-editor>
-<div class="col-12">
+<ul class="nav nav-tabs mb-3" *ngIf="type === 'CUSTOMERS'">
+  <li class="nav-item"><a class="nav-link" [class.active]="activeTab === 'lista'" href="javascript:void(0)" (click)="selectTab('lista')"><i class="bi bi-list-ul me-1"></i>Clientes</a></li>
+  <li class="nav-item"><a class="nav-link" [class.active]="activeTab === 'mapa'" href="javascript:void(0)" (click)="selectTab('mapa')"><i class="bi bi-geo-alt me-1"></i>Mapa</a></li>
+</ul>
+
+<div class="col-12" *ngIf="activeTab === 'lista' || type !== 'CUSTOMERS'">
   <div class="row">
     <!-- Columna de botones -->
     <div class="col-auto">
@@ -103,6 +108,37 @@
       </ag-grid-angular>
     </div>
   </div>
+</div>
+
+<div class="col-12" *ngIf="activeTab === 'mapa' && type === 'CUSTOMERS'">
+  <div class="report-toolbar row g-2 align-items-end mb-3">
+    <div class="col-12 col-sm-5 col-md-4">
+      <label class="form-label small fw-semibold mb-1" for="clientes-mapa-cobrador">Cobrador (según sus préstamos)</label>
+      <select id="clientes-mapa-cobrador" class="form-select form-select-sm" [ngModel]="mapCollectorFilter" (ngModelChange)="setMapCollectorFilter($event)" [disabled]="!loanTotalsLoaded">
+        <option value="all">Todos los cobradores</option>
+        <option *ngFor="let c of collectors" [ngValue]="c.id">{{ collectorName(c.id) }}</option>
+      </select>
+      <small *ngIf="!loanTotalsLoaded" class="text-muted">Cargando préstamos para saber el cobrador de cada cliente…</small>
+    </div>
+    <div class="col-12 col-sm-7 col-md-auto">
+      <small class="text-muted d-block">
+        {{ mapCustomersWithLocation.length }} de {{ mapCustomers.length }} clientes con ubicación en el mapa
+        <span *ngIf="mapCustomersPendingGeocode.length"> · {{ mapCustomersPendingGeocode.length }} con dirección sin calcular</span>
+      </small>
+    </div>
+    <div class="col-12 col-md-auto" *ngIf="mapCustomersPendingGeocode.length">
+      <button class="btn btn-primary btn-sm w-100" type="button" (click)="geocodeNextBatch()" [disabled]="mapGeocoding">
+        <i class="bi bi-geo-alt-fill me-1"></i>{{ mapGeocoding ? mapGeocodeStatus : 'Calcular 20 ubicaciones por dirección' }}
+      </button>
+    </div>
+  </div>
+  <div *ngIf="mapCollectorsSummary.length" class="d-flex flex-wrap gap-2 mb-2">
+    <span *ngFor="let item of mapCollectorsSummary" class="badge rounded-pill" [style.backgroundColor]="item.color">
+      {{ item.name }} · {{ item.count }} cliente(s)
+    </span>
+  </div>
+  <div *ngIf="!mapCustomers.length" class="alert alert-info py-2 small" role="status">No hay clientes para mostrar con este filtro.</div>
+  <div #clientesMapaContainer class="mapa-clientes" style="width:100%;height:min(60vh,560px);min-height:320px;border-radius:10px;overflow:hidden;border:1px solid #e5eaf0;"></div>
 </div>
 
 <ng-template #newCustomerModal let-modal>
