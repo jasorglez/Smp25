@@ -171,6 +171,15 @@ export class CustomersService {
       { headers: this.trackingService.getHeaders() });
   }
 
+  getCollectorPaymentLocations(rootId: number, from: string, to: string): Observable<{
+    paymentId: number; collectorUserId: number; customerId: number; customerName: string;
+    fechaPago: string; inicio: string; monto: number; origenCobro: string; latitud: number; longitud: number;
+  }[]> {
+    const params = new URLSearchParams({ from, to });
+    return this.http.get<any[]>(`${environment.urlAdministration}/PrestamosCobranza/cobros-mapa/${rootId}?${params}`,
+      { headers: this.trackingService.getHeaders() });
+  }
+
   createCobranzaLoan(data: any): Observable<any> {
     if (this.cobranzaOffline.isOffline) return from(this.createLocalCobranzaLoan(data));
     const request = { ...data };

@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.898 (30 Dic 26) Login: tarjeta en esquina aleatoria de nuevo',
+  version: '5.00.899 (31 Dic 26) Cobradores: pestana Mapa de ubicacion de cobros',
 };

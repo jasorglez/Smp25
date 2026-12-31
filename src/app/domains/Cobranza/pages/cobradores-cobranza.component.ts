@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import * as L from 'leaflet';
 import { AgGridModule, ICellRendererAngularComp } from 'ag-grid-angular';
 import { ColDef } from 'ag-grid-enterprise';
 import { catchError, forkJoin, of, switchMap, throwError } from 'rxjs';
@@ -68,10 +69,16 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
   template: `
     <section class="card border-0 shadow-sm">
       <div class="card-body p-3 p-md-4">
-        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-4">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
           <div><small class="text-primary fw-bold">COBRANZA</small><h4 class="mb-1">Cobradores</h4><small class="text-muted">Usuarios activos registrados en esta empresa.</small></div>
           <div class="d-flex align-items-center gap-2"><span *ngIf="loading && users.length" class="small text-muted" role="status"><span class="spinner-border spinner-border-sm text-primary me-1" aria-hidden="true"></span>Actualizando</span><button class="btn btn-outline-primary btn-sm" type="button" (click)="refresh()" [disabled]="loading"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button></div>
         </div>
+        <ul class="nav nav-tabs mb-3">
+          <li class="nav-item"><a class="nav-link" [class.active]="activeTab === 'lista'" href="javascript:void(0)" (click)="selectTab('lista')"><i class="bi bi-list-ul me-1"></i>Cobradores</a></li>
+          <li class="nav-item"><a class="nav-link" [class.active]="activeTab === 'mapa'" href="javascript:void(0)" (click)="selectTab('mapa')"><i class="bi bi-geo-alt me-1"></i>Mapa</a></li>
+        </ul>
+
+        <ng-container *ngIf="activeTab === 'lista'">
         <div class="report-toolbar row g-2 align-items-end mb-3">
           <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="cobradores-desde">Desde</label><input id="cobradores-desde" type="date" class="form-control form-control-sm" [(ngModel)]="desde"></div>
           <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="cobradores-hasta">Hasta</label><input id="cobradores-hasta" type="date" class="form-control form-control-sm" [(ngModel)]="hasta"></div>
@@ -93,6 +100,26 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
           <h6 class="mt-3 mb-1">No hay usuarios activos</h6>
           <p class="text-muted small mb-0">Los usuarios activos de la empresa aparecerán aquí.</p>
         </div>
+        </ng-container>
+
+        <ng-container *ngIf="activeTab === 'mapa'">
+          <div class="report-toolbar row g-2 align-items-end mb-3">
+            <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="mapa-desde">Desde</label><input id="mapa-desde" type="date" class="form-control form-control-sm" [(ngModel)]="mapDesde"></div>
+            <div class="col-12 col-sm-4 col-md-3"><label class="form-label small fw-semibold mb-1" for="mapa-hasta">Hasta</label><input id="mapa-hasta" type="date" class="form-control form-control-sm" [(ngModel)]="mapHasta"></div>
+            <div class="col-12 col-sm-4 col-md-auto"><button class="btn btn-primary btn-sm w-100" type="button" (click)="loadMapLocations()" [disabled]="mapLoading"><i class="bi bi-search me-1"></i>{{ mapLoading ? 'Buscando…' : 'Buscar' }}</button></div>
+            <div class="col-12"><small class="text-muted">Ubicación GPS guardada por la app al registrar el abono (solo cobros con ubicación capturada).</small></div>
+          </div>
+          <div *ngIf="mapError" class="alert alert-warning py-2 small" role="alert">{{ mapError }}</div>
+          <div *ngIf="!mapError && !mapLoading && mapLocations.length === 0" class="alert alert-info py-2 small" role="status">
+            No hay cobros con ubicación guardada en este período.
+          </div>
+          <div *ngIf="mapCollectorsSummary.length" class="d-flex flex-wrap gap-2 mb-2">
+            <span *ngFor="let item of mapCollectorsSummary" class="badge rounded-pill" [style.backgroundColor]="item.color">
+              {{ item.name }} · {{ item.count }} cobro(s) · {{ money(item.total) }}
+            </span>
+          </div>
+          <div #mapaContainer class="mapa-cobradores" style="width:100%;height:min(60vh,560px);min-height:320px;border-radius:10px;overflow:hidden;border:1px solid #e5eaf0;"></div>
+        </ng-container>
       </div>
     </section>
 
@@ -146,7 +173,8 @@ export class CobradorHistorialCellComponent implements ICellRendererAngularComp 
   `,
   styles: [':host { display:block; } .card { border-radius:12px; } .report-toolbar { padding:12px; border:1px solid #dce8f5; border-radius:10px; background:#f7faff; } .grid-shell { overflow:hidden; border:1px solid #e5eaf0; border-radius:10px; } .empty-state { border:1px dashed #cbd8e6; border-radius:10px; background:#f8fbff; } .history-modal-backdrop { position:fixed; inset:0; z-index:1060; display:grid; place-items:center; padding:1rem; background:#17263b80; } .history-modal { width:min(100%, 1180px); max-height:90vh; display:flex; flex-direction:column; overflow:hidden; border-radius:14px; background:#fff; box-shadow:0 1rem 3rem #14243d40; } .history-modal-header,.history-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid #e8edf3; } .history-modal-footer { border-top:1px solid #e8edf3; border-bottom:0; } .history-modal-body { padding:1rem; overflow:auto; } .history-table-wrap { overflow:auto; border:1px solid #e5eaf0; border-radius:8px; } .history-table-wrap th { white-space:nowrap; background:#f5f8fc; }']
 })
-export class CobradoresCobranzaComponent {
+export class CobradoresCobranzaComponent implements OnDestroy {
+  @ViewChild('mapaContainer') mapaContainer?: ElementRef;
   private signalsService = inject(SignalsService);
   private usersService = inject(UsersService);
   private customersService = inject(CustomersService);
@@ -189,6 +217,15 @@ export class CobradoresCobranzaComponent {
   historyLoading = false;
   historyError = '';
   get historyPages(): number { return Math.max(1, Math.ceil(this.historyTotalCount / 25)); }
+  activeTab: 'lista' | 'mapa' = 'lista';
+  mapDesde = this.localDate(new Date(Date.now() - 6 * 86400000));
+  mapHasta = this.localDate(new Date());
+  mapLoading = false;
+  mapError = '';
+  mapLocations: any[] = [];
+  private leafletMap: L.Map | null = null;
+  private mapMarkers: L.CircleMarker[] = [];
+  private readonly collectorColors = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#4b5563'];
   companyId = 0;
   readonly localeText = AG_GRID_LOCALE_ES;
   readonly defaultColDef: ColDef = { sortable: true, filter: true, floatingFilter: false, resizable: true, flex: 1, minWidth: 180, suppressHeaderMenuButton: true };
@@ -244,6 +281,101 @@ export class CobradoresCobranzaComponent {
 
   refresh(): void { this.refreshVersion.update(value => value + 1); }
   onGridReady(event: any): void { this.gridApi = event?.api || null; }
+
+  ngOnDestroy(): void { this.leafletMap?.remove(); }
+
+  selectTab(tab: 'lista' | 'mapa'): void {
+    this.activeTab = tab;
+    if (tab !== 'mapa') return;
+    setTimeout(() => {
+      this.initMapIfNeeded();
+      if (!this.mapLocations.length && !this.mapLoading) this.loadMapLocations();
+    });
+  }
+
+  private initMapIfNeeded(): void {
+    if (this.leafletMap || !this.mapaContainer) return;
+    this.leafletMap = L.map(this.mapaContainer.nativeElement, { zoomControl: true }).setView([23.6345, -102.5528], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(this.leafletMap);
+    this.renderMapMarkers();
+    setTimeout(() => this.leafletMap?.invalidateSize(), 50);
+  }
+
+  loadMapLocations(): void {
+    if (!this.companyId) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(this.mapDesde) || !/^\d{4}-\d{2}-\d{2}$/.test(this.mapHasta) || this.mapDesde > this.mapHasta) {
+      this.mapError = 'Selecciona un rango de fechas válido.';
+      return;
+    }
+    this.mapLoading = true;
+    this.mapError = '';
+    this.customersService.getCollectorPaymentLocations(this.companyId, this.mapDesde, this.mapHasta).subscribe({
+      next: items => {
+        this.mapLocations = items || [];
+        this.mapLoading = false;
+        this.initMapIfNeeded();
+        this.renderMapMarkers();
+      },
+      error: error => {
+        console.error('No se pudieron consultar las ubicaciones de cobranza:', error);
+        this.mapError = 'No se pudieron consultar las ubicaciones. Intenta otra vez.';
+        this.mapLoading = false;
+      }
+    });
+  }
+
+  private collectorIds(): number[] {
+    return [...new Set(this.mapLocations.map(item => Number(item.collectorUserId)))].sort((a, b) => a - b);
+  }
+
+  collectorColor(collectorUserId: number): string {
+    const ids = this.collectorIds();
+    const index = ids.indexOf(Number(collectorUserId));
+    return this.collectorColors[(index < 0 ? 0 : index) % this.collectorColors.length];
+  }
+
+  collectorNameById(collectorUserId: number): string {
+    const user = this.users.find(item => Number(item.id) === Number(collectorUserId));
+    return user ? this.collectorName(user) : `Cobrador #${collectorUserId}`;
+  }
+
+  get mapCollectorsSummary(): { id: number; name: string; color: string; count: number; total: number }[] {
+    const totals = new Map<number, { count: number; total: number }>();
+    for (const item of this.mapLocations) {
+      const id = Number(item.collectorUserId);
+      const current = totals.get(id) || { count: 0, total: 0 };
+      current.count++;
+      current.total += Number(item.monto || 0);
+      totals.set(id, current);
+    }
+    return [...totals.entries()].sort((a, b) => a[0] - b[0])
+      .map(([id, value]) => ({ id, name: this.collectorNameById(id), color: this.collectorColor(id), count: value.count, total: value.total }));
+  }
+
+  money(value: number): string {
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(value || 0));
+  }
+
+  private renderMapMarkers(): void {
+    if (!this.leafletMap) return;
+    this.mapMarkers.forEach(marker => marker.remove());
+    this.mapMarkers = [];
+    const bounds: L.LatLngExpression[] = [];
+    for (const item of this.mapLocations) {
+      const lat = Number(item.latitud);
+      const lng = Number(item.longitud);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      const color = this.collectorColor(Number(item.collectorUserId));
+      const marker = L.circleMarker([lat, lng], { radius: 8, color, fillColor: color, fillOpacity: 0.85, weight: 2 })
+        .addTo(this.leafletMap)
+        .bindPopup(`<b>${this.collectorNameById(item.collectorUserId)}</b><br>${item.customerName || 'Cliente'}`
+          + `<br>${this.money(item.monto)} · ${this.paymentDateLabel(item.fechaPago)}`
+          + `<br>${item.origenCobro === 'NEGOCIO' ? 'Caja del negocio' : 'Domicilio del cliente'}`);
+      this.mapMarkers.push(marker);
+      bounds.push([lat, lng]);
+    }
+    if (bounds.length) this.leafletMap.fitBounds(bounds as any, { padding: [30, 30], maxZoom: 15 });
+  }
 
   get hasPrinterPermission(): boolean {
     const permissions: any = this.authService.getUserPermissions();
