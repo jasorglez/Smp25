@@ -86,5 +86,5 @@ export const environment = {
     // publicKey: 'key_DsdQJjHSe1otR4jH46Oqxwj',
   },
 
-  version: '5.00.901 (31 Dic 26) Cobradores: posicion en vivo y recorrido en el mapa',
+  version: '5.00.902 (02 Ene 27) Cobradores: corrige mapa en blanco y color de posicion en vivo',
 };

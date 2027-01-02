@@ -301,7 +301,17 @@ export class CobradoresCobranzaComponent implements OnDestroy {
 
   selectTab(tab: 'lista' | 'mapa'): void {
     this.activeTab = tab;
-    if (tab !== 'mapa') return;
+    if (tab !== 'mapa') {
+      // El contenedor del mapa vive detras de un *ngIf: Angular lo destruye al salir de
+      // esta pestana, asi que hay que tirar tambien la instancia de Leaflet (si no, la
+      // siguiente vez que se entra queda "pegada" a un <div> que ya no existe y se ve en blanco).
+      this.leafletMap?.remove();
+      this.leafletMap = null;
+      this.mapMarkers = [];
+      this.livePositionMarkers.clear();
+      this.trailLine = null;
+      return;
+    }
     setTimeout(() => {
       this.initMapIfNeeded();
       if (!this.mapLocations.length && !this.mapLoading) this.loadMapLocations();
@@ -339,6 +349,10 @@ export class CobradoresCobranzaComponent implements OnDestroy {
 
   private renderLiveMarkers(): void {
     if (!this.leafletMap) return;
+    // Si el rango de fechas no trajo abonos con ubicacion, el mapa se queda centrado en todo
+    // el pais; con posiciones en vivo (que no dependen del rango) igual conviene acercarse a
+    // donde esta el cobrador, en vez de dejarlo invisible fuera de la vista inicial.
+    const shouldFitToLive = this.mapMarkers.length === 0 && this.livePositionMarkers.size === 0 && this.livePositions.size > 0;
     for (const [collectorUserId, position] of this.livePositions) {
       const color = this.collectorColor(collectorUserId);
       const minutes = this.minutesAgo(position.updatedUtc);
@@ -359,6 +373,10 @@ export class CobradoresCobranzaComponent implements OnDestroy {
         });
         this.livePositionMarkers.set(collectorUserId, marker);
       }
+    }
+    if (shouldFitToLive) {
+      const bounds = [...this.livePositions.values()].map(position => [position.lat, position.lng] as L.LatLngExpression);
+      this.leafletMap.fitBounds(bounds as any, { padding: [50, 50], maxZoom: 14 });
     }
   }
 
@@ -408,8 +426,13 @@ export class CobradoresCobranzaComponent implements OnDestroy {
     });
   }
 
+  // Junta los cobradores de los abonos del rango Y los que solo tienen posicion en vivo
+  // (sin abonos en este rango): si no se incluyen estos ultimos, un cobrador sin abonos
+  // cae por default al indice 0 y se ve con el mismo color que el primer cobrador de la lista.
   private collectorIds(): number[] {
-    return [...new Set(this.mapLocations.map(item => Number(item.collectorUserId)))].sort((a, b) => a - b);
+    const ids = new Set(this.mapLocations.map(item => Number(item.collectorUserId)));
+    for (const id of this.livePositions.keys()) ids.add(id);
+    return [...ids].sort((a, b) => a - b);
   }
 
   collectorColor(collectorUserId: number): string {
